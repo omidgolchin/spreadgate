@@ -29,12 +29,19 @@ _SCOPE_RE = re.compile(r"^seed\+[a-z][a-z0-9_]*$")
 
 ALLOWED_SCOPES = ("seed_only", "seed+<dimension>")
 
+#: Message for every non-``seed_only`` scope in v0.1.1: the
+#: seed+<dimension> path is not validated in this version, so it
+#: refuses (A8) regardless of whether a config column is present.
+NON_SEED_ONLY_NOT_VALIDATED = (
+    "the seed+<dimension> path is not validated in this version; "
+    "declare seed_only within a single configuration, or run each "
+    "configuration separately")
+
 _SCOPE_GUIDANCE = (
     "declare replicate_scope='seed_only' if the replicates are "
-    "repeated draws under a single configuration, or "
-    "replicate_scope='seed+<dimension>' (e.g. 'seed+prompt') if the "
-    "replicates span a configuration dimension — that form requires "
-    "a config column. There is no default.")
+    "repeated draws under a single configuration. There is no "
+    "default. In this version every non-seed_only scope refuses: "
+    + NON_SEED_ONLY_NOT_VALIDATED + ".")
 
 
 def validate_replicate_scope(replicate_scope: str, *, has_config: bool,
@@ -44,9 +51,16 @@ def validate_replicate_scope(replicate_scope: str, *, has_config: bool,
     This function is part of the enforced contract: there is
     deliberately no default value for ``replicate_scope`` anywhere in
     the public API. The declaration must be on the whitelist
-    (``seed_only`` or ``seed+<dimension>``); any scope other than
-    ``seed_only`` mixes configurations into the replicates and
-    therefore requires a ``config`` column (refusal A8).
+    (``seed_only`` or ``seed+<dimension>``).
+
+    v0.1.1 behaviour: every non-``seed_only`` scope refuses (A8)
+    with the not-validated message, whether or not a ``config``
+    column is present. The scope refusal fires BEFORE the
+    replicate-presence check, so a one-draw-per-prompt design
+    (each draw its own prompt, one draw per cell) refuses with
+    the same A8 message, not the 'no replicates' A5. The
+    config-pooling code in f1.py remains but is unreachable from
+    the public API in this version.
     """
     if replicate_scope is None or str(replicate_scope).strip() == "":
         raise Refusal("A8", "replicate_scope must be declared "
@@ -58,14 +72,14 @@ def validate_replicate_scope(replicate_scope: str, *, has_config: bool,
                             "'seed_only' or 'seed+<dimension>' "
                             "(e.g. 'seed+prompt'). "
                             f"{_SCOPE_GUIDANCE}")
+    if scope != "seed_only":
+        # v0.1.1: seed+<dimension> is not validated — refuse (A8)
+        # before any replicate/config check.
+        raise Refusal("A8", f"replicate_scope={scope!r}: "
+                            f"{NON_SEED_ONLY_NOT_VALIDATED}.")
     if not has_replicates:
         raise Refusal("A5", "a replicate scope was declared but the data "
                             "carry no replicate column / no unit has more "
                             "than one replicate.")
-    if scope != "seed_only" and not has_config:
-        raise Refusal("A8", f"replicate_scope={scope!r} is not 'seed_only' "
-                            "but the data have no config column; replicates "
-                            "that span configurations cannot be pooled "
-                            "without a config column.")
     return {"replicate_scope": scope, "has_config": bool(has_config),
-            "config_required": scope != "seed_only"}
+            "config_required": False}

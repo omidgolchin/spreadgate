@@ -121,27 +121,7 @@ def dgp_tau2_near_zero(rng):
 
 
 def dgp_unbalanced(rng):
-    n = 200
-    sides = []
-    for tau, sig0 in ((1.0, 0.6), (0.85, 1.4)):
-        a = rng.normal(0, tau, n)
-        rows = {"unit_id": [], "source": [], "replicate": [],
-                "value": []}
-        vals = []
-        for i in range(n):
-            R = int(rng.integers(2, 11))
-            sig_i = sig0 * (0.5 + (i % 5) / 4.0)
-            vals.append(a[i] + rng.normal(0, sig_i, R))
-        sides.append(vals)
-    rows = {"unit_id": [], "source": [], "replicate": [], "value": []}
-    for source, side in (("real", sides[0]), ("sim", sides[1])):
-        for i, v in enumerate(side):
-            for k, x in enumerate(v):
-                rows["unit_id"].append(i)
-                rows["source"].append(source)
-                rows["replicate"].append(k)
-                rows["value"].append(float(x))
-    return pd.DataFrame(rows), 0.85
+    return _unbalanced_impl(rng, 200), 0.85
 
 
 def dgp_few_units(rng):
@@ -297,6 +277,78 @@ def dgp_near_bound_high(rng):
                  _normal_side(rng, 200, 5, 1.30, 1.0)), 1.30
 
 
+# --- v0.1.1 confirmatory regimes (frozen list, added before the run)
+
+def dgp_at_bound_low(rng):
+    # Truth exactly ON the 0.80 bound, n = 200, R = 5. Accept
+    # rates here are read against the nominal 5% TOST size, not
+    # the 2% standard-distance bar.
+    return _long(_normal_side(rng, 200, 5, 1.0, 1.0),
+                 _normal_side(rng, 200, 5, 0.80, 1.0)), 0.80
+
+
+def dgp_at_bound_high(rng):
+    # Truth exactly ON the 1.25 bound, n = 200, R = 5.
+    return _long(_normal_side(rng, 200, 5, 1.0, 1.0),
+                 _normal_side(rng, 200, 5, 1.25, 1.0)), 1.25
+
+
+def dgp_units_n60(rng):
+    # Evidence for the 100-unit gate floor (A10 abstains here).
+    return _long(_normal_side(rng, 60, 5, 1.0, 1.0),
+                 _normal_side(rng, 60, 5, 0.85, 1.0)), 0.85
+
+
+def dgp_units_n80(rng):
+    return _long(_normal_side(rng, 80, 5, 1.0, 1.0),
+                 _normal_side(rng, 80, 5, 0.85, 1.0)), 0.85
+
+
+def dgp_lognormal(rng):
+    # Lognormal unit effects, sigma_log = 0.5, standardised to
+    # SD = tau; n = 200, R = 5, noise sigma = 1.0. Truth 0.85.
+    s = 0.5
+    sd = np.sqrt((np.exp(s ** 2) - 1.0) * np.exp(s ** 2))
+    sides = []
+    for tau in (1.0, 0.85):
+        z = rng.normal(0, 1.0, 200)
+        a = tau * (np.exp(s * z) - np.exp(s ** 2 / 2.0)) / sd
+        sides.append(a[:, None] + rng.normal(0, 1.0, (200, 5)))
+    return _long(sides[0], sides[1]), 0.85
+
+
+def dgp_boundary_n600_r4(rng):
+    # Boundary design at a new size: n = 600, R = 4, sigma = 2.0.
+    return _long(_normal_side(rng, 600, 4, 1.0, 2.0),
+                 _normal_side(rng, 600, 4, 0.85, 2.0)), 0.85
+
+
+def dgp_unbalanced_n150(rng):
+    return _unbalanced_impl(rng, 150), 0.85
+
+
+def _unbalanced_impl(rng, n):
+    sides = []
+    for tau, sig0 in ((1.0, 0.6), (0.85, 1.4)):
+        a = rng.normal(0, tau, n)
+        vals = []
+        for i in range(n):
+            R = int(rng.integers(2, 11))
+            sig_i = sig0 * (0.5 + (i % 5) / 4.0)
+            vals.append(a[i] + rng.normal(0, sig_i, R))
+        sides.append(vals)
+    rows = {"unit_id": [], "source": [], "replicate": [],
+            "value": []}
+    for source, side in (("real", sides[0]), ("sim", sides[1])):
+        for i, v in enumerate(side):
+            for k, x in enumerate(v):
+                rows["unit_id"].append(i)
+                rows["source"].append(source)
+                rows["replicate"].append(k)
+                rows["value"].append(float(x))
+    return pd.DataFrame(rows)
+
+
 REGIMES = {
     # Riskiest first.
     "crossed_seeds": dgp_crossed,
@@ -325,6 +377,14 @@ REGIMES = {
     "near_bound_low_078": dgp_near_bound_low,
     "near_bound_low_078_n500": dgp_near_bound_low_n500,
     "near_bound_high_130": dgp_near_bound_high,
+    # v0.1.1 confirmatory additions (frozen before the run).
+    "at_bound_low_080": dgp_at_bound_low,
+    "at_bound_high_125": dgp_at_bound_high,
+    "units_n60": dgp_units_n60,
+    "units_n80": dgp_units_n80,
+    "lognormal_unit_effects": dgp_lognormal,
+    "boundary_n600_r4": dgp_boundary_n600_r4,
+    "unbalanced_n150": dgp_unbalanced_n150,
 }
 
 #: Regimes whose F1 call needs non-default arguments.
@@ -333,7 +393,12 @@ REGIME_MODES = {
     "reference_summary_percentile": "reference",
 }
 
-BASE_SEEDS = {name: 20261205 + 1000 * (i + 1)
+# v0.1.1 confirmatory run: FRESH base seeds (the 20261205 series
+# tuned the frozen cut-offs and is not reused), and separate
+# random streams for the data generator and the package bootstrap:
+# per replication, SeedSequence(base + m).spawn(2) gives the data
+# stream and the bootstrap stream independently.
+BASE_SEEDS = {name: 20270101 + 1000 * (i + 1)
               for i, name in enumerate(REGIMES)}
 
 
@@ -347,7 +412,9 @@ def run_regime(name, M, n_boot, audit=False):
     methods = {}
     mode = REGIME_MODES.get(name, "standard")
     for m in range(M):
-        rng = np.random.default_rng(base + m)
+        data_ss, boot_ss = np.random.SeedSequence(base + m).spawn(2)
+        rng = np.random.default_rng(data_ss)
+        boot_seed = int(boot_ss.generate_state(1)[0])
         extra = {}
         if mode == "reference":
             df, truth, ref_sd, ref_n = dgp(rng)
@@ -360,7 +427,7 @@ def run_regime(name, M, n_boot, audit=False):
         try:
             out = f1_corrected_spread(
                 df, replicate_scope="seed_only", n_boot=n_boot,
-                seed=base + m, apply_cuts=not audit,
+                seed=boot_seed, apply_cuts=not audit,
                 boundary_rule=not audit, **extra)
         except Refusal:
             refused += 1
@@ -407,12 +474,21 @@ def run_regime(name, M, n_boot, audit=False):
         inside = BOUNDS[0] <= truth <= BOUNDS[1]
         if (v == "accept" and not inside) or (v == "refine" and inside):
             wrong_decisive += 1
+    def _se(p, denom):
+        return (float(np.sqrt(p * (1 - p) / denom))
+                if p is not None and denom else None)
+
+    cov_p = covered / produced if produced else None
+    wd_p = wrong_decisive / M
+    ref_p = refused / M
     return {
         "regime": name, "M": M, "audit_mode": audit,
         "true_ratio": truth,
         "produced": produced, "refused": refused,
-        "coverage_among_produced": (covered / produced
-                                    if produced else None),
+        "refusal_rate": ref_p, "refusal_mc_se": _se(ref_p, M),
+        "coverage_among_produced": cov_p,
+        "coverage_mc_se": _se(cov_p, produced),
+        "wrong_decisive_mc_se": _se(wd_p, M),
         "coverage_among_gated": (covered_gated / gated
                                  if gated else None),
         "gated": gated,

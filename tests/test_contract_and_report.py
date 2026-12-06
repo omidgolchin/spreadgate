@@ -21,13 +21,20 @@ def test_no_default_replicate_scope():
 
 
 def test_A8_non_seed_scope_requires_config():
+    # CHANGED in v0.1.1 (Item 4): previously a non-seed scope with a
+    # config column validated successfully (config_required=True).
+    # Now EVERY non-seed_only scope refuses A8 with the
+    # not-validated message, with or without a config column.
     with pytest.raises(Refusal) as ei:
         validate_replicate_scope("seed+temperature", has_config=False,
                                  has_replicates=True)
     assert ei.value.code == "A8"
-    out = validate_replicate_scope("seed+temperature", has_config=True,
-                                   has_replicates=True)
-    assert out["config_required"] is True
+    assert "not validated in this version" in ei.value.reason
+    with pytest.raises(Refusal) as ei2:
+        validate_replicate_scope("seed+temperature", has_config=True,
+                                 has_replicates=True)
+    assert ei2.value.code == "A8"
+    assert "not validated in this version" in ei2.value.reason
     out2 = validate_replicate_scope("seed_only", has_config=False,
                                     has_replicates=True)
     assert out2["config_required"] is False
@@ -169,7 +176,7 @@ def test_caller_asserted_correction_is_labelled():
 
 
 def test_caller_asserted_correction_small_n_abstains_A10():
-    # Same guards as build_f1_report: below 50 units the gate does
+    # Same guards as build_f1_report: below 100 units the gate does
     # not decide, asserted correction or not.
     report = build_report(_demo_df(n=40, seed=2), run_curve=False,
                           n_boot=300, real_corrected=True,

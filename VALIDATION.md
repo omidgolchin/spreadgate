@@ -26,6 +26,8 @@ shipped with a weakened interval.
   2% standard-distance bar. The suite reports them separately
   for exactly this reason.
 
+Note (v0.1.1): every non-`seed_only` replicate scope refuses (A8) — the seed+<dimension> path is not validated in this version; declare `seed_only` within a single configuration, or run each configuration separately. The recovery suite below was run with `seed_only` throughout.
+
 ## F1 recovery suite (M = 1000, bootstrap 1000, nominal 90%)
 
 | regime | truth | produced | refused | coverage | wrong-decisive | outcome |
@@ -43,7 +45,7 @@ shipped with a weakened interval.
 | paired_units_percentile | 0.85 | 1000 | 0 | 89.7% | 1.6% | pass (percentile path, paired bootstrap) |
 | reference_summary_percentile | 0.85 | 1000 | 0 | 87.7% | 0.0% | marginal fail — the reference-summary mode is labelled "interval not coverage-validated" in its own output |
 | crossed_seeds | 0.75 | 1000 | 0 | 96.2% (diagnostic) | 0.0% | cut as a gate — the crossed-seed screen abstains (A4) on 1000/1000 |
-| few_units_n20 | 0.85 | 983 | 17 | 90.1% | 0.0% decisive | the gate never decides below 50 units (A10) |
+| few_units_n20 | 0.85 | 983 | 17 | 90.1% | 0.0% decisive | the gate never decides below 100 units (A10) |
 | tau2_near_zero | 0.17 | 0 | 1000 | — | 0.0% | cut (A1) — with cuts disabled, coverage is 91.3% among produced but 82.3% counting refusals as misses |
 | r2_at_high_seed_share | 0.32 | 0 | 1000 | — | — | cut (A1) |
 | likert_ceiling_piled | 0.66 | 0 | 1000 | — | — | cut (A7) |
@@ -78,3 +80,30 @@ themselves were re-derived in v0.1.0 (bias correction for the
 plug-in variance; the tuning variance now accounts for the
 calibration sample being a subset of the full sample) and are
 unaffected by the interval findings.
+
+## F3 Wald interval validation spec (v0.1.1, pre-registered before runs)
+
+The PPI-style Wald interval in `spreadgate.f3.rectified_variance`
+(rectified variance +/- 1.645 * sqrt(V_cal/n + V_full/N +
+2*cross/N) at the tuned weights) is a CANDIDATE only
+(`interval_status: candidate_pending_validation`; the public
+interval field stays null/withheld). Validation, run by the
+coordinator after v0.1.1 phase 1 with
+`tests/recovery/run_f3_validation.py`:
+
+- target = true Var(y)
+- FRESH population draws per replication (not subsamples of one
+  fixed sample)
+- calibration sizes n = 50, 100, 300; full paired sample N = 1000
+  sim units
+- M = 2000 replications per regime
+- band [88%, 92%] at nominal 90%
+- the interval ships only if ALL THREE regimes land in band,
+  else it stays withheld, with the numbers recorded in the table
+  below
+
+| regime (n) | N | M | coverage | MC SE | in band? |
+|---|---|---|---|---|---|
+| 50 | 1000 | 2000 | TBD | TBD | TBD |
+| 100 | 1000 | 2000 | TBD | TBD | TBD |
+| 300 | 1000 | 2000 | TBD | TBD | TBD |

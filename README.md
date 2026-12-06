@@ -13,6 +13,8 @@ and every downstream use that depends on heterogeneity — segment
 sizes, targeting, tail risk, power calculations — inherits the
 error. A mean can match while the spread is wrong by a third.
 
+**How it relates to other tools.** spreadgate packages standard methods for one question: whether simulated units differ as much as real ones. F1 is a method-of-moments variance-components correction (the variance of unit means minus their replicate noise); the gate is a two one-sided tests (TOST) equivalence check on the log SD ratio; the recalibration curve is a prediction-powered (PPI++-style) estimate of the real variance. For prediction-powered means, quantiles and regressions, use ppi_py.
+
 ## Use it when / don't use it when
 
 Use it when:
@@ -89,7 +91,7 @@ One long table (a pandas DataFrame):
 | `value` | numeric outcome |
 | `replicate` | optional seed/run id within a unit |
 | `item` | optional item/question/task id (used for the `n_items` disclosure) |
-| `config` | optional configuration column (required by the replicate contract for non-seed scopes) |
+| `config` | optional configuration column (in v0.1.1 non-seed scopes refuse — see the replicate contract below) |
 
 The core aggregates the table **once** to unit-level sufficient
 statistics (one row per unit × source: unit value = mean of the
@@ -109,12 +111,13 @@ refuses and reports the counts.
 
 Any replicate-using path requires an explicit `replicate_scope`
 declaration — there is no default, and omitting it raises a
-refusal that says what to declare. Allowed declarations are
-`seed_only`, or `seed+<dimension>` (e.g. `seed+prompt`) when
-replicates span a configuration dimension; the second form
-requires a `config` column, and estimation then pools within
-(unit × config) cells. The declared scope is printed inside the
-verdict block.
+refusal that says what to declare. In v0.1.1 the only scope that
+runs is `seed_only` (replicates are repeated draws under a single
+configuration). Every `seed+<dimension>` declaration (e.g.
+`seed+prompt`) refuses (A8): the seed+<dimension> path is not
+validated in this version — declare `seed_only` within a single
+configuration, or run each configuration separately. The declared
+scope is printed inside the verdict block.
 
 ## What the verdicts mean
 
@@ -142,9 +145,9 @@ Refusal and abstention codes (one table for all of them):
 | A5 | degenerate input: missing columns, missing/non-numeric values, missing `unit_id`/`replicate` rows, an empty side, or no replicates anywhere on the F1 path | refused with the specific cause (and row counts, for missing keys) |
 | A6 | pairing failure for the curve: zero, partial, or duplicated unit overlap | refused on the curve path; in the one-draw report the curve is skipped with a note instead |
 | A7 | bounded/discrete scale cut: ≤ 7 distinct values or ≥ 50% of draws piled on one boundary value (Likert/ceiling) | refused |
-| A8 | replicate-contract violation: scope missing, not on the whitelist, or a non-`seed_only` scope without a config column | refused, with what to declare instead |
+| A8 | replicate-contract violation: scope missing or not on the whitelist; or any non-`seed_only` scope (the seed+<dimension> path is not validated in this version, with or without a config column) | refused, with what to declare instead |
 | A9 | heavy-tailed unit means (a side's excess kurtosis > 2) | gate abstains; the interval is not coverage-validated under heavy tails |
-| A10 | the smaller side has fewer than 50 units | gate abstains; ratio and interval reported for diagnosis |
+| A10 | the smaller side has fewer than 100 units | gate abstains; ratio and interval reported for diagnosis |
 
 A correction flag in the one-draw mode (`real_corrected=True`)
 is the caller's assertion, not something the package can verify
@@ -163,9 +166,11 @@ because the two levels can disagree.
 
 | mode | validated for | refuses / abstains / not validated |
 |---|---|---|
-| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, bounded outcomes; the gate decides at ≳ 50 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 50 units (A10). Reference-summary interval labelled not coverage-validated. Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
+| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, near-Gaussian unit effects plus one clipped (bounded) design; the gate decides at ≳ 100 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 100 units (A10). Reference-summary interval labelled not coverage-validated. Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
 | One-draw gate | a descriptive ratio with bias directions, on any paired or unpaired table | never gates: with neither side corrected the verdict is `descriptive_only` by construction |
-| F3 curve (paired) | point estimates of the rectified variance per calibration size, with the draw-to-draw precision at each size | intervals withheld — no construction has passed coverage validation yet (see VALIDATION.md) |
+| F3 curve (paired) | point estimates of the rectified variance per calibration size, with the draw-to-draw precision at each size; each curve point is the average over subsamples of this dataset — the curve averages subsamples of one fixed sample and converges to the full-sample estimate, it is not what one calibration sample of size n delivers on a fresh population | intervals withheld — no construction has passed coverage validation yet; the Wald candidate interval is candidate_pending_validation only (see VALIDATION.md) |
+
+Skewed outcomes usually abstain: in a lognormal probe the heavy-tail screen (A9) fired on 811 of 1000 runs. Reference-summary mode cannot return `refine` for a too-narrow sim: the uncorrected real side withholds that verdict by the directional gating table — for example the Keough DeepSeek slice at a corrected ratio of 0.31 abstains, it does not refine.
 
 The full evidence — every regime, its coverage, and the cuts —
 is in [VALIDATION.md](VALIDATION.md). Two worked demos are in

@@ -9,7 +9,9 @@ mean and s_i^2 its within-unit variance across R_i replicates. Then
 which is unbiased for the between-unit variance of the unit-level
 expected values under heteroscedasticity and unbalanced replicate
 counts (a pooled subtraction is not). When a `config` column is
-present, replicates are pooled within (unit x config) cells first:
+present, replicates are pooled within (unit x config) cells first
+(config pooling is unreachable from the public API in v0.1.1 —
+every non-seed_only scope refuses A8; see contract.py):
 the unit value is the mean of its cell means and its noise term is
 (1/C_i^2) * sum_c s_ic^2 / R_ic over its C_i cells.
 
@@ -178,12 +180,19 @@ def _side_unit_stats(scores: pd.DataFrame, source: str,
                 "unit_ids": list(unit_means.index),
                 "means": unit_means.to_numpy(float),
                 "noise": np.zeros(len(unit_means)),
-                "R": np.ones(len(unit_means), dtype=int)}
-    # Median within-var/R among estimable cells, for the rare cell
-    # with R == 1 inside an otherwise replicated side (documented
-    # imputation; counted in the output).
+                "R": np.ones(len(unit_means), dtype=int),
+                "n_imputed_cells": 0,
+                "n_cells": int(len(cells))}
+    # Median per-draw (within) variance among estimable cells, for
+    # a cell with R == 1 inside an otherwise replicated side
+    # (documented imputation; counted in the output). The imputed
+    # noise for such a cell is the median per-draw variance divided
+    # by the cell's own R (which is 1), NOT the median of
+    # within_var / R over estimable cells: the latter understates
+    # the noise of a single-draw cell by roughly the typical
+    # replicate count and biases tau2 up.
     estimable = cells[cells["R"] >= 2]
-    med_q = float(np.median(estimable["within_var"] / estimable["R"]))
+    med_within = float(np.median(estimable["within_var"]))
     rows, n_imputed = [], 0
     for unit, grp in cells.groupby("unit_id", sort=True):
         c = len(grp)
@@ -192,7 +201,7 @@ def _side_unit_stats(scores: pd.DataFrame, source: str,
             if cell["R"] >= 2:
                 q_sum += cell["within_var"] / cell["R"]
             else:
-                q_sum += med_q
+                q_sum += med_within / cell["R"]
                 n_imputed += 1
         rows.append({"unit_id": unit,
                      "mean": float(grp["mean"].mean()),
@@ -206,7 +215,8 @@ def _side_unit_stats(scores: pd.DataFrame, source: str,
             "noise": out["noise"].to_numpy(float),
             "R": out["R"].to_numpy(int),
             "R_min": int(out["R_min"].min()),
-            "n_imputed_cells": int(n_imputed)}
+            "n_imputed_cells": int(n_imputed),
+            "n_cells": int(len(cells))}
 
 
 def _components(side: dict) -> dict:
@@ -224,6 +234,11 @@ def _components(side: dict) -> dict:
                                        and tau2 <= 0),
         "seed_share": (float(mean_noise / uncorr)
                        if side["correctable"] and uncorr > 0 else 0.0),
+        "n_imputed_cells": int(side.get("n_imputed_cells", 0)),
+        "n_cells": int(side.get("n_cells", len(m))),
+        "imputed_cell_share": float(
+            side.get("n_imputed_cells", 0) / side["n_cells"]
+            if side.get("n_cells") else 0.0),
         "corrected": bool(side["correctable"]),
         "R_median": float(np.median(side["R"])),
         "R_min": int(np.min(side["R"])),
@@ -468,8 +483,12 @@ def f1_corrected_spread(df: pd.DataFrame, *,
 
     ``replicate_scope`` must be declared explicitly: the enforced
     contract has no default, and omitting it raises a Refusal (A8)
-    that says what to declare. A scope other than ``seed_only``
-    requires a ``config`` column (refusal A8).
+    that says what to declare. In v0.1.1 every scope other than
+    ``seed_only`` refuses (A8): the seed+<dimension> path is not
+    validated in this version; declare seed_only within a single
+    configuration, or run each configuration separately. The
+    config-pooling code below remains but is unreachable from the
+    public API in this version.
 
     ``reference_sd`` / ``reference_n``: when the real side exists
     only as a published summary (a spread and its sample size), pass

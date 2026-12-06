@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spreadgate"
-version = "0.1.0"
+version = "0.1.1"
 description = "Does a simulated population reproduce how much real units differ? Seed-corrected spread, an equivalence gate on spread, and a recalibration curve for simulated populations."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,7 +15,7 @@ keywords = ["spread", "variance", "equivalence-testing", "tost",
             "prediction-powered-inference", "simulation-validation",
             "llm-evaluation", "synthetic-populations"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",

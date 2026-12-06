@@ -3,6 +3,53 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.1.1] - 2026-12-06
+
+### Fixed
+- Single-replicate imputation in F1: a cell with R = 1 inside an
+  otherwise replicated side was assigned the median of
+  within_var / R from the other cells (a value already divided
+  by their R), understating its noise and inflating tau2 (probe:
+  mean tau2-hat 1.92 against a true 1.00). It now gets the
+  median per-draw variance divided by its own R (probe after
+  the fix: 1.07). The imputed-cell count and share are printed
+  in the verdict block, not only in the JSON.
+- Gate floor: the gate now decides at 100+ units per side
+  (FEW_UNITS_FLOOR 50 -> 100); below that, A10 abstains. Probe
+  regimes at n = 60 and n = 80 showed wrong-decisive rates of
+  2.7% and 2.3% against the 2% bar; both regimes are kept in
+  the suite as evidence for the floor.
+- The `seed+<dimension>` replicate scope is refused (A8) in
+  this version: pooling within unit x config cells counts
+  unit x config interaction as between-unit spread, and the
+  path is not validated. The refusal message says what to do
+  instead (declare `seed_only` within a single configuration,
+  or run each configuration separately). The pooling code is
+  retained, unreachable from the public API.
+
+### Changed
+- F3 interval rebuilt. The previous outer-bootstrap interval
+  covered the mean over subsamples of one fixed sample — a
+  quantity no user computes — so it was not re-validated at a
+  larger M. The candidate interval is now a PPI-style Wald
+  interval at the user's actual calibration size n, with
+  cross-fitted power tuning. Validation (fresh population
+  draws per replication, M = 2000, band [88%, 92%] at
+  n = 50, 100, 300): 85.7%, 88.6%, 88.9% — n = 50 misses the
+  band, so F3 intervals remain WITHHELD and F3 stays
+  point-only. Repeat precision is now finite-population
+  corrected (divided by sqrt(1 - n/N)) and labelled as such,
+  and curve points are labelled as the average over
+  subsamples of this dataset.
+- Validation: a confirmatory recovery-suite run with the
+  v0.1.0 cut-offs frozen — fresh base seeds, separate data
+  and bootstrap random streams, Monte Carlo SEs reported
+  beside every rate, and new regimes (at-bound truths 0.80
+  and 1.25, n = 60 and n = 80, lognormal unit effects, a
+  boundary design at n = 600, unbalanced at n = 150). See
+  VALIDATION.md, rewritten from this run.
+- Development status classifier: Alpha.
+
 ## [0.1.0] - 2026-12-06
 
 First tagged release.

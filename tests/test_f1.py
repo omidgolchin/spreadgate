@@ -104,9 +104,13 @@ def test_scope_whitelist_rejects_free_text():
             f1_corrected_spread(df, replicate_scope=bad_scope,
                                 n_boot=50)
         assert ei.value.code == "A8", bad_scope
-    out = f1_corrected_spread(df, replicate_scope="seed+prompt",
-                              n_boot=50)
-    assert out["replicate_scope"] == "seed+prompt"
+    # v0.1.1: seed+<dimension> is well-formed but not validated --
+    # it refuses A8 (see the dedicated Item 4 tests below).
+    with pytest.raises(Refusal) as ei:
+        f1_corrected_spread(df, replicate_scope="seed+prompt",
+                            n_boot=50)
+    assert ei.value.code == "A8"
+    assert "not validated in this version" in ei.value.reason
 
 
 def test_missing_key_rows_refuse_instead_of_silent_loss():
@@ -134,16 +138,18 @@ def test_A8_non_seed_scope_without_config():
 
 
 def test_config_pooling_runs_and_scope_in_verdict_block():
+    # CHANGED in v0.1.1 (Item 4): this test previously asserted the
+    # seed+prompt config-pooling path runs and lands in the verdict
+    # block. That path is now refused (A8, not validated in this
+    # version); the config-pooling code stays in f1.py but is
+    # unreachable from the public API. Renamed behaviour is covered
+    # by test_seed_plus_dimension_refuses_A8_not_validated below.
     df = make_df(n=60, R=4)
     df["config"] = np.where(df["replicate"] < 2, "promptA", "promptB")
-    rep = build_f1_report(df, replicate_scope="seed+prompt",
-                          n_boot=200)
-    assert rep["verdict_block"]["replicate_scope"] == "seed+prompt"
-    assert rep["f1"]["status"] == "ok"
-    md = render_markdown(rep)
-    assert "seed+prompt" in md.split("## Spreads")[0]
-    assert "conditional on the declared unit and replicate " \
-           "definitions" in md
+    with pytest.raises(Refusal) as ei:
+        build_f1_report(df, replicate_scope="seed+prompt", n_boot=200)
+    assert ei.value.code == "A8"
+    assert "not validated in this version" in ei.value.reason
 
 
 def test_A1_truncation_at_zero_reports_components_no_ratio():
@@ -350,3 +356,114 @@ def test_paired_percentile_path_is_coverage_validated():
     assert out["status"] == "ok"
     assert out["paired_bootstrap"] is True
     assert out["interval_coverage_validated"] is True
+
+
+def test_single_replicate_imputation_probe_small():
+    """Probe design at small scale: 300 units per side, half R=1
+    half R=5, true tau2=1.00, 50 runs.
+
+    tolerance: mean tau2-hat must lie in [0.85, 1.15]
+
+    (The band above was fixed in writing BEFORE this test was run.
+    The old imputation -- median(within_var / R) over estimable
+    cells applied to R=1 cells -- understates a single-draw cell's
+    noise by roughly the typical R and biases tau2-hat up to
+    ~1.4 on this design, outside the band.)
+    """
+    estimates = []
+    for run in range(50):
+        rng = np.random.default_rng(91000 + run)
+        rows = {"unit_id": [], "source": [], "replicate": [],
+                "value": []}
+        for source in ("real", "sim"):
+            for i in range(300):
+                a = rng.normal(0, 1.0)  # tau2 = 1.00
+                r = 1 if i < 150 else 5
+                for k in range(r):
+                    rows["unit_id"].append(i)
+                    rows["source"].append(source)
+                    rows["replicate"].append(k)
+                    rows["value"].append(a + rng.normal(0, 1.0))
+        out = f1_corrected_spread(pd.DataFrame(rows),
+                                  replicate_scope="seed_only",
+                                  n_boot=50)
+        assert out["status"] == "ok"
+        for side in ("real", "sim"):
+            comp = out["components"][side]
+            assert comp["n_imputed_cells"] == 150
+            assert abs(comp["imputed_cell_share"] - 0.5) < 1e-9
+            estimates.append(comp["tau2"])
+    mean_hat = float(np.mean(estimates))
+    assert 0.85 <= mean_hat <= 1.15, mean_hat
+
+
+def test_imputed_cells_in_rendered_verdict_block():
+    # Half the units have R=1: the rendered verdict block must
+    # print the imputed-cell count and share, not only the JSON.
+    rng = np.random.default_rng(4)
+    rows = {"unit_id": [], "source": [], "replicate": [], "value": []}
+    for source in ("real", "sim"):
+        for i in range(120):
+            a = rng.normal(0, 1.0)
+            r = 1 if i < 60 else 4
+            for k in range(r):
+                rows["unit_id"].append(i)
+                rows["source"].append(source)
+                rows["replicate"].append(k)
+                rows["value"].append(a + rng.normal(0, 1.0))
+    rep = build_f1_report(pd.DataFrame(rows),
+                          replicate_scope="seed_only", n_boot=100)
+    md = render_markdown(rep)
+    verdict_section = md.split("## Spreads")[0]
+    assert "imputed cells" in verdict_section
+    assert "60" in verdict_section
+
+
+def test_60_units_gate_abstains_A10_new_floor():
+    # Item 3: FEW_UNITS_FLOOR raised 50 -> 100. A 60-unit replicated
+    # table (which would have gated under the old floor) now
+    # abstains with A10.
+    rep = build_f1_report(make_df(n=60, R=5), replicate_scope="seed_only",
+                          n_boot=200)
+    assert rep["gate"]["verdict"] == "abstain"
+    assert rep["gate"]["gating_mode"] == \
+        "few_units_below_recovery_floor_A10"
+
+
+def test_seed_plus_dimension_refuses_A8_not_validated():
+    # Item 4(a): seed+prompt WITH a config column refuses A8 with
+    # the not-validated message and the seed_only / separate-runs
+    # advice.
+    df = make_df(n=120, R=4)
+    df["config"] = np.where(df["replicate"] < 2, "promptA", "promptB")
+    with pytest.raises(Refusal) as ei:
+        f1_corrected_spread(df, replicate_scope="seed+prompt",
+                            n_boot=50)
+    assert ei.value.code == "A8"
+    assert "not validated in this version" in ei.value.reason
+    assert "seed_only" in ei.value.reason
+    assert "run each configuration separately" in ei.value.reason
+
+
+def test_one_draw_per_prompt_refuses_A8_not_A5():
+    # Item 4(b): each draw is its own prompt (one draw per cell,
+    # so no cell has replicates). The scope refusal must fire
+    # BEFORE the replicate check: same A8 message, not A5.
+    rng = np.random.default_rng(8)
+    rows = {"unit_id": [], "source": [], "replicate": [], "value": [],
+            "config": []}
+    for source in ("real", "sim"):
+        for i in range(120):
+            a = rng.normal(0, 1.0)
+            for k in range(4):
+                rows["unit_id"].append(i)
+                rows["source"].append(source)
+                rows["replicate"].append(k)
+                rows["value"].append(a + rng.normal(0, 1.0))
+                rows["config"].append(f"prompt{k}_{i}")
+    # Each (unit, config) cell has exactly one draw.
+    with pytest.raises(Refusal) as ei:
+        f1_corrected_spread(pd.DataFrame(rows),
+                            replicate_scope="seed+prompt", n_boot=50)
+    assert ei.value.code == "A8"
+    assert "not validated in this version" in ei.value.reason

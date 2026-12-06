@@ -1,5 +1,8 @@
 # spreadgate report
 
+Attribution: data from the Hugging Face dataset LLM-Digital-Twin/Twin-2K-500 (Twin-2K-500), licence CC BY 4.0 (per DATA_NOTES.md).
+
+
 ## Verdict
 verdict: descriptive_only
 spread ratio (sim/real): 0.979369
@@ -60,3 +63,5 @@ Spread ratio vs corrected real: 1.0936, 90% CI [1.0598, 1.1322].
 Verdict under one-side-corrected gating: abstain (accept never survives one-sided).
 
 Keough cannot carry F3: its reference is cell-matched, not unit-paired, so no pairing exists for a rectifier. It demonstrates replicate mechanics only.
+
+Curve reading: the recalibration curve points are the average over subsamples of this dataset. The curve averages subsamples of one fixed sample and converges to the full-sample estimate as n grows; the corrected ratios across n (about 0.97–1.00 here) do NOT show that small-n bias or inflation is gone/fixed — they show that convergence to this sample's full-sample estimate.

@@ -24,7 +24,7 @@ GATE_LEVEL = ("unit-level score (the unit's mean across its rows/items)")
 
 #: Below this many units on the smaller side, F1 does not gate
 #: (named cut regime "few_units"; see build_f1_report).
-FEW_UNITS_FLOOR = 50
+FEW_UNITS_FLOOR = 100
 
 #: Above this sample excess kurtosis of a side's unit means, F1
 #: does not gate (named cut regime "heavy_tailed"). Threshold
@@ -457,6 +457,10 @@ def _render_f1_markdown(report: dict) -> str:
         f"gate level: {vb['gate_level']}",
         f"gating mode: {vb['gating_mode']}",
         vb["conditional_on"],
+        "imputed cells: " + ", ".join(
+            f"{side}={_fmt(f1['components'][side].get('n_imputed_cells', 0))} "
+            f"(share {_fmt(f1['components'][side].get('imputed_cell_share', 0.0))})"
+            for side in ("real", "sim")),
         "",
         "## Spreads (corrected and uncorrected, side by side)",
         f"uncorrected: sd_real "
@@ -477,7 +481,9 @@ def _render_f1_markdown(report: dict) -> str:
             f"variance {_fmt(c['uncorrected_variance'])}, mean seed "
             f"noise {_fmt(c['mean_seed_noise'])}, tau2 "
             f"{_fmt(c['tau2'])}, seed share {_fmt(c['seed_share'])}, "
-            f"R median {_fmt(c['R_median'])}")
+            f"R median {_fmt(c['R_median'])}, imputed cells "
+            f"{_fmt(c.get('n_imputed_cells', 0))} "
+            f"(share {_fmt(c.get('imputed_cell_share', 0.0))})")
     if f1.get("n_items") is not None:
         lines.append(f"n_items (score aggregation): "
                      f"{_fmt(f1['n_items'])} — the seed share above "
@@ -552,15 +558,22 @@ def render_markdown(report: dict) -> str:
         curve = report["f3_recalibration_curve"]
         lines += ["", "## Recalibration curve (rectified variance)",
                   f"paired units: {curve['n_paired']}",
+                  "curve points: the average over subsamples of "
+                  "this dataset (the curve averages subsamples of "
+                  "one fixed sample and converges to the "
+                  "full-sample estimate)",
                   "point estimates and repeat precision only — "
                   "intervals are withheld (no construction has "
-                  "passed coverage validation)",
+                  "passed coverage validation); the Wald candidate "
+                  "interval is candidate_pending_validation only",
                   report["f3_validation_caveat"]]
         for p in curve["points"]:
             line = (
                 f"n={p['n_calibration']}: rectified variance "
                 f"{_fmt(p['rectified_variance'])} "
                 f"(repeat SD {_fmt(p['rectified_variance_repeat_sd'])}, "
+                f"repeat SD (finite-population corrected) "
+                f"{_fmt(p.get('rectified_variance_repeat_sd_fpc'))}, "
                 f"IQR [{_fmt(p['rectified_variance_repeat_q25'])}, "
                 f"{_fmt(p['rectified_variance_repeat_q75'])}]), "
                 f"corrected spread ratio "

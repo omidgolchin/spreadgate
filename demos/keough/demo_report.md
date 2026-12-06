@@ -1,3 +1,5 @@
+Attribution: data from "A Validity Ladder for LLM-Simulated Populations: Code, Data and Receipts" (Zenodo DOI 10.5281/zenodo.23147356; licence CC BY-NC-SA 4.0 per DATA_NOTES.md); data are runtime-fetch only and are not committed in this repository.
+
 # Demo A — F1 on the Keough corpus (through the package)
 
 the 120 simulated units are a designed profile grid, not a sample from a population; the reference spread is across sampled NHANES respondents. This demo certifies F1 mechanics on real draws; sampled-population inference is certified by the recovery suite.
