@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+demos/twin2k/data/
+notes-internal/
+build/
+dist/
+
+demos/keough/data/
+
+tests/recovery/*.log

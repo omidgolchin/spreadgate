@@ -1,0 +1,573 @@
+{
+  "affine_rescaling_separate_estimand": {
+    "correlation_sim_real": 0.370971,
+    "crossfitted_rescaled_spread_ratio": 0.370902,
+    "estimand": "affine_rescaling_transportability",
+    "measures": "strength of the per-unit sim-real coupling (transportability of an affine map): the ratio equals |slope| x the raw spread ratio, so with a raw ratio near 1 it is essentially the sim-real correlation",
+    "note": "Different estimand from the rectified variance; not part of the recalibration curve. It is not a verdict on spread fidelity: a regression-fitted map shrinks spread by its slope by construction (regression to the mean).",
+    "raw_spread_ratio": 0.979369,
+    "slope_full_fit": 0.378785
+  },
+  "f3_recalibration_curve": {
+    "headline": {
+      "lambda1": 0.0,
+      "lambda2": 0.05,
+      "rectified_mean": 0.0,
+      "rectified_variance": 0.054734
+    },
+    "n_paired": 2058,
+    "points": [
+      {
+        "corrected_spread_ratio": 1.098807,
+        "heldout_abs_log_spread_gap_median": 0.207213,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 10,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.043503
+      },
+      {
+        "corrected_spread_ratio": 0.977739,
+        "heldout_abs_log_spread_gap_median": 0.095719,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 25,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.054943
+      },
+      {
+        "corrected_spread_ratio": 1.027488,
+        "heldout_abs_log_spread_gap_median": 0.080886,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 50,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.049751
+      },
+      {
+        "corrected_spread_ratio": 0.976876,
+        "heldout_abs_log_spread_gap_median": 0.052246,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 100,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.05504
+      },
+      {
+        "corrected_spread_ratio": 0.989784,
+        "heldout_abs_log_spread_gap_median": 0.040438,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 200,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.053614
+      },
+      {
+        "corrected_spread_ratio": 0.99146,
+        "heldout_abs_log_spread_gap_median": 0.033609,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "n_calibration": 400,
+        "negative_rectified_variance_share": 0.0,
+        "rectified_variance_ci90_pointwise": null,
+        "rectified_variance_median": 0.053433
+      }
+    ],
+    "sd_real_uncorrected": 0.234009,
+    "sd_sim_full": 0.229181
+  },
+  "f3_validation_caveat": "F3 intervals are withheld pending redesign and re-validation: no interval construction for the curve has passed coverage validation at nominal 90% (the original interval measured 43.5%, M = 200; a redesigned nested unit bootstrap measured 86.0% and 86.2%, M = 500 \u2014 both below the [88%, 92%] band). F3 therefore reports point estimates only; the point estimates are unaffected by the interval findings.",
+  "gate": {
+    "bias_directions": {
+      "real": "uncorrected: ratio biased down",
+      "sim": "uncorrected: ratio biased up"
+    },
+    "bounds": [
+      0.8,
+      1.25
+    ],
+    "ci90_log": [
+      -0.050989,
+      0.011087
+    ],
+    "ci90_ratio": [
+      0.950289,
+      1.011149
+    ],
+    "gating_mode": "neither_corrected_descriptive_only",
+    "log_ratio": -0.020847,
+    "n_real": 2058,
+    "n_sim": 2058,
+    "ratio": 0.979369,
+    "real_corrected": false,
+    "reason": "neither side is corrected: opposing biases make the net direction unidentified, so the gate does not fire. Ratio and interval are descriptive only.",
+    "sd_real": 0.234009,
+    "sd_sim": 0.229181,
+    "sim_corrected": false,
+    "verdict": "descriptive_only"
+  },
+  "n_units": {
+    "real": 2058,
+    "sim": 2058
+  },
+  "per_item_spread": {
+    "items": [
+      {
+        "item": "10_Q295",
+        "ratio": 0.937931,
+        "sd_real": 0.497754,
+        "sd_sim": 0.466859
+      },
+      {
+        "item": "11_Q295",
+        "ratio": 0.926749,
+        "sd_real": 0.496766,
+        "sd_sim": 0.460377
+      },
+      {
+        "item": "12_Q295",
+        "ratio": 0.929799,
+        "sd_real": 0.496237,
+        "sd_sim": 0.461401
+      },
+      {
+        "item": "13_Q295",
+        "ratio": 0.95204,
+        "sd_real": 0.49599,
+        "sd_sim": 0.472202
+      },
+      {
+        "item": "14_Q295",
+        "ratio": 0.920786,
+        "sd_real": 0.494415,
+        "sd_sim": 0.45525
+      },
+      {
+        "item": "15_Q295",
+        "ratio": 0.931331,
+        "sd_real": 0.497359,
+        "sd_sim": 0.463206
+      },
+      {
+        "item": "16_Q295",
+        "ratio": 0.947756,
+        "sd_real": 0.497511,
+        "sd_sim": 0.471519
+      },
+      {
+        "item": "17_Q295",
+        "ratio": 0.956518,
+        "sd_real": 0.497097,
+        "sd_sim": 0.475482
+      },
+      {
+        "item": "18_Q295",
+        "ratio": 0.916189,
+        "sd_real": 0.498331,
+        "sd_sim": 0.456565
+      },
+      {
+        "item": "19_Q295",
+        "ratio": 0.95425,
+        "sd_real": 0.49761,
+        "sd_sim": 0.474844
+      },
+      {
+        "item": "1_Q295",
+        "ratio": 0.937587,
+        "sd_real": 0.496934,
+        "sd_sim": 0.465918
+      },
+      {
+        "item": "20_Q295",
+        "ratio": 0.885878,
+        "sd_real": 0.494635,
+        "sd_sim": 0.438186
+      },
+      {
+        "item": "21_Q295",
+        "ratio": 0.922066,
+        "sd_real": 0.498162,
+        "sd_sim": 0.459338
+      },
+      {
+        "item": "22_Q295",
+        "ratio": 0.915582,
+        "sd_real": 0.497707,
+        "sd_sim": 0.455691
+      },
+      {
+        "item": "23_Q295",
+        "ratio": 0.934139,
+        "sd_real": 0.492836,
+        "sd_sim": 0.460377
+      },
+      {
+        "item": "24_Q295",
+        "ratio": 0.906385,
+        "sd_real": 0.497511,
+        "sd_sim": 0.450936
+      },
+      {
+        "item": "25_Q295",
+        "ratio": 0.933633,
+        "sd_real": 0.496766,
+        "sd_sim": 0.463797
+      },
+      {
+        "item": "26_Q295",
+        "ratio": 0.925811,
+        "sd_real": 0.496822,
+        "sd_sim": 0.459963
+      },
+      {
+        "item": "27_Q295",
+        "ratio": 0.948237,
+        "sd_real": 0.495604,
+        "sd_sim": 0.46995
+      },
+      {
+        "item": "28_Q295",
+        "ratio": 0.856027,
+        "sd_real": 0.494851,
+        "sd_sim": 0.423606
+      },
+      {
+        "item": "29_Q295",
+        "ratio": 0.876026,
+        "sd_real": 0.496477,
+        "sd_sim": 0.434927
+      },
+      {
+        "item": "2_Q295",
+        "ratio": 0.985045,
+        "sd_real": 0.496822,
+        "sd_sim": 0.489392
+      },
+      {
+        "item": "30_Q295",
+        "ratio": 0.870643,
+        "sd_real": 0.497308,
+        "sd_sim": 0.432978
+      },
+      {
+        "item": "31_Q295",
+        "ratio": 0.887184,
+        "sd_real": 0.495404,
+        "sd_sim": 0.439514
+      },
+      {
+        "item": "32_Q295",
+        "ratio": 0.913003,
+        "sd_real": 0.49741,
+        "sd_sim": 0.454137
+      },
+      {
+        "item": "33_Q295",
+        "ratio": 0.886826,
+        "sd_real": 0.494707,
+        "sd_sim": 0.43872
+      },
+      {
+        "item": "34_Q295",
+        "ratio": 0.860058,
+        "sd_real": 0.494992,
+        "sd_sim": 0.425722
+      },
+      {
+        "item": "35_Q295",
+        "ratio": 0.882052,
+        "sd_real": 0.496477,
+        "sd_sim": 0.437918
+      },
+      {
+        "item": "36_Q295",
+        "ratio": 0.885336,
+        "sd_real": 0.494635,
+        "sd_sim": 0.437918
+      },
+      {
+        "item": "37_Q295",
+        "ratio": 0.946374,
+        "sd_real": 0.496766,
+        "sd_sim": 0.470126
+      },
+      {
+        "item": "38_Q295",
+        "ratio": 0.83777,
+        "sd_real": 0.496237,
+        "sd_sim": 0.415732
+      },
+      {
+        "item": "39_Q295",
+        "ratio": 0.862206,
+        "sd_real": 0.493411,
+        "sd_sim": 0.425422
+      },
+      {
+        "item": "3_Q295",
+        "ratio": 0.981188,
+        "sd_real": 0.498247,
+        "sd_sim": 0.488874
+      },
+      {
+        "item": "40_Q295",
+        "ratio": 0.854757,
+        "sd_real": 0.497359,
+        "sd_sim": 0.425121
+      },
+      {
+        "item": "4_Q295",
+        "ratio": 0.979008,
+        "sd_real": 0.498372,
+        "sd_sim": 0.48791
+      },
+      {
+        "item": "5_Q295",
+        "ratio": 0.947371,
+        "sd_real": 0.498075,
+        "sd_sim": 0.471862
+      },
+      {
+        "item": "6_Q295",
+        "ratio": 0.946271,
+        "sd_real": 0.497561,
+        "sd_sim": 0.470827
+      },
+      {
+        "item": "7_Q295",
+        "ratio": 0.957187,
+        "sd_real": 0.497894,
+        "sd_sim": 0.476578
+      },
+      {
+        "item": "8_Q295",
+        "ratio": 0.929029,
+        "sd_real": 0.49599,
+        "sd_sim": 0.460788
+      },
+      {
+        "item": "9_Q295",
+        "ratio": 0.925412,
+        "sd_real": 0.494992,
+        "sd_sim": 0.458071
+      },
+      {
+        "item": "Denominator neglect ",
+        "ratio": 0.755599,
+        "sd_real": 0.485137,
+        "sd_sim": 0.366569
+      },
+      {
+        "item": "False Cons. self _1",
+        "ratio": 1.09972,
+        "sd_real": 1.300213,
+        "sd_sim": 1.429871
+      },
+      {
+        "item": "False Cons. self _10",
+        "ratio": 0.611662,
+        "sd_real": 1.213339,
+        "sd_sim": 0.742153
+      },
+      {
+        "item": "False Cons. self _2",
+        "ratio": 0.890636,
+        "sd_real": 1.151669,
+        "sd_sim": 1.025718
+      },
+      {
+        "item": "False Cons. self _3",
+        "ratio": 0.877172,
+        "sd_real": 1.284199,
+        "sd_sim": 1.126463
+      },
+      {
+        "item": "False Cons. self _4",
+        "ratio": 1.298956,
+        "sd_real": 1.303002,
+        "sd_sim": 1.692542
+      },
+      {
+        "item": "False Cons. self _5",
+        "ratio": 1.246073,
+        "sd_real": 1.002189,
+        "sd_sim": 1.248801
+      },
+      {
+        "item": "False Cons. self _6",
+        "ratio": 0.95756,
+        "sd_real": 1.367514,
+        "sd_sim": 1.309478
+      },
+      {
+        "item": "False Cons. self _7",
+        "ratio": 0.853199,
+        "sd_real": 1.082758,
+        "sd_sim": 0.923807
+      },
+      {
+        "item": "False Cons. self _8",
+        "ratio": 1.095448,
+        "sd_real": 1.270625,
+        "sd_sim": 1.391904
+      },
+      {
+        "item": "False Cons. self _9",
+        "ratio": 0.961813,
+        "sd_real": 1.425688,
+        "sd_sim": 1.371245
+      },
+      {
+        "item": "False cons. others _1",
+        "ratio": 0.825677,
+        "sd_real": 20.566948,
+        "sd_sim": 16.981665
+      },
+      {
+        "item": "False cons. others _10",
+        "ratio": 0.887476,
+        "sd_real": 23.657568,
+        "sd_sim": 20.995531
+      },
+      {
+        "item": "False cons. others _11",
+        "ratio": 0.401479,
+        "sd_real": 21.821859,
+        "sd_sim": 8.76101
+      },
+      {
+        "item": "False cons. others _12",
+        "ratio": 0.479074,
+        "sd_real": 22.92209,
+        "sd_sim": 10.981378
+      },
+      {
+        "item": "False cons. others _2",
+        "ratio": 0.731835,
+        "sd_real": 21.226876,
+        "sd_sim": 15.534579
+      },
+      {
+        "item": "False cons. others _3",
+        "ratio": 0.792616,
+        "sd_real": 22.464773,
+        "sd_sim": 17.805939
+      },
+      {
+        "item": "False cons. others _4",
+        "ratio": 1.11278,
+        "sd_real": 22.48502,
+        "sd_sim": 25.020876
+      },
+      {
+        "item": "False cons. others _5",
+        "ratio": 1.124715,
+        "sd_real": 20.350638,
+        "sd_sim": 22.888666
+      },
+      {
+        "item": "False cons. others _6",
+        "ratio": 1.175003,
+        "sd_real": 20.927733,
+        "sd_sim": 24.590155
+      },
+      {
+        "item": "False cons. others _7",
+        "ratio": 0.932889,
+        "sd_real": 21.277157,
+        "sd_sim": 19.849221
+      },
+      {
+        "item": "Omission bias ",
+        "ratio": 0.324731,
+        "sd_real": 0.979129,
+        "sd_sim": 0.317954
+      },
+      {
+        "item": "nonseparability ris _1",
+        "ratio": 0.19794,
+        "sd_real": 1.483326,
+        "sd_sim": 0.293609
+      },
+      {
+        "item": "nonseparability ris _2",
+        "ratio": 0.358065,
+        "sd_real": 1.209891,
+        "sd_sim": 0.43322
+      },
+      {
+        "item": "nonseparability ris _3",
+        "ratio": 0.336928,
+        "sd_real": 1.173852,
+        "sd_sim": 0.395504
+      },
+      {
+        "item": "nonseparability ris _4",
+        "ratio": 0.376509,
+        "sd_real": 1.146119,
+        "sd_sim": 0.431524
+      },
+      {
+        "item": "nonseparabilty bene _1",
+        "ratio": 0.645777,
+        "sd_real": 0.952486,
+        "sd_sim": 0.615094
+      },
+      {
+        "item": "nonseparabilty bene _2",
+        "ratio": 0.321357,
+        "sd_real": 1.475502,
+        "sd_sim": 0.474163
+      },
+      {
+        "item": "nonseparabilty bene _3",
+        "ratio": 0.374157,
+        "sd_real": 1.661562,
+        "sd_sim": 0.621684
+      },
+      {
+        "item": "nonseparabilty bene _4",
+        "ratio": 0.359803,
+        "sd_real": 1.621055,
+        "sd_sim": 0.583261
+      }
+    ],
+    "level": "per-item (reported alongside the unit-level gate)",
+    "median_ratio": 0.915886,
+    "n_items": 70,
+    "q25_ratio": 0.853588,
+    "q75_ratio": 0.94766
+  },
+  "spreads": {
+    "corrected": null,
+    "corrected_note": "no replicate correction is applied in the one-draw mode; corrected spreads appear only when a side is declared corrected by its caller",
+    "uncorrected": {
+      "ratio": 0.979369,
+      "sd_real": 0.234009,
+      "sd_sim": 0.229181
+    }
+  },
+  "stage": "stage1_one_draw",
+  "tool": "spreadgate",
+  "verdict_block": {
+    "bounds": [
+      0.8,
+      1.25
+    ],
+    "ci90_ratio": [
+      0.950289,
+      1.011149
+    ],
+    "conditional_on": "conditional on the declared unit and replicate definitions",
+    "correction_status": {
+      "real": "uncorrected",
+      "sim": "uncorrected"
+    },
+    "gate_level": "unit-level score (the unit's mean across its rows/items)",
+    "gating_mode": "neither_corrected_descriptive_only",
+    "ratio": 0.979369,
+    "replicate_scope": "none / one draw",
+    "verdict": "descriptive_only"
+  },
+  "what_this_does_not_check": "What this does not check: means/levels, item-level response patterns, subgroup gaps, and factor structure are not assessed; spread equivalence is not evidence on any of them."
+}

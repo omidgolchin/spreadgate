@@ -1,0 +1,44 @@
+{
+  "dataset": "LLM-Digital-Twin/Twin-2K-500 (as shipped)",
+  "files": [
+    "responses_llm_imputed_formatted.csv",
+    "responses_wave4_formatted.csv",
+    "responses_wave1_3_formatted.csv"
+  ],
+  "rows_per_file_after_subheader_drop": 2058,
+  "columns_per_file": 168,
+  "numeric_items_used": 70,
+  "mode": "labelled fallback: one sim draw per person; main battery gate is descriptive only (neither side corrected)",
+  "per_item_spread_ratio": {
+    "median": 0.9158857697272191,
+    "q25": 0.8535881803236796,
+    "q75": 0.947659879766861,
+    "note": "also reported in the main demo report (demo_report.json / demo_report.md), next to the composite result"
+  },
+  "affine_rescaling_interpretation": {
+    "correlation_sim_real_per_unit": 0.3709707269820951,
+    "slope_real_on_sim": 0.37878535845705663,
+    "raw_spread_ratio": 0.9793692356357339,
+    "abs_slope_times_raw_ratio": 0.370970726982095,
+    "crossfitted_rescaled_spread_ratio": 0.370902,
+    "measures": "strength of the per-unit sim-real coupling (transportability of an affine map); it equals |slope| x the raw spread ratio, so with a raw ratio near 1 it is essentially the per-unit correlation. It is not a verdict on spread fidelity."
+  },
+  "retest_subset_R2": {
+    "label": "demo-script exploratory calculation, not a package result; the two measurements are survey waves months apart (waves 1-3 vs wave 4), not seed replicates",
+    "n_participants": 2058,
+    "uncorrected_sd_real_wave4": 0.23400895006972156,
+    "corrected_sd_real": 0.20955823517136726,
+    "tau2": 0.043914653928138064,
+    "mean_within_person_var": 0.01089585471409208,
+    "spread_ratio_sim_over_corrected_real": 1.093639514449479,
+    "ci90_ratio": [
+      1.0598340919978537,
+      1.1321958991916097
+    ],
+    "correction_status": {
+      "real": "corrected (R=2 retest)",
+      "sim": "uncorrected"
+    },
+    "verdict_one_side_corrected": "abstain (accept never survives one-sided)"
+  }
+}

@@ -1,0 +1,789 @@
+{
+  "demo": "keough_f1",
+  "source": "Zenodo 10.5281/zenodo.23147356 v1.0.1, data/model_outputs_v3.csv (runtime fetch, CC BY-NC-SA 4.0, not redistributed)",
+  "reference": {
+    "file": "groundtruth/phq8_groundtruth_nhanes_2005_2018.csv",
+    "structure": "published summary statistics only; no respondent rows",
+    "sd_used": 4.133519,
+    "kind": "overall unweighted SD (u_sd)",
+    "sd_weighted_for_comparison": 3.935203,
+    "n": 36274,
+    "corrected": false
+  },
+  "designed_units_declaration": "the 120 simulated units are a designed profile grid, not a sample from a population; the reference spread is across sampled NHANES respondents. This demo certifies F1 mechanics on real draws; sampled-population inference is certified by the recovery suite.",
+  "replicate_scope_declaration": "seed_only within each model x prompt_condition slice: iterations are repeated generations of a fixed profile under a fixed model and prompt condition; the slice is the config stratification.",
+  "n_items_disclosure": "the score is the PHQ-8 total (8 items) as shipped; shipped totals range 0-29.",
+  "arms": {
+    "full_depth_R30": [
+      {
+        "model": "deepseek/deepseek-chat-v3",
+        "prompt_condition": "clinical",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.353107,
+          "ci90_ratio": [
+            0.311836,
+            0.390513
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.032471,
+          "tau2_sim": 2.130353,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.000378,
+            "sigma2_resid": 2.144478,
+            "seed_share_of_nonunit": 0.000176,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.3589828764641653,
+          "ci90_ratio": [
+            0.3214004889130746,
+            0.3959121811427081
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "deepseek/deepseek-chat-v3",
+        "prompt_condition": "narrative",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.30672,
+          "ci90_ratio": [
+            0.268063,
+            0.340148
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.031597,
+          "tau2_sim": 1.607404,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.002076,
+            "sigma2_resid": 1.571305,
+            "seed_share_of_nonunit": 0.001319,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.3116840313079725,
+          "ci90_ratio": [
+            0.2743320330532725,
+            0.34549152182093607
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "google/gemini-3-flash-preview",
+        "prompt_condition": "clinical",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.047376,
+          "ci90_ratio": [
+            0.977321,
+            1.107907
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.003838,
+          "tau2_sim": 18.743251,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 2.170526,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.0493912767222346,
+          "ci90_ratio": [
+            0.97700863171235,
+            1.1097454814063503
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "google/gemini-3-flash-preview",
+        "prompt_condition": "narrative",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.100348,
+          "ci90_ratio": [
+            1.023591,
+            1.153964
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.00364,
+          "tau2_sim": 20.687112,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.002615,
+            "sigma2_resid": 2.264799,
+            "seed_share_of_nonunit": 0.001153,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.102356069821851,
+          "ci90_ratio": [
+            1.0324403389574401,
+            1.1563031521354843
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "openai/gpt-4o-mini",
+        "prompt_condition": "clinical",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.332355,
+          "ci90_ratio": [
+            0.301872,
+            0.35607
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.05125,
+          "tau2_sim": 1.88731,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.010754,
+            "sigma2_resid": 3.047733,
+            "seed_share_of_nonunit": 0.003516,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.3412131733930447,
+          "ci90_ratio": [
+            0.310671041953301,
+            0.36621083351355993
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "openai/gpt-4o-mini",
+        "prompt_condition": "narrative",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.217284,
+          "ci90_ratio": [
+            0.193338,
+            0.237142
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.113064,
+          "tau2_sim": 0.806672,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 3.095306,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.23071857742357083,
+          "ci90_ratio": [
+            0.20874529630867883,
+            0.24985246935784006
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "z-ai/glm-4.7",
+        "prompt_condition": "clinical",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.938071,
+          "ci90_ratio": [
+            0.8545,
+            1.009988
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.011049,
+          "tau2_sim": 15.035267,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.019406,
+            "sigma2_resid": 5.020076,
+            "seed_share_of_nonunit": 0.003851,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.9432966026168667,
+          "ci90_ratio": [
+            0.8593077071392513,
+            1.0122929160481349
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "z-ai/glm-4.7",
+        "prompt_condition": "narrative",
+        "R": 30,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.086224,
+          "ci90_ratio": [
+            1.003757,
+            1.153673
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.005842,
+          "tau2_sim": 20.159442,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 30,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 3.559274,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              30
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.0894106784454107,
+          "ci90_ratio": [
+            1.004711890433717,
+            1.1606853247202564
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      }
+    ],
+    "small_R2": [
+      {
+        "model": "deepseek/deepseek-chat-v3",
+        "prompt_condition": "clinical",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.3873,
+          "ci90_ratio": [
+            0.320627,
+            0.445259
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.223946,
+          "tau2_sim": 2.56292,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 1.491562,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.4396445614263087,
+          "ci90_ratio": [
+            0.38176687758497635,
+            0.4947505798267361
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "deepseek/deepseek-chat-v3",
+        "prompt_condition": "narrative",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.265853,
+          "ci90_ratio": [
+            0.209652,
+            0.310153
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.369021,
+          "tau2_sim": 1.207598,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 1.418452,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.33468310351230735,
+          "ci90_ratio": [
+            0.28719028405494595,
+            0.3778799968313906
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "google/gemini-3-flash-preview",
+        "prompt_condition": "clinical",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.039492,
+          "ci90_ratio": [
+            0.968104,
+            1.099413
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.051585,
+          "tau2_sim": 18.46215,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 2.020168,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.067387105856223,
+          "ci90_ratio": [
+            0.9964188522360802,
+            1.1237119657688301
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "google/gemini-3-flash-preview",
+        "prompt_condition": "narrative",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.131457,
+          "ci90_ratio": [
+            1.043065,
+            1.190255
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.044067,
+          "tau2_sim": 21.873389,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 2.031373,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.1572426223208498,
+          "ci90_ratio": [
+            1.0787898334719053,
+            1.2148314900085635
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "openai/gpt-4o-mini",
+        "prompt_condition": "clinical",
+        "R": 2,
+        "corrected": {
+          "status": "refused",
+          "ratio": null,
+          "ci90_ratio": null,
+          "verdict": "refused",
+          "refusal": {
+            "code": "A1",
+            "regime_cut": "r2_at_high_seed_share",
+            "reason": "the data fall in the named cut regime 'r2_at_high_seed_share' (recovery suite: the interval does not meet its coverage band there); v0.1 reports components and does not gate."
+          },
+          "gating_mode": "refused",
+          "interval_method": null,
+          "interval_coverage_validated": null,
+          "interval_coverage_note": null,
+          "seed_share": 0.519641,
+          "tau2_sim": 1.800665,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.0,
+            "sigma2_resid": 3.927696,
+            "seed_share_of_nonunit": 0.0,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.4683964184268167,
+          "ci90_ratio": [
+            0.3996774314144902,
+            0.532835735554348
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "openai/gpt-4o-mini",
+        "prompt_condition": "narrative",
+        "R": 2,
+        "corrected": {
+          "status": "refused",
+          "ratio": null,
+          "ci90_ratio": null,
+          "verdict": "refused",
+          "refusal": {
+            "code": "A1",
+            "regime_cut": "r2_at_high_seed_share",
+            "reason": "the data fall in the named cut regime 'r2_at_high_seed_share' (recovery suite: the interval does not meet its coverage band there); v0.1 reports components and does not gate."
+          },
+          "gating_mode": "refused",
+          "interval_method": null,
+          "interval_coverage_validated": null,
+          "interval_coverage_note": null,
+          "seed_share": 0.5556,
+          "tau2_sim": 1.17479,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.008964,
+            "sigma2_resid": 2.928536,
+            "seed_share_of_nonunit": 0.003051,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.39334442392587926,
+          "ci90_ratio": [
+            0.34724643331370747,
+            0.4338800792269161
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "z-ai/glm-4.7",
+        "prompt_condition": "clinical",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 0.911131,
+          "ci90_ratio": [
+            0.802878,
+            1.000133
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.143533,
+          "tau2_sim": 14.184104,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.081933,
+            "sigma2_resid": 4.672234,
+            "seed_share_of_nonunit": 0.017234,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 0.9845228312323354,
+          "ci90_ratio": [
+            0.8926374608504734,
+            1.065711830671051
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      },
+      {
+        "model": "z-ai/glm-4.7",
+        "prompt_condition": "narrative",
+        "R": 2,
+        "corrected": {
+          "status": "ok",
+          "ratio": 1.074175,
+          "ci90_ratio": [
+            0.983771,
+            1.151469
+          ],
+          "verdict": "abstain",
+          "refusal": null,
+          "gating_mode": "one_side_corrected",
+          "interval_method": "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)",
+          "interval_coverage_validated": false,
+          "interval_coverage_note": "not coverage-validated in reference-summary mode: the percentile interval measured 87.7% coverage at nominal 90% in the recovery suite (M = 1000), just outside the [88%, 92%] band; it is reported for diagnosis, not as a validated uncertainty statement.",
+          "seed_share": 0.094969,
+          "tau2_sim": 19.714706,
+          "crossed_seed_screen": {
+            "aligned_share": 1.0,
+            "n_distinct_labels": 2,
+            "complete_units_share": 1.0,
+            "status": "screened",
+            "sigma2_seed": 0.003361,
+            "sigma2_resid": 4.134139,
+            "seed_share_of_nonunit": 0.000812,
+            "material": false,
+            "grid_complete": true,
+            "matrix_shape": [
+              120,
+              2
+            ]
+          }
+        },
+        "uncorrected": {
+          "ratio": 1.1291287146289426,
+          "ci90_ratio": [
+            1.0419363917404283,
+            1.2053101935406754
+          ],
+          "verdict": "descriptive_only",
+          "gating_mode": "neither_corrected_descriptive_only"
+        },
+        "verdict_differs": true
+      }
+    ]
+  },
+  "verdict_contrast_check": {
+    "criterion": "a flip is a gate verdict that differs between the corrected and uncorrected reads, or between the two arms' corrected reads",
+    "flips_corrected_vs_uncorrected": [
+      "deepseek/deepseek-chat-v3|clinical|full_depth_R30",
+      "deepseek/deepseek-chat-v3|narrative|full_depth_R30",
+      "google/gemini-3-flash-preview|clinical|full_depth_R30",
+      "google/gemini-3-flash-preview|narrative|full_depth_R30",
+      "openai/gpt-4o-mini|clinical|full_depth_R30",
+      "openai/gpt-4o-mini|narrative|full_depth_R30",
+      "z-ai/glm-4.7|clinical|full_depth_R30",
+      "z-ai/glm-4.7|narrative|full_depth_R30",
+      "deepseek/deepseek-chat-v3|clinical|small_R2",
+      "deepseek/deepseek-chat-v3|narrative|small_R2",
+      "google/gemini-3-flash-preview|clinical|small_R2",
+      "google/gemini-3-flash-preview|narrative|small_R2",
+      "openai/gpt-4o-mini|clinical|small_R2",
+      "openai/gpt-4o-mini|narrative|small_R2",
+      "z-ai/glm-4.7|clinical|small_R2",
+      "z-ai/glm-4.7|narrative|small_R2"
+    ],
+    "flips_across_arms": [
+      "openai/gpt-4o-mini|clinical",
+      "openai/gpt-4o-mini|narrative"
+    ],
+    "flip_occurred": true,
+    "decisive_flips": [],
+    "decisive_flip_occurred": false,
+    "plain_language_reading": "every differing pair is descriptive_only (the uncorrected read, which cannot gate by the directional table) versus a computed abstain or a cut-regime refusal on the corrected read. No corrected or uncorrected read in either arm produces a decisive verdict (accept or refine) anywhere: the reference side is uncorrected, so the one-side-corrected row of the table withholds accept always and withholds the below-bound refine. The correction moves the ratio materially at small R, but no gate decision flips."
+  }
+}
