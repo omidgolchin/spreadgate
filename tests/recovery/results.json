@@ -1,299 +1,260 @@
 {
-  "audit_rows": [
-    {
-      "M": 1000,
-      "audit_mode": true,
-      "coverage_among_produced": 0.888,
-      "note": "cuts disabled: coverage inside the band but wrong-decisive rate above the 2% standard - the A7 cut stands",
-      "regime": "likert_ceiling_piled",
-      "wrong_decisive_rate": 0.021
-    },
-    {
-      "M": 1000,
-      "audit_mode": true,
-      "coverage_among_produced": 0.993,
-      "note": "cuts disabled: 56.4% of replications still refuse on A1 truncation; coverage counting refusals as misses is 0.433 (pilot M = 60: 0.333)",
-      "refused": 564,
-      "regime": "r2_at_high_seed_share"
-    },
-    {
-      "M": 1000,
-      "audit_mode": "pre-A4 gating",
-      "coverage_among_produced": 0.95,
-      "note": "two-way bootstrap interval over-covers (95.0% at nominal 90%) - outside the band on the high side; shipped behaviour is A4 gate abstention",
-      "regime": "crossed_seeds",
-      "wrong_decisive_rate": 0.002
-    },
-    {
-      "M": 1000,
-      "audit_mode": "pre-boundary-cut",
-      "coverage_among_produced": 0.9456,
-      "note": "without the boundary refusal: produced-interval coverage 94.6% (above the band) with a 9.9% A1 truncation refusal rate; by truncation-fraction bucket, coverage ran from 81% (low truncation) to 100% (high truncation)",
-      "refused": 99,
-      "regime": "tau2_near_zero"
-    },
-    {
-      "M": 1000,
-      "audit_mode": "boundary threshold 0.5 (not shipped)",
-      "coverage_among_produced": 0.868,
-      "note": "readmitting the boundary replications fails coverage and wrong-decisive - evidence for keeping the refusal at threshold 1.0",
-      "refused": 0,
-      "regime": "unbalanced_heteroscedastic",
-      "wrong_decisive_rate": 0.028
-    }
-  ],
-  "generated_by": "run_recovery.py (rows assembled from the final shipped-code runs; see RESULTS.md for provenance per row)",
+  "generated_by": "run_recovery.py",
   "results": [
     {
+      "regime": "crossed_seeds",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": null,
-      "coverage_among_produced": 0.962,
-      "gated": 0,
-      "interval_methods": {
-        "percentile (crossed-seed two-way bootstrap)": 1000
-      },
-      "outcome": "CUT - gate abstains (A4) whenever the crossed-seed screen is material; the diagnostic interval over-covers (96.2%)",
+      "true_ratio": 0.75,
       "produced": 1000,
       "refused": 0,
-      "regime": "crossed_seeds",
-      "true_ratio": 0.75,
+      "coverage_among_produced": 0.962,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.962,
+      "wrong_decisive_rate": 0.0,
       "verdicts": {
         "abstain_A4": 1000
       },
-      "wrong_decisive_rate": 0.0
+      "interval_methods": {
+        "percentile (crossed-seed two-way bootstrap)": 1000
+      },
+      "seconds": 519.1
     },
     {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": 0.8997995991983968,
-      "coverage_among_produced": 0.9,
-      "gated": 998,
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 1000
-      },
-      "outcome": "PASS",
-      "produced": 1000,
-      "refused": 0,
       "regime": "bounded_outcome_mean_shift",
+      "M": 1000,
+      "audit_mode": false,
       "true_ratio": 0.664499228983573,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.9,
+      "coverage_among_gated": 0.8985801217038539,
+      "gated": 986,
+      "coverage_counting_refusals_as_misses": 0.9,
+      "wrong_decisive_rate": 0.0,
       "verdicts": {
-        "abstain": 468,
-        "abstain_A9": 2,
-        "refine": 530
+        "refine": 528,
+        "abstain": 458,
+        "abstain_A9": 14
       },
-      "wrong_decisive_rate": 0.0
-    },
-    {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": null,
-      "coverage_among_produced": null,
-      "gated": 0,
-      "interval_methods": {},
-      "outcome": "CUT - refused 1000/1000 (regime detection in code)",
-      "produced": 0,
-      "refused": 1000,
-      "regime": "r2_at_high_seed_share",
-      "true_ratio": 0.8571428571428572,
-      "verdicts": {
-        "refused_A1": 1000
-      },
-      "wrong_decisive_rate": 0.0
-    },
-    {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": null,
-      "coverage_among_produced": null,
-      "gated": 0,
-      "interval_methods": {},
-      "outcome": "CUT - refused 1000/1000 (A1 boundary: tau2 at/below the seed-noise floor)",
-      "produced": 0,
-      "refused": 1000,
-      "regime": "tau2_near_zero",
-      "true_ratio": 0.17320508075688773,
-      "verdicts": {
-        "refused_A1": 1000
-      },
-      "wrong_decisive_rate": 0.0
-    },
-    {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": 0.882,
-      "coverage_among_produced": 0.882,
-      "gated": 1000,
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "outcome": "PASS",
-      "produced": 1000,
-      "refused": 0,
-      "regime": "balanced_normal",
-      "true_ratio": 0.85,
-      "verdicts": {
-        "abstain": 827,
-        "accept": 162,
-        "refine": 11
-      },
-      "wrong_decisive_rate": 0.011
+      "seconds": 224.4
     },
     {
+      "regime": "r2_at_high_seed_share",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": 0.9031903190319032,
-      "coverage_among_produced": 0.903470715835141,
-      "gated": 909,
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 922
-      },
-      "outcome": "PARTIAL CUT - coverage and wrong-decisive pass among produced, but the A1 boundary refusal fires on 7.8% of replications (standard: <= 5%), because the sim side's true tau2/noise is ~1.6, near the boundary regime",
-      "produced": 922,
-      "refused": 78,
-      "regime": "unbalanced_heteroscedastic",
-      "true_ratio": 0.85,
+      "true_ratio": 0.8571428571428572,
+      "produced": 0,
+      "refused": 1000,
+      "coverage_among_produced": null,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.0,
+      "wrong_decisive_rate": 0.0,
       "verdicts": {
-        "abstain": 765,
+        "refused_A1": 1000
+      },
+      "interval_methods": {},
+      "seconds": 193.0
+    },
+    {
+      "regime": "tau2_near_zero",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.17320508075688773,
+      "produced": 0,
+      "refused": 1000,
+      "coverage_among_produced": null,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.0,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "refused_A1": 1000
+      },
+      "interval_methods": {},
+      "seconds": 210.0
+    },
+    {
+      "regime": "balanced_normal",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.882,
+      "coverage_among_gated": 0.8818818818818819,
+      "gated": 999,
+      "coverage_counting_refusals_as_misses": 0.882,
+      "wrong_decisive_rate": 0.011,
+      "verdicts": {
+        "abstain": 826,
+        "accept": 162,
+        "refine": 11,
+        "abstain_A9": 1
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 221.5
+    },
+    {
+      "regime": "unbalanced_heteroscedastic",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 923,
+      "refused": 77,
+      "coverage_among_produced": 0.9035752979414952,
+      "coverage_among_gated": 0.9032967032967033,
+      "gated": 910,
+      "coverage_counting_refusals_as_misses": 0.834,
+      "wrong_decisive_rate": 0.005,
+      "verdicts": {
+        "abstain": 766,
+        "refused_A1": 77,
         "abstain_A9": 13,
         "accept": 139,
-        "refine": 5,
-        "refused_A1": 78
+        "refine": 5
       },
-      "wrong_decisive_rate": 0.005
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 923
+      },
+      "seconds": 212.7
     },
     {
+      "regime": "few_units_n20",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": null,
+      "true_ratio": 0.9,
+      "produced": 983,
+      "refused": 17,
       "coverage_among_produced": 0.901322482197355,
+      "coverage_among_gated": null,
       "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.886,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain_A10": 797,
+        "refused_A1": 17,
+        "abstain_A4": 154,
+        "abstain_A9": 32
+      },
       "interval_methods": {
         "percentile (boundary/small regime)": 829,
         "percentile (crossed-seed two-way bootstrap)": 154
       },
-      "outcome": "CUT (gate) - A10 abstention below 50 units; interval reported, covers 90.1% at the shipped n_boot=1000 (at n_boot=250 it covered 87.1% with a 5.0% wrong-decisive rate, the evidence for the cut)",
-      "produced": 983,
-      "refused": 17,
-      "regime": "few_units_n20",
-      "true_ratio": 0.9,
-      "verdicts": {
-        "abstain_A10": 797,
-        "abstain_A4": 154,
-        "abstain_A9": 32,
-        "refused_A1": 17
-      },
-      "wrong_decisive_rate": 0.0
+      "seconds": 66.3
     },
     {
+      "regime": "many_units_n500",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": 0.901,
-      "coverage_among_produced": 0.901,
-      "gated": 1000,
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 1000
-      },
-      "outcome": "PASS",
+      "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "regime": "many_units_n500",
-      "true_ratio": 0.85,
+      "coverage_among_produced": 0.901,
+      "coverage_among_gated": 0.901,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.901,
+      "wrong_decisive_rate": 0.008,
       "verdicts": {
         "abstain": 767,
         "accept": 225,
         "refine": 8
       },
-      "wrong_decisive_rate": 0.008
-    },
-    {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": 0.8505747126436781,
-      "coverage_among_produced": 0.823,
-      "gated": 87,
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "outcome": "CUT - not coverage-validated under heavy tails; A9 kurtosis screen (> 2) is a partial guard only: gated coverage was 85.8% (screen > 10), 87.5% (> 5), 85.1% (> 2) - no screen restored the band",
+      "seconds": 503.1
+    },
+    {
+      "regime": "heavy_tailed",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "regime": "heavy_tailed",
-      "true_ratio": 0.85,
+      "coverage_among_produced": 0.823,
+      "coverage_among_gated": 0.8505747126436781,
+      "gated": 87,
+      "coverage_counting_refusals_as_misses": 0.823,
+      "wrong_decisive_rate": 0.001,
       "verdicts": {
-        "abstain": 76,
         "abstain_A9": 913,
+        "abstain": 76,
         "accept": 10,
         "refine": 1
       },
-      "wrong_decisive_rate": 0.001
-    },
-    {
-      "M": 1000,
-      "audit_mode": false,
-      "coverage_among_gated": 0.902,
-      "coverage_among_produced": 0.902,
-      "gated": 1000,
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "outcome": "PASS",
-      "produced": 1000,
-      "refused": 0,
-      "regime": "seed_share_zero",
-      "true_ratio": 0.85,
-      "verdicts": {
-        "abstain": 779,
-        "accept": 221
-      },
-      "wrong_decisive_rate": 0.0
+      "seconds": 228.9
     },
     {
+      "regime": "seed_share_zero",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": null,
-      "coverage_among_produced": null,
-      "gated": 0,
-      "interval_methods": {},
-      "outcome": "CUT - refused 1000/1000 (A7 bounded/discrete-scale detection)",
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.902,
+      "coverage_among_gated": 0.902,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.902,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "accept": 221,
+        "abstain": 779
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 203.5
+    },
+    {
+      "regime": "likert_ceiling_piled",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.7596055907704345,
       "produced": 0,
       "refused": 1000,
-      "regime": "likert_ceiling_piled",
-      "true_ratio": 0.7596055907704345,
+      "coverage_among_produced": null,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.0,
+      "wrong_decisive_rate": 0.0,
       "verdicts": {
         "refused_A7": 1000
       },
-      "wrong_decisive_rate": 0.0
+      "interval_methods": {},
+      "seconds": 147.8
     },
     {
+      "regime": "cluster_correlated_units",
       "M": 1000,
       "audit_mode": false,
-      "coverage_among_gated": 0.724,
+      "true_ratio": 0.9433981132056605,
+      "produced": 1000,
+      "refused": 0,
       "coverage_among_produced": 0.724,
+      "coverage_among_gated": 0.724,
       "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.724,
+      "wrong_decisive_rate": 0.01,
+      "verdicts": {
+        "accept": 453,
+        "abstain": 537,
+        "refine": 10
+      },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "outcome": "SCOPE EXCLUSION - coverage 72.4%; cluster correlation cannot be detected from the schema, so this is a documented scope limit (units must be independent), not a code refusal",
-      "produced": 1000,
-      "refused": 0,
-      "regime": "cluster_correlated_units",
-      "true_ratio": 0.9433981132056604,
-      "verdicts": {
-        "abstain": 537,
-        "accept": 453,
-        "refine": 10
-      },
-      "wrong_decisive_rate": 0.01
-    },
-    {
-      "M": 200,
-      "coverage": 0.435,
-      "n_calibration": 100,
-      "n_units": 300,
-      "outcome": "FAIL - F3 pointwise interval covers 43.5% at nominal 90%; the interval is a bootstrap interval for the median across curve repeats, not for the rectified variance. Caveat updated everywhere; point estimates unaffected",
-      "regime": "f3_rectified_variance_pointwise_interval",
-      "true_variance": 1.25
+      "seconds": 147.8
     },
     {
       "regime": "paired_units_percentile",
@@ -315,7 +276,7 @@
       "interval_methods": {
         "percentile (paired unit resampling)": 1000
       },
-      "run": "followup_run"
+      "seconds": 142.6
     },
     {
       "regime": "reference_summary_percentile",
@@ -335,40 +296,140 @@
       "interval_methods": {
         "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)": 1000
       },
-      "run": "followup_run"
-    }
-  ],
-  "settings": {
-    "M": 1000,
-    "n_boot": 1000,
-    "nominal_coverage": 0.9,
-    "pass_band": [
-      0.88,
-      0.92
-    ],
-    "refusal_standard_max": 0.05,
-    "wrong_decisive_standard_max": 0.02
-  },
-  "f3_validation": [
+      "seconds": 78.1
+    },
     {
-      "regime": "f3_nested_interval_redesign_candidate",
+      "regime": "boundary_large_n",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 989,
+      "refused": 11,
+      "coverage_among_produced": 0.8806875631951466,
+      "coverage_among_gated": 0.8806875631951466,
+      "gated": 989,
+      "coverage_counting_refusals_as_misses": 0.871,
+      "wrong_decisive_rate": 0.011,
+      "verdicts": {
+        "abstain": 804,
+        "accept": 174,
+        "refine": 11,
+        "refused_A1": 11
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 989
+      },
+      "seconds": 628.9
+    },
+    {
+      "regime": "boundary_moderate_n",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 42,
+      "refused": 958,
+      "coverage_among_produced": 0.9047619047619048,
+      "coverage_among_gated": 0.9047619047619048,
+      "gated": 42,
+      "coverage_counting_refusals_as_misses": 0.038,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "refused_A1": 958,
+        "abstain": 40,
+        "accept": 2
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 42
+      },
+      "seconds": 202.3
+    },
+    {
+      "regime": "near_bound_low_078",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.78,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.898,
+      "coverage_among_gated": 0.8977955911823647,
+      "gated": 998,
+      "coverage_counting_refusals_as_misses": 0.898,
+      "wrong_decisive_rate": 0.03,
+      "verdicts": {
+        "abstain": 878,
+        "refine": 90,
+        "accept": 30,
+        "abstain_A9": 2
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 146.6
+    },
+    {
+      "regime": "near_bound_low_078_n500",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.78,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.896,
+      "coverage_among_gated": 0.896,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.896,
+      "wrong_decisive_rate": 0.016,
+      "verdicts": {
+        "abstain": 844,
+        "refine": 140,
+        "accept": 16
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 400.8
+    },
+    {
+      "regime": "near_bound_high_130",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 1.3,
+      "produced": 1000,
+      "refused": 0,
+      "coverage_among_produced": 0.898,
+      "coverage_among_gated": 0.8977955911823647,
+      "gated": 998,
+      "coverage_counting_refusals_as_misses": 0.898,
+      "wrong_decisive_rate": 0.018,
+      "verdicts": {
+        "refine": 122,
+        "abstain": 858,
+        "accept": 18,
+        "abstain_A9": 2
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 211.3
+    },
+    {
+      "regime": "f3_outer_bootstrap_interval",
       "M": 500,
       "n_units": 300,
       "n_calibration": 100,
       "true_variance": 1.25,
-      "coverage": 0.86,
-      "shipped_intervals": "withheld",
-      "run": "followup_run"
+      "coverage": 0.878,
+      "shipped_intervals": "validated_only_if_in_band",
+      "seconds": 881.2
     },
     {
-      "regime": "f3_nested_interval_redesign_candidate",
+      "regime": "f3_outer_bootstrap_interval",
       "M": 500,
       "n_units": 300,
       "n_calibration": 50,
       "true_variance": 1.25,
-      "coverage": 0.862,
-      "shipped_intervals": "withheld",
-      "run": "followup_run"
+      "coverage": 0.898,
+      "shipped_intervals": "validated_only_if_in_band",
+      "seconds": 817.3
     }
   ]
 }
