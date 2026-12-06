@@ -1,6 +1,6 @@
 """F1: seed-corrected spread from replicates.
 
-Estimator (per source, per the design record): unit-specific
+Estimator (per source): unit-specific
 subtraction. For unit i with replicate values, let m_i be the unit's
 mean and s_i^2 its within-unit variance across R_i replicates. Then
 
@@ -26,10 +26,10 @@ rule: a studentized (bootstrap-t) interval in the interior regime
 (bootstrap truncation fraction <= 2% per side, and the smaller
 side has n >= 100 units), with influence-function standard errors;
 a labelled percentile interval in the boundary/small regime. The
-design record's original BCa default for the interior regime was
+original BCa default for the interior regime was
 tried first and failed its coverage band in the recovery suite's
-balanced regime (86.1% at nominal 90%, M = 1000), so — per the
-record's own rule that an interval failing its regime's band does
+balanced regime (86.1% at nominal 90%, M = 1000), so — under the
+rule that an interval failing its regime's band does
 not ship — the bootstrap-t replaces it and is itself suite-gated.
 When a corrected side's tau2 estimate truncates at 0, the result
 is a refusal (A1): components are reported and no ratio is
@@ -62,10 +62,14 @@ verifies it.
   The gate refuses (A1-family: the correction is not decidable at
   this design) — components are reported.
 - "tau2_near_zero" (boundary): a corrected side's tau2 is at or
-  below its own seed-noise floor (tau2 <= mean seed noise). The
-  gate refuses (A1) — components are reported. In the suite this
-  regime's interval fell outside its coverage band in both
-  directions depending on the truncation fraction.
+  below its own seed-noise floor (tau2 <= mean seed noise) AND
+  the estimate's precision does not resolve the boundary
+  (bootstrap truncation fraction > 2% or relative SE of tau2
+  > 0.20). The gate refuses (A1) — components are reported. A
+  precise boundary estimate (typically large n) ships, flagged
+  in ``boundary_zone_sides``. In the suite this regime's
+  interval fell outside its coverage band in both directions
+  depending on the truncation fraction.
 Cluster-correlated units cannot be detected from the input schema
 (no cluster column exists); coverage is not claimed for them and
 the README says so.
@@ -82,6 +86,17 @@ from .gate import DEFAULT_BOUNDS
 SEED_SHARE_MATERIAL = 0.05
 TRUNC_INTERIOR = 0.02
 MIN_N_INTERIOR = 100
+#: Boundary rule (named regime "tau2_near_zero"): a corrected side
+#: whose tau2 sits at or below its seed-noise floor is refused only
+#: when the estimate's own precision cannot resolve the boundary —
+#: measured by the bootstrap truncation fraction (share of
+#: replicates whose tau2 truncates at 0) and by the relative
+#: influence-function standard error of tau2. When both are small
+#: (a precise estimate, typically at large n) the boundary is
+#: resolved and the interval ships; the blanket rule it replaces
+#: refused every boundary dataset at every n.
+BOUNDARY_TRUNC_MAX = 0.02
+BOUNDARY_REL_SE_MAX = 0.20
 
 
 # ------------------------------------------------------------------
@@ -104,6 +119,20 @@ def _replicate_scores(df: pd.DataFrame) -> tuple[pd.DataFrame, int | None]:
     if work["value"].isna().any():
         raise Refusal("A5", "value column contains missing or "
                             "non-numeric entries.")
+    # No silent row loss: rows whose unit_id / replicate (or config,
+    # when present) is missing would be dropped by the groupby below
+    # without a trace. Refuse, with the dropped counts per column.
+    key_cols = ["unit_id", "replicate"] + (
+        ["config"] if "config" in work.columns else [])
+    missing_counts = {c: int(work[c].isna().sum()) for c in key_cols}
+    missing_counts = {c: k for c, k in missing_counts.items() if k}
+    if missing_counts:
+        detail = ", ".join(f"{c}: {k} rows"
+                           for c, k in missing_counts.items())
+        raise Refusal("A5", "rows with missing key values would be "
+                            f"dropped silently ({detail}); F1 refuses "
+                            "rather than lose rows — remove or "
+                            "repair those rows and rerun.")
     bad = set(work["source"].unique()) - {"real", "sim"}
     if bad:
         raise Refusal("A5", f"source values must be 'real'/'sim'; "
@@ -427,16 +456,20 @@ def _cut_regime(comp_real, comp_sim, det_real, det_sim):
 # Main entry point
 # ------------------------------------------------------------------
 
-def f1_corrected_spread(df: pd.DataFrame, *, replicate_scope,
-                        bounds=DEFAULT_BOUNDS, seed=20261205,
-                        n_boot=1000, reference_sd=None,
-                        reference_n=None, apply_cuts=True,
-                        paired=False) -> dict:
+def f1_corrected_spread(df: pd.DataFrame, *,
+                        replicate_scope: str | None = None,
+                        bounds=DEFAULT_BOUNDS, seed: int = 20261205,
+                        n_boot: int = 1000,
+                        reference_sd: float | None = None,
+                        reference_n: int | None = None,
+                        apply_cuts: bool = True, paired: bool = False,
+                        boundary_rule: bool = True) -> dict:
     """Seed-corrected spread ratio (F1) with its gate read.
 
-    ``replicate_scope`` is a required keyword: the enforced contract
-    has no default. A scope other than ``seed_only`` requires a
-    ``config`` column (refusal A8).
+    ``replicate_scope`` must be declared explicitly: the enforced
+    contract has no default, and omitting it raises a Refusal (A8)
+    that says what to declare. A scope other than ``seed_only``
+    requires a ``config`` column (refusal A8).
 
     ``reference_sd`` / ``reference_n``: when the real side exists
     only as a published summary (a spread and its sample size), pass
@@ -551,34 +584,15 @@ def f1_corrected_spread(df: pd.DataFrame, *, replicate_scope,
                       "ratio is produced."})
         return result
 
-    # Boundary cut (named regime "tau2_near_zero", recovery suite):
-    # a corrected side whose tau2 is at or below its own seed-noise
-    # floor (tau2 <= mean seed noise) sits in the boundary regime,
-    # where the suite found the interval outside its coverage band
-    # in both directions (under-coverage at low truncation,
-    # 100% over-coverage at high truncation). v0.1 refuses (A1):
-    # components are reported and no ratio is produced. The
-    # threshold was also tried at 0.5: the replications it readmits
-    # are exactly the selected low draws, and the unbalanced
-    # heteroscedastic regime's coverage fell to 86.8% with a 2.8%
-    # wrong-decisive rate — so the refusal, not a wider threshold,
-    # is what ships. Cost, disclosed in the suite table: in that
-    # regime (sim-side true tau2/noise ~ 1.6) the boundary refusal
-    # fires on 7.8% of replications, above the 5% refusal standard;
-    # the regime is reported as a partial cut.
-    boundary = [s for s, c in comps.items()
-                if c["corrected"] and c["mean_seed_noise"] > 0
-                and c["tau2"] <= c["mean_seed_noise"]]
-    if boundary:
-        result.update(status="refused", refusal={
-            "code": "A1",
-            "regime_cut": "tau2_near_zero",
-            "reason": f"tau2 is at or below the seed-noise floor "
-                      f"on the {boundary} side(s) (the boundary "
-                      "regime, cut in the recovery suite); "
-                      "components are reported and no ratio is "
-                      "produced."})
-        return result
+    # The boundary rule (named regime "tau2_near_zero") is applied
+    # after the bootstrap, below: it depends on the estimate's own
+    # precision (the bootstrap truncation fraction), not on the
+    # point estimate alone. A blanket rule — refuse whenever tau2
+    # is at or below the seed-noise floor — over-refuses at large
+    # n: in the recovery suite's large-n boundary regime it refused
+    # every dataset although the interval covered at its nominal
+    # rate with the rule off, while at moderate n the same rule is
+    # what keeps the boundary regime's coverage honest.
 
     # Point ratio (log scale).
     tau_r, tau_s = comps["real"]["tau2"], comps["sim"]["tau2"]
@@ -649,6 +663,50 @@ def f1_corrected_spread(df: pd.DataFrame, *, replicate_scope,
                       "exists. Components are reported."},
             bootstrap_truncation_fraction=trunc_frac)
         return result
+    # Boundary rule (named regime "tau2_near_zero", recovery
+    # suite): a corrected side whose tau2 is at or below its own
+    # seed-noise floor is in the boundary regime, where the
+    # interval's coverage depends on how precisely tau2 is
+    # resolved. Refuse (A1) only when the boundary is unresolved:
+    # the side's bootstrap truncation fraction exceeds
+    # BOUNDARY_TRUNC_MAX or its relative IF standard error
+    # exceeds BOUNDARY_REL_SE_MAX. When the estimate is precise
+    # (typically large n), the boundary is resolved and the
+    # interval ships; the side is then flagged in
+    # ``boundary_zone_sides`` so the read is labelled.
+    rel_se = {}
+    for s, c in comps.items():
+        if c["corrected"] and c["tau2"] > 0 and s in sides:
+            se = float(_if_se_tau2(sides[s]["means"][None, :],
+                                   sides[s]["noise"][None, :],
+                                   c["tau2"])[0])
+            rel_se[s] = se / c["tau2"]
+    result["tau2_relative_se"] = rel_se
+    boundary_zone = [s for s, c in comps.items()
+                     if c["corrected"] and c["mean_seed_noise"] > 0
+                     and c["tau2"] <= c["mean_seed_noise"]]
+    result["boundary_zone_sides"] = boundary_zone
+    if boundary_rule:
+        boundary = [s for s in boundary_zone
+                    if trunc_frac[s] > BOUNDARY_TRUNC_MAX
+                    or rel_se.get(s, np.inf) > BOUNDARY_REL_SE_MAX]
+        if boundary:
+            worst_trunc = max(trunc_frac[s] for s in boundary)
+            worst_rel = max(rel_se.get(s, float("nan"))
+                            for s in boundary)
+            result.update(status="refused", refusal={
+                "code": "A1",
+                "regime_cut": "tau2_near_zero",
+                "reason": f"tau2 is at or below the seed-noise "
+                          f"floor on the {boundary} side(s) and "
+                          "the estimate's precision does not "
+                          "resolve the boundary (bootstrap "
+                          f"truncation fraction {worst_trunc:.3f}, "
+                          f"relative SE of tau2 {worst_rel:.3f}); "
+                          "components are reported and no ratio "
+                          "is produced."},
+                bootstrap_truncation_fraction=trunc_frac)
+            return result
     boot_log_all = 0.5 * (np.log(np.where(boot["sim"] > 0,
                                            boot["sim"], np.nan))
                           - np.log(np.where(boot["real"] > 0,
@@ -656,12 +714,12 @@ def f1_corrected_spread(df: pd.DataFrame, *, replicate_scope,
     boot_log = boot_log_all[valid]
 
     # Regime rule: studentized (bootstrap-t) interval in the
-    # interior regime; labelled percentile otherwise. (The design
-    # record's BCa default was tried first and failed its coverage
-    # band in the balanced regime of the recovery suite — 86.1% at
-    # nominal 90%, M = 1000 — so per the record's own suite-gating
-    # rule it does not ship; the bootstrap-t replaces it and is
-    # itself suite-gated.)
+    # interior regime; labelled percentile otherwise. (The BCa
+    # default was tried first and failed its coverage band in the
+    # balanced regime of the recovery suite — 86.1% at nominal
+    # 90%, M = 1000 — so under the suite-gating rule it does not
+    # ship; the bootstrap-t replaces it and is itself
+    # suite-gated.)
     min_n = min(comps["real"]["n_units"], comps["sim"]["n_units"])
     uses_twoway = any(boot.get(s + "_method") == "two_way_bootstrap"
                       for s in ("real", "sim"))

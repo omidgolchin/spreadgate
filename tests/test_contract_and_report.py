@@ -1,12 +1,16 @@
 import json
-import re
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from spreadgate import (Refusal, build_report, render_markdown, to_json,
-                        validate_replicate_scope)
+from spreadgate import (
+    Refusal,
+    build_report,
+    render_markdown,
+    to_json,
+    validate_replicate_scope,
+)
 
 
 def test_no_default_replicate_scope():
@@ -126,3 +130,94 @@ def test_one_draw_mode_is_flagged_uncorrected():
     assert cs == {"real": "uncorrected", "sim": "uncorrected"}
     assert report["gate"]["verdict"] == "descriptive_only"
     assert report["spreads"]["corrected"] is None
+
+
+def _probe_df(n=300, seed=2, sd_sim=0.95):
+    r = np.random.default_rng(seed)
+    y = r.normal(0, 1, n)
+    f = r.normal(0, sd_sim, n)
+    return pd.DataFrame({"unit_id": list(range(n)) * 2,
+                         "source": ["real"] * n + ["sim"] * n,
+                         "value": list(y) + list(f)})
+
+
+def test_caller_asserted_correction_cannot_reach_accept():
+    # The probe: one-draw data, both correction flags set by the
+    # caller, ratio near 1 with a CI inside the bounds. The old
+    # code returned "accept" on the caller's word alone.
+    report = build_report(_probe_df(), run_curve=False,
+                          n_boot=400, real_corrected=True,
+                          sim_corrected=True)
+    assert report["verdict_block"]["verdict"] != "accept"
+    assert report["gate"]["verdict"] == "abstain"
+    assert report["gate"]["accept_withheld"] == \
+        "caller_asserted_correction"
+
+
+def test_caller_asserted_correction_is_labelled():
+    report = build_report(_probe_df(), run_curve=False,
+                          n_boot=300, real_corrected=True,
+                          sim_corrected=True)
+    vb = report["verdict_block"]
+    assert vb["correction_status"] == {"real": "corrected",
+                                       "sim": "corrected"}
+    assert "caller-asserted" in vb["correction_basis"]
+    assert "caller-asserted" in report["gate"]["correction_basis"]
+    md = render_markdown(report)
+    assert "correction basis: caller-asserted" in \
+        md.split("## Spreads")[0]
+
+
+def test_caller_asserted_correction_small_n_abstains_A10():
+    # Same guards as build_f1_report: below 50 units the gate does
+    # not decide, asserted correction or not.
+    report = build_report(_demo_df(n=40, seed=2), run_curve=False,
+                          n_boot=300, real_corrected=True,
+                          sim_corrected=True)
+    assert report["gate"]["verdict"] == "abstain"
+    assert report["gate"]["gating_mode"] == \
+        "few_units_below_recovery_floor_A10"
+
+
+def test_caller_asserted_correction_heavy_tail_abstains_A9():
+    rng = np.random.default_rng(3)
+    n = 200
+    y = rng.normal(0, 1, n)
+    y[:12] *= 7.0  # excess kurtosis far above the A9 screen
+    f = 0.9 * rng.normal(0, 1, n)
+    df = pd.DataFrame({"unit_id": list(range(n)) * 2,
+                       "source": ["real"] * n + ["sim"] * n,
+                       "value": list(y) + list(f)})
+    report = build_report(df, run_curve=False, n_boot=300,
+                          real_corrected=True, sim_corrected=True)
+    assert report["gate"]["verdict"] == "abstain"
+    assert report["gate"]["gating_mode"] == "heavy_tailed_kurtosis_A9"
+
+
+def test_unpaired_data_skips_curve_with_note():
+    # Disjoint unit_ids: the old code refused the whole report
+    # (A6) unless the caller knew to pass run_curve=False. Now the
+    # curve is skipped with a note and the gate still reports.
+    n = 120
+    rng = np.random.default_rng(4)
+    df = pd.DataFrame({
+        "unit_id": list(range(n)) + list(range(1000, 1000 + n)),
+        "source": ["real"] * n + ["sim"] * n,
+        "value": list(rng.normal(0, 1, n)) + list(rng.normal(0, 0.9, n))})
+    report = build_report(df, n_boot=300)  # run_curve defaults True
+    assert report["f3_recalibration_curve"] is None
+    assert "skipped" in report["f3_status"]
+    assert report["verdict_block"]["verdict"] == "descriptive_only"
+    md = render_markdown(report)
+    assert "skipped" in md
+
+
+def test_single_entry_point_report_dispatches_by_mode():
+    from spreadgate import report
+    rep = report(_demo_df(n=120), mode="one_draw", run_curve=False,
+                 n_boot=200)
+    assert rep["stage"] == "one_draw"
+    assert rep["verdict_block"]["verdict"] == "descriptive_only"
+    with pytest.raises(Refusal) as ei:
+        report(_demo_df(n=120), mode="bogus")
+    assert ei.value.code == "A5"

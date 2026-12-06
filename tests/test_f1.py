@@ -2,8 +2,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from spreadgate import (Refusal, build_f1_report, f1_corrected_spread,
-                        render_markdown)
+from spreadgate import (
+    Refusal,
+    build_f1_report,
+    f1_corrected_spread,
+    render_markdown,
+)
 
 
 def make_df(n=200, R=5, tau_r=1.0, tau_s=0.8, sig_r=1.0, sig_s=1.0,
@@ -77,9 +81,48 @@ def test_heavy_tailed_gate_abstains_A9():
 
 
 def test_replicate_scope_is_required_no_default():
+    # A missing scope raises a Refusal (A8) that says what to
+    # declare — not a bare Python TypeError.
     df = make_df(n=30, R=3)
-    with pytest.raises(TypeError):
+    with pytest.raises(Refusal) as ei:
         f1_corrected_spread(df, n_boot=50)
+    assert ei.value.code == "A8"
+    assert "seed_only" in ei.value.reason
+    with pytest.raises(Refusal) as ei2:
+        build_f1_report(df, n_boot=50)
+    assert ei2.value.code == "A8"
+
+
+def test_scope_whitelist_rejects_free_text():
+    # With a config column present, the old code accepted ANY scope
+    # string. Only 'seed_only' and 'seed+<dimension>' are allowed.
+    df = make_df(n=30, R=3)
+    df["config"] = "a"
+    for bad_scope in ("temperature_only", "seeds", "seed + prompt",
+                      "seed+", "SEED_ONLY", "seed+Prompt"):
+        with pytest.raises(Refusal) as ei:
+            f1_corrected_spread(df, replicate_scope=bad_scope,
+                                n_boot=50)
+        assert ei.value.code == "A8", bad_scope
+    out = f1_corrected_spread(df, replicate_scope="seed+prompt",
+                              n_boot=50)
+    assert out["replicate_scope"] == "seed+prompt"
+
+
+def test_missing_key_rows_refuse_instead_of_silent_loss():
+    # Rows with a missing replicate or unit_id used to be dropped
+    # by the groupby without a word (a 60-unit input silently
+    # became 55 units). F1 now refuses (A5) with the counts.
+    df = make_df(n=60, R=3)
+    bad = df.copy()
+    bad.loc[bad.index[:10], "replicate"] = np.nan
+    bad.loc[bad.index[10:15], "unit_id"] = np.nan
+    with pytest.raises(Refusal) as ei:
+        f1_corrected_spread(bad, replicate_scope="seed_only",
+                            n_boot=50)
+    assert ei.value.code == "A5"
+    assert "replicate: 10 rows" in ei.value.reason
+    assert "unit_id: 5 rows" in ei.value.reason
 
 
 def test_A8_non_seed_scope_without_config():
@@ -215,6 +258,35 @@ def test_likert_regime_is_cut():
     assert out["refusal"]["code"] == "A7"
 
 
+def test_boundary_rule_depends_on_precision_not_just_the_floor():
+    # n = 1000, R = 3, high noise: both sides' tau2 sit below the
+    # seed-noise floor (noise = 2^2/3 = 1.33 > tau2 = 1.0 / 0.72),
+    # so the old blanket rule refused every such dataset. The
+    # estimate is precise at this n (bootstrap truncation ~ 0), so
+    # the precision-based rule ships the interval.
+    df = make_df(n=1000, R=3, tau_r=1.0, tau_s=0.85, sig_r=2.0,
+                 sig_s=2.0, seed=21)
+    out = f1_corrected_spread(df, replicate_scope="seed_only",
+                              n_boot=200)
+    assert out["status"] == "ok"
+    assert out["components"]["sim"]["tau2"] \
+        < out["components"]["sim"]["mean_seed_noise"]
+
+
+def test_boundary_rule_still_refuses_unresolved_boundary():
+    # tau2 far below the floor at moderate n: the bootstrap
+    # truncation fraction is large, the boundary is unresolved,
+    # and F1 refuses (A1, regime tau2_near_zero) with components.
+    df = make_df(n=200, R=5, tau_r=1.0, tau_s=float(np.sqrt(0.03)),
+                 sig_r=1.0, sig_s=1.0, seed=21)
+    out = f1_corrected_spread(df, replicate_scope="seed_only",
+                              n_boot=200)
+    assert out["status"] == "refused"
+    assert out["refusal"]["code"] == "A1"
+    assert out["refusal"]["regime_cut"] == "tau2_near_zero"
+    assert "ratio" not in out
+
+
 def test_r2_high_seed_share_regime_is_cut():
     # R=2 and seed noise dominates the unit-mean variance (share ~0.9).
     df = make_df(n=200, R=2, tau_r=0.35, tau_s=0.3, sig_r=2.0,
@@ -227,6 +299,7 @@ def test_r2_high_seed_share_regime_is_cut():
 
 def test_f1_report_json_rendering_identity():
     import json
+
     from spreadgate import to_json
     rep = build_f1_report(make_df(n=120, R=4), replicate_scope="seed_only",
                           n_boot=300)

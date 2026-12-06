@@ -31,11 +31,12 @@ from .contract import Refusal
 DEFAULT_BOUNDS = (0.80, 1.25)
 
 
-def _excess_kurtosis(x):
+def _excess_kurtosis(x: np.ndarray) -> float:
     return float(stats.kurtosis(x)) if len(x) > 3 else 0.0
 
 
-def _projected_widths(width, n_eff, kurt_max, boundary):
+def _projected_widths(width: float, n_eff: int, kurt_max: float,
+                      boundary: bool) -> dict:
     """Projected 90% CI widths on the log scale under +units scenarios."""
     if boundary or kurt_max > 10.0:
         return {"projection_abstained": True,
@@ -48,9 +49,11 @@ def _projected_widths(width, n_eff, kurt_max, boundary):
     return out
 
 
-def decide_gate(ratio, ci90_log, *, bounds=DEFAULT_BOUNDS,
-                real_corrected=False, sim_corrected=False,
-                bias_directions=None, abstain_payload=None):
+def decide_gate(ratio: float, ci90_log, *, bounds=DEFAULT_BOUNDS,
+                real_corrected: bool = False,
+                sim_corrected: bool = False,
+                bias_directions: dict | None = None,
+                abstain_payload: dict | None = None) -> dict:
     """The directional gating table, applied to a precomputed interval.
 
     ``ci90_log`` is the 90% interval for the log spread ratio.
@@ -121,9 +124,10 @@ def decide_gate(ratio, ci90_log, *, bounds=DEFAULT_BOUNDS,
             "gating_mode": "neither_corrected_descriptive_only"}
 
 
-def spread_gate(y_real, y_sim, *, real_corrected=False, sim_corrected=False,
-                bounds=DEFAULT_BOUNDS, paired=False, n_boot=1000,
-                seed=20261205):
+def spread_gate(y_real, y_sim, *, real_corrected: bool = False,
+                sim_corrected: bool = False, bounds=DEFAULT_BOUNDS,
+                paired: bool = False, n_boot: int = 1000,
+                seed: int = 20261205) -> dict:
     """Gate the spread ratio SD(sim)/SD(real).
 
     Returns a dict with the ratio, its 90% bootstrap CI on the log
@@ -157,7 +161,6 @@ def spread_gate(y_real, y_sim, *, real_corrected=False, sim_corrected=False,
             boots.append(np.log(np.std(bs, ddof=1) / np.std(br, ddof=1)))
     lo, hi = (float(x) for x in np.percentile(boots, [5, 95]))
     ci_ratio = [float(np.exp(lo)), float(np.exp(hi))]
-    log_lo_b, log_hi_b = np.log(bounds[0]), np.log(bounds[1])
 
     bias = {}
     if not sim_corrected:

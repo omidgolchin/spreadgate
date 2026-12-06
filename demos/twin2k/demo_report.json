@@ -11,65 +11,91 @@
   "f3_recalibration_curve": {
     "headline": {
       "lambda1": 0.0,
-      "lambda2": 0.05,
+      "lambda2": 1.35,
+      "mean_variance_correction": 2.7e-05,
       "rectified_mean": 0.0,
-      "rectified_variance": 0.054734
+      "rectified_variance": 0.05476,
+      "rectified_variance_plugin": 0.054734
     },
     "n_paired": 2058,
     "points": [
       {
-        "corrected_spread_ratio": 1.098807,
-        "heldout_abs_log_spread_gap_median": 0.207213,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 1.001823,
+        "heldout_abs_log_spread_gap_median": 0.152229,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 10,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.052333,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.043503
+        "rectified_variance_median": 0.049815,
+        "rectified_variance_repeat_q25": 0.033845,
+        "rectified_variance_repeat_q75": 0.067859,
+        "rectified_variance_repeat_sd": 0.02465
       },
       {
-        "corrected_spread_ratio": 0.977739,
-        "heldout_abs_log_spread_gap_median": 0.095719,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 0.968393,
+        "heldout_abs_log_spread_gap_median": 0.08771,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 25,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.056009,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.054943
+        "rectified_variance_median": 0.054071,
+        "rectified_variance_repeat_q25": 0.046086,
+        "rectified_variance_repeat_q75": 0.065127,
+        "rectified_variance_repeat_sd": 0.015514
       },
       {
-        "corrected_spread_ratio": 1.027488,
-        "heldout_abs_log_spread_gap_median": 0.080886,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 0.965274,
+        "heldout_abs_log_spread_gap_median": 0.075372,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 50,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.056371,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.049751
+        "rectified_variance_median": 0.056756,
+        "rectified_variance_repeat_q25": 0.047177,
+        "rectified_variance_repeat_q75": 0.063226,
+        "rectified_variance_repeat_sd": 0.012282
       },
       {
-        "corrected_spread_ratio": 0.976876,
-        "heldout_abs_log_spread_gap_median": 0.052246,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 0.974122,
+        "heldout_abs_log_spread_gap_median": 0.051315,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 100,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.055352,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.05504
+        "rectified_variance_median": 0.054828,
+        "rectified_variance_repeat_q25": 0.049216,
+        "rectified_variance_repeat_q75": 0.060295,
+        "rectified_variance_repeat_sd": 0.007621
       },
       {
-        "corrected_spread_ratio": 0.989784,
-        "heldout_abs_log_spread_gap_median": 0.040438,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 0.978125,
+        "heldout_abs_log_spread_gap_median": 0.032459,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 200,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.0549,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.053614
+        "rectified_variance_median": 0.055234,
+        "rectified_variance_repeat_q25": 0.051742,
+        "rectified_variance_repeat_q75": 0.058155,
+        "rectified_variance_repeat_sd": 0.004582
       },
       {
-        "corrected_spread_ratio": 0.99146,
-        "heldout_abs_log_spread_gap_median": 0.033609,
-        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates only",
+        "corrected_spread_ratio": 0.974509,
+        "heldout_abs_log_spread_gap_median": 0.031134,
+        "interval_status": "withheld \u2014 no interval construction has passed coverage validation; point estimates and repeat precision only",
         "n_calibration": 400,
         "negative_rectified_variance_share": 0.0,
+        "rectified_variance": 0.055308,
         "rectified_variance_ci90_pointwise": null,
-        "rectified_variance_median": 0.053433
+        "rectified_variance_median": 0.055405,
+        "rectified_variance_repeat_q25": 0.052357,
+        "rectified_variance_repeat_q75": 0.057783,
+        "rectified_variance_repeat_sd": 0.003912
       }
     ],
     "sd_real_uncorrected": 0.234009,
@@ -93,6 +119,7 @@
       0.950289,
       1.011149
     ],
+    "correction_basis": "none: one-draw data, no correction claimed",
     "gating_mode": "neither_corrected_descriptive_only",
     "log_ratio": -0.020847,
     "n_real": 2058,
@@ -540,14 +567,14 @@
   },
   "spreads": {
     "corrected": null,
-    "corrected_note": "no replicate correction is applied in the one-draw mode; corrected spreads appear only when a side is declared corrected by its caller",
+    "corrected_note": "no replicate correction is applied in the one-draw mode; a side marked corrected is marked on its caller's assertion, which spreadgate does not compute or verify from one-draw data",
     "uncorrected": {
       "ratio": 0.979369,
       "sd_real": 0.234009,
       "sd_sim": 0.229181
     }
   },
-  "stage": "stage1_one_draw",
+  "stage": "one_draw",
   "tool": "spreadgate",
   "verdict_block": {
     "bounds": [
@@ -559,6 +586,7 @@
       1.011149
     ],
     "conditional_on": "conditional on the declared unit and replicate definitions",
+    "correction_basis": "none: one-draw data, no correction claimed",
     "correction_status": {
       "real": "uncorrected",
       "sim": "uncorrected"

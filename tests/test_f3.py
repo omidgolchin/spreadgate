@@ -2,8 +2,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from spreadgate import (Refusal, aggregate, paired_frame,
-                        recalibration_curve, rectified_variance)
+from spreadgate import (
+    Refusal,
+    aggregate,
+    paired_frame,
+    recalibration_curve,
+    rectified_variance,
+)
 
 
 def make_paired(rng, n=600, sim_scale=0.6, noise=0.3):
@@ -88,3 +93,43 @@ def test_affine_rescaling_is_a_separate_estimand():
     assert "coupling" in out["measures"]
     expected = abs(out["slope_full_fit"]) * out["raw_spread_ratio"]
     assert abs(out["crossfitted_rescaled_spread_ratio"] - expected) < 0.1
+
+
+def test_rectified_variance_bias_correction():
+    # The plug-in m2 - mu^2 understates the variance by Var(mu)
+    # (~1/n at small calibration sizes); the returned estimate
+    # adds the correction back. Across fresh samples at n = 25
+    # the corrected mean must sit closer to the truth than the
+    # plug-in mean.
+    corrected, plugin = [], []
+    for m in range(200):
+        r = np.random.default_rng(555000 + m)
+        y, f = make_paired(r, n=300)
+        cal = r.choice(300, size=25, replace=False)
+        rv = rectified_variance(y[cal], f[cal], f)
+        corrected.append(rv["rectified_variance"])
+        plugin.append(rv["rectified_variance_plugin"])
+    # make_paired: Var(y) = 1 by construction.
+    assert abs(np.mean(corrected) - 1.0) < abs(np.mean(plugin) - 1.0)
+    assert abs(np.mean(corrected) - 1.0) < 0.06
+
+
+def test_curve_reports_precision_across_single_draws():
+    # The curve point is the mean over single calibration draws
+    # (no bootstrap, no median-of-resamples), and the spread
+    # across draws is reported as the precision at n: it must
+    # shrink as n grows.
+    rng = np.random.default_rng(11)
+    y, f = make_paired(rng, n=400)
+    paired = pd.DataFrame({"unit_id": range(400), "y_real": y,
+                           "y_sim": f})
+    curve = recalibration_curve(paired, n_grid=[25, 200],
+                                n_repeats=60, seed=1)
+    pts = {p["n_calibration"]: p for p in curve["points"]}
+    for p in pts.values():
+        assert p["rectified_variance_repeat_sd"] > 0
+        assert p["rectified_variance_repeat_q25"] \
+            <= p["rectified_variance_median"] \
+            <= p["rectified_variance_repeat_q75"]
+    assert pts[200]["rectified_variance_repeat_sd"] \
+        < pts[25]["rectified_variance_repeat_sd"]

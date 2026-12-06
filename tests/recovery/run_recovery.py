@@ -7,7 +7,7 @@ package's F1 is run end to end, and we record whether an interval
 was produced, whether it covers the true log ratio, and what gate
 verdict the directional table returns.
 
-Pass standard (per the design record): for a regime where intervals
+Pass standard: for a regime where intervals
 are shipped, coverage of the nominal 90% interval must fall in
 [88%, 92%] (+-2pp) among produced intervals, with a refusal rate
 <= 5% and a wrong decisive verdict rate (accept when the truth is
@@ -37,10 +37,8 @@ from scipy import stats
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
 
-from spreadgate import (Refusal, decide_gate, f1_corrected_spread,
-                        recalibration_curve)  # noqa: E402
-from spreadgate.report import (FEW_UNITS_FLOOR,  # noqa: E402
-                               HEAVY_TAIL_KURTOSIS)
+from spreadgate import Refusal, decide_gate, f1_corrected_spread  # noqa: E402
+from spreadgate.report import FEW_UNITS_FLOOR, HEAVY_TAIL_KURTOSIS  # noqa: E402
 
 BOUNDS = (0.80, 1.25)
 NOMINAL = 0.90
@@ -260,8 +258,47 @@ def dgp_reference_summary(rng):
     return pd.DataFrame(rows), 0.85, reference_sd, n_ref
 
 
+def dgp_boundary_large_n(rng):
+    # Boundary zone at large n: both sides' tau2 (1.0, 0.72) sit
+    # below the seed-noise floor (sigma^2/R = 4/3) at R = 3, but
+    # n = 1000 makes the estimates precise. The blanket boundary
+    # rule refused every such dataset; the precision-based rule
+    # ships. Truth 0.85.
+    return _long(_normal_side(rng, 1000, 3, 1.0, 2.0),
+                 _normal_side(rng, 1000, 3, 0.85, 2.0)), 0.85
+
+
+def dgp_boundary_moderate_n(rng):
+    # The same boundary design at n = 300: the estimates are not
+    # precise enough to resolve the boundary, and with the rule
+    # off the interval under-covers (~78-83%). The precision-based
+    # rule refuses. Truth 0.85.
+    return _long(_normal_side(rng, 300, 3, 1.0, 2.0),
+                 _normal_side(rng, 300, 3, 0.85, 2.0)), 0.85
+
+
+def dgp_near_bound_low(rng):
+    # Near-bound truth 0.78 (just outside the 0.80 bound),
+    # n = 200, R = 5. False accepts are read against the nominal
+    # 5% TOST size, not the 2% standard-distance bar (see
+    # VALIDATION.md).
+    return _long(_normal_side(rng, 200, 5, 1.0, 1.0),
+                 _normal_side(rng, 200, 5, 0.78, 1.0)), 0.78
+
+
+def dgp_near_bound_low_n500(rng):
+    return _long(_normal_side(rng, 500, 5, 1.0, 1.0),
+                 _normal_side(rng, 500, 5, 0.78, 1.0)), 0.78
+
+
+def dgp_near_bound_high(rng):
+    # Near-bound truth 1.30 (just outside the 1.25 bound).
+    return _long(_normal_side(rng, 200, 5, 1.0, 1.0),
+                 _normal_side(rng, 200, 5, 1.30, 1.0)), 1.30
+
+
 REGIMES = {
-    # Riskiest first (design record order).
+    # Riskiest first.
     "crossed_seeds": dgp_crossed,
     "bounded_outcome_mean_shift": dgp_bounded_shift,
     "r2_at_high_seed_share": dgp_r2_high_share,
@@ -275,11 +312,19 @@ REGIMES = {
     "seed_share_zero": dgp_seed_share_zero,
     "likert_ceiling_piled": dgp_likert,
     "cluster_correlated_units": dgp_cluster,
-    # Percentile-path regimes (Stage 2 follow-up): the percentile
-    # interval is also shipped on these two paths, which were not
-    # named suite regimes in the first Stage 2 run.
+    # Percentile-path regimes (added in a follow-up run): the
+    # percentile interval is also shipped on these two paths,
+    # which were not named suite regimes in the first run.
     "paired_units_percentile": dgp_paired_units,
     "reference_summary_percentile": dgp_reference_summary,
+    # v0.1.0 additions: the boundary rule at two sample sizes
+    # (fix: the rule must depend on precision, not only on the
+    # floor) and near-bound truths for the decisive-error bar.
+    "boundary_large_n": dgp_boundary_large_n,
+    "boundary_moderate_n": dgp_boundary_moderate_n,
+    "near_bound_low_078": dgp_near_bound_low,
+    "near_bound_low_078_n500": dgp_near_bound_low_n500,
+    "near_bound_high_130": dgp_near_bound_high,
 }
 
 #: Regimes whose F1 call needs non-default arguments.
@@ -315,7 +360,8 @@ def run_regime(name, M, n_boot, audit=False):
         try:
             out = f1_corrected_spread(
                 df, replicate_scope="seed_only", n_boot=n_boot,
-                seed=base + m, apply_cuts=not audit, **extra)
+                seed=base + m, apply_cuts=not audit,
+                boundary_rule=not audit, **extra)
         except Refusal:
             refused += 1
             verdicts["refused_exception"] = \
@@ -376,40 +422,18 @@ def run_regime(name, M, n_boot, audit=False):
     }
 
 
-def _nested_f3_interval(y, f, n, seed, n_boot=100, n_repeats=40,
-                        n_inner_repeats=20):
-    """The redesigned F3 interval candidate (NOT shipped).
+def f3_validation(M=500, n_units=300, n_cal=100):
+    """Coverage of the shipped F3 interval construction at n_cal.
 
-    An outer unit bootstrap of the curve statistic itself: each
-    outer resample recomputes the statistic (median over inner
-    repeats, weights re-tuned inside every repeat) and the
-    interval is the percentile spread of that bootstrap
-    distribution. Kept here as the reproducible redesign candidate;
-    the shipped curve withholds intervals because this candidate
-    measured below its coverage band (see RESULTS.md).
+    The construction is spreadgate.f3.outer_bootstrap_interval
+    (outer unit bootstrap of the curve point; the curve point is
+    the mean over single calibration draws of the bias-corrected
+    rectified variance). DGP: paired units, y = a + noise
+    (Var(y) = 1.25 exactly), f = 0.8 a + noise. The curve ships
+    the interval only if this check lands in [88%, 92%] in both
+    regimes (see spreadgate.f3.F3_INTERVALS_VALIDATED).
     """
-    from spreadgate.f3 import _curve_statistic
-    rng = np.random.default_rng(seed)
-    n_paired = len(y)
-    outer = []
-    for _ in range(n_boot):
-        idx = rng.integers(0, n_paired, size=n_paired)
-        stat_b, _, _ = _curve_statistic(y[idx], f[idx], n,
-                                        n_inner_repeats, rng)
-        outer.append(stat_b)
-    lo, hi = (float(x) for x in np.percentile(outer, [5, 95]))
-    return lo, hi
-
-
-def f3_validation(M=200, n_units=300, n_cal=100):
-    """Coverage of the redesigned F3 interval candidate at n_cal.
-
-    DGP: paired units, y = a + noise (Var(y) = 1.25 exactly),
-    f = 0.8 a + noise. The shipped curve reports point estimates
-    only (its interval field is null); this check measures the
-    nested-bootstrap redesign candidate above against the true
-    Var(y) = 1.25.
-    """
+    from spreadgate.f3 import outer_bootstrap_interval
     true_var = 1.25
     hits = done = 0
     for m in range(M):
@@ -417,15 +441,15 @@ def f3_validation(M=200, n_units=300, n_cal=100):
         a = rng.normal(0, 1.0, n_units)
         y = a + rng.normal(0, 0.5, n_units)
         f = 0.8 * a + rng.normal(0, 0.6, n_units)
-        lo, hi = _nested_f3_interval(y, f, n_cal, seed=777000 + m)
+        lo, hi = outer_bootstrap_interval(y, f, n_cal, rng)
         done += 1
         if lo <= true_var <= hi:
             hits += 1
-    return {"regime": "f3_nested_interval_redesign_candidate",
+    return {"regime": "f3_outer_bootstrap_interval",
             "M": done, "n_units": n_units, "n_calibration": n_cal,
             "true_variance": true_var,
             "coverage": hits / done if done else None,
-            "shipped_intervals": "withheld"}
+            "shipped_intervals": "validated_only_if_in_band"}
 
 
 def main():
@@ -436,7 +460,7 @@ def main():
     ap.add_argument("--audit", action="store_true",
                     help="run selected regimes with cuts disabled")
     ap.add_argument("--f3", action="store_true")
-    ap.add_argument("--f3-M", type=int, default=200)
+    ap.add_argument("--f3-M", type=int, default=500)
     ap.add_argument("--write", action="store_true")
     args = ap.parse_args()
     names = (args.regimes.split(",") if args.regimes

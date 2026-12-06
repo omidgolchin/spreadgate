@@ -1,4 +1,4 @@
-"""Demo A (Stage 2): F1 on the Keough corpus, through the package.
+"""Demo A: F1 on the Keough corpus, through the package.
 
 Runtime fetch only: the archive (Zenodo 10.5281/zenodo.23147356,
 v1.0.1) is downloaded into demos/keough/data/ (git-ignored) and the

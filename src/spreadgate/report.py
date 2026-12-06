@@ -12,12 +12,13 @@ import json
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
-from .contract import ONE_DRAW_SCOPE
+from .contract import ONE_DRAW_SCOPE, Refusal
 from .core import aggregate, paired_frame, per_item_spread, side_values
 from .f1 import f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve
-from .gate import DEFAULT_BOUNDS, decide_gate, spread_gate
+from .gate import DEFAULT_BOUNDS, _projected_widths, decide_gate, spread_gate
 
 GATE_LEVEL = ("unit-level score (the unit's mean across its rows/items)")
 
@@ -55,6 +56,57 @@ WHAT_THIS_DOES_NOT_CHECK = (
     "spread equivalence is not evidence on any of them.")
 
 
+def _apply_asserted_correction_guards(gate: dict, y_real, y_sim) -> dict:
+    """Guards for a caller-asserted correction in the one-draw mode.
+
+    The same guards build_f1_report applies to a package-computed
+    correction: A9 (heavy-tailed unit means) and A10 (few units)
+    turn any gate verdict into a computed abstention. In addition,
+    "accept" is withheld whenever the correction it would rest on
+    is caller-asserted rather than package-computed.
+    """
+    gate = dict(gate)
+    kurt_max = max(float(stats.kurtosis(y_real)),
+                   float(stats.kurtosis(y_sim)))
+    n_min = min(len(y_real), len(y_sim))
+    width = gate["ci90_log"][1] - gate["ci90_log"][0]
+    payload = {"projected_widths": _projected_widths(
+        width, n_min, kurt_max, boundary=False)}
+    if kurt_max > HEAVY_TAIL_KURTOSIS:
+        gate.update(
+            verdict="abstain",
+            reason="heavy-tailed unit effects (A9): a side's unit "
+                   "means have excess kurtosis above "
+                   f"{HEAVY_TAIL_KURTOSIS:g}; the gate does not "
+                   "decide on detectable tail weight, and a "
+                   "caller-asserted correction does not change "
+                   "that. The ratio and interval are reported for "
+                   "diagnosis.",
+            gating_mode="heavy_tailed_kurtosis_A9", **payload)
+    elif n_min < FEW_UNITS_FLOOR:
+        gate.update(
+            verdict="abstain",
+            reason="few-units regime (A10): the smaller side has "
+                   f"fewer than {FEW_UNITS_FLOOR} units; the gate "
+                   "does not decide at this unit count, and a "
+                   "caller-asserted correction does not change "
+                   "that. The ratio and interval are reported for "
+                   "diagnosis.",
+            gating_mode="few_units_below_recovery_floor_A10",
+            **payload)
+    elif gate["verdict"] == "accept":
+        gate.update(
+            verdict="abstain",
+            reason="accept withheld: in the one-draw mode the "
+                   "correction status is caller-asserted, not "
+                   "computed by spreadgate, so the full gate's "
+                   "accept does not fire. Use build_f1_report on "
+                   "replicate data for a package-computed "
+                   "correction.",
+            accept_withheld="caller_asserted_correction", **payload)
+    return gate
+
+
 def _round(obj):
     if isinstance(obj, dict):
         return {k: _round(v) for k, v in obj.items()}
@@ -70,15 +122,32 @@ def _round(obj):
 
 
 def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
-                 real_corrected=False, sim_corrected=False,
-                 run_curve=True, seed=20261205, n_boot=1000) -> dict:
-    """Stage-1 report: honest one-draw mode + gate + (paired) F3 curve."""
+                 real_corrected: bool = False,
+                 sim_corrected: bool = False, run_curve: bool = True,
+                 seed: int = 20261205, n_boot: int = 1000) -> dict:
+    """One-draw report: honest one-draw mode + gate + (paired) F3 curve.
+
+    The ``real_corrected`` / ``sim_corrected`` flags are the caller's
+    assertion that a side's spread was seed-corrected outside the
+    package. The package cannot verify that assertion from one-draw
+    data, so it is labelled caller-asserted everywhere it appears,
+    the same A9/A10 guards as the F1 report apply, and an "accept"
+    verdict is withheld: accept requires a package-computed
+    correction (see build_f1_report), not an asserted one.
+    """
     agg = aggregate(df)
     y_real = side_values(agg, "real")
     y_sim = side_values(agg, "sim")
     gate = spread_gate(y_real, y_sim, real_corrected=real_corrected,
                        sim_corrected=sim_corrected, bounds=bounds,
                        paired=True, n_boot=n_boot, seed=seed)
+    if real_corrected or sim_corrected:
+        gate = _apply_asserted_correction_guards(gate, y_real, y_sim)
+    correction_basis = (
+        "caller-asserted (not computed or verified by spreadgate)"
+        if (real_corrected or sim_corrected) else
+        "none: one-draw data, no correction claimed")
+    gate["correction_basis"] = correction_basis
     verdict_block = {
         "verdict": gate["verdict"],
         "ratio": gate["ratio"],
@@ -87,6 +156,7 @@ def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
         "correction_status": {
             "real": "corrected" if real_corrected else "uncorrected",
             "sim": "corrected" if sim_corrected else "uncorrected"},
+        "correction_basis": correction_basis,
         "replicate_scope": ONE_DRAW_SCOPE,
         "gate_level": GATE_LEVEL,
         "conditional_on": "conditional on the declared unit and "
@@ -95,7 +165,7 @@ def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
     }
     report = {
         "tool": "spreadgate",
-        "stage": "stage1_one_draw",
+        "stage": "one_draw",
         "verdict_block": verdict_block,
         "gate": gate,
         "spreads": {
@@ -104,31 +174,52 @@ def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
                             "ratio": gate["ratio"]},
             "corrected": None,
             "corrected_note": "no replicate correction is applied in "
-                              "the one-draw mode; corrected spreads "
-                              "appear only when a side is declared "
-                              "corrected by its caller"},
+                              "the one-draw mode; a side marked "
+                              "corrected is marked on its caller's "
+                              "assertion, which spreadgate does not "
+                              "compute or verify from one-draw data"},
         "n_units": {"real": gate["n_real"], "sim": gate["n_sim"]},
         "what_this_does_not_check": WHAT_THIS_DOES_NOT_CHECK,
     }
     if "item" in df.columns:
         report["per_item_spread"] = per_item_spread(df)
     if run_curve:
-        paired = paired_frame(agg)  # raises Refusal A6 when unpaired
-        report["f3_recalibration_curve"] = recalibration_curve(
-            paired, seed=seed)
-        report["f3_validation_caveat"] = F3_CAVEAT
-        report["affine_rescaling_separate_estimand"] = affine_rescaling(
-            paired, seed=seed)
+        try:
+            paired = paired_frame(agg)
+        except Refusal as refusal:
+            if refusal.code != "A6":
+                raise
+            # Unpaired data are a normal input for the one-draw
+            # mode, not an error: skip the curve with a note instead
+            # of refusing the whole report.
+            report["f3_recalibration_curve"] = None
+            report["f3_status"] = (
+                "skipped: the recalibration curve requires paired "
+                "units (the same unit_id on the real and sim "
+                f"sides); pairing failed ({refusal.reason}) "
+                "The gate above does not need pairing.")
+            report["affine_rescaling_separate_estimand"] = None
+        else:
+            report["f3_recalibration_curve"] = recalibration_curve(
+                paired, seed=seed)
+            report["f3_validation_caveat"] = F3_CAVEAT
+            report["affine_rescaling_separate_estimand"] = \
+                affine_rescaling(paired, seed=seed)
     return _round(report)
 
 
-def build_f1_report(df: pd.DataFrame, *, replicate_scope,
-                    bounds=DEFAULT_BOUNDS, seed=20261205, n_boot=1000,
-                    reference_sd=None, reference_n=None,
-                    paired=False) -> dict:
-    """Stage-2 report: F1 seed-corrected spread + the directional gate.
+def build_f1_report(df: pd.DataFrame, *,
+                    replicate_scope: str | None = None,
+                    bounds=DEFAULT_BOUNDS, seed: int = 20261205,
+                    n_boot: int = 1000,
+                    reference_sd: float | None = None,
+                    reference_n: int | None = None,
+                    paired: bool = False) -> dict:
+    """F1 report: seed-corrected spread + the directional gate.
 
-    ``replicate_scope`` is required (enforced contract, no default).
+    ``replicate_scope`` must be declared explicitly (enforced
+    contract, no default): omitting it raises a Refusal (A8) that
+    says what to declare, not a bare TypeError.
     Corrected and uncorrected spreads are reported side by side; when
     F1 refuses (A1 / a named cut regime), the verdict block carries
     the refusal and its components, and no ratio.
@@ -261,6 +352,8 @@ def build_f1_report(df: pd.DataFrame, *, replicate_scope,
         "correction_status": {
             "real": "corrected" if corr["real"] else "uncorrected",
             "sim": "corrected" if corr["sim"] else "uncorrected"},
+        "correction_basis": "computed by spreadgate from the "
+                            "replicate data",
         "replicate_scope": f1["replicate_scope"],
         "gate_level": GATE_LEVEL,
         "conditional_on": "conditional on the declared unit and "
@@ -271,7 +364,7 @@ def build_f1_report(df: pd.DataFrame, *, replicate_scope,
         verdict_block["refusal"] = f1["refusal"]
     report = {
         "tool": "spreadgate",
-        "stage": "stage2_f1",
+        "stage": "f1",
         "verdict_block": verdict_block,
         "gate": gate,
         "f1": f1,
@@ -285,7 +378,37 @@ def build_f1_report(df: pd.DataFrame, *, replicate_scope,
     return _round(report)
 
 
+def report(df: pd.DataFrame, *, mode: str = "one_draw",
+           **kwargs) -> dict:
+    """The one entry point: build a spreadgate report for ``df``.
+
+    ``mode`` selects the analysis by the shape of the data:
+
+    - ``"one_draw"`` (default): one draw per unit; the honest
+      one-draw gate plus, when the units are paired, the F3
+      recalibration curve. Keyword arguments go to build_report.
+    - ``"replicates"``: units carry replicate draws; the F1
+      seed-corrected spread. Requires ``replicate_scope=...``;
+      keyword arguments go to build_f1_report.
+
+    build_report and build_f1_report remain available as the
+    mode-specific names.
+    """
+    if mode == "one_draw":
+        return build_report(df, **kwargs)
+    if mode == "replicates":
+        return build_f1_report(df, **kwargs)
+    raise Refusal("A5", f"unknown mode {mode!r}; expected "
+                        "'one_draw' or 'replicates'.")
+
+
 def to_json(report: dict) -> str:
+    """Serialize a report dict to its JSON document (a string).
+
+    The JSON document and the markdown rendering carry the same
+    numbers: every float was rounded to 6 decimals when the report
+    was built, and the rendering prints exactly those values.
+    """
     return json.dumps(report, indent=2, sort_keys=True)
 
 
@@ -326,6 +449,7 @@ def _render_f1_markdown(report: dict) -> str:
         f"equivalence bounds: [{_fmt(vb['bounds'][0])}, "
         f"{_fmt(vb['bounds'][1])}]",
         f"correction status: real={cs['real']}, sim={cs['sim']}",
+        f"correction basis: {vb['correction_basis']}",
         f"replicate scope: {vb['replicate_scope']}",
         f"gate level: {vb['gate_level']}",
         f"gating mode: {vb['gating_mode']}",
@@ -370,7 +494,15 @@ def _render_f1_markdown(report: dict) -> str:
 
 
 def render_markdown(report: dict) -> str:
-    if report.get("stage") == "stage2_f1":
+    """Render a report dict as a short markdown document.
+
+    The verdict block is inseparable in the rendering: the verdict
+    word always appears together with the ratio, interval, bounds,
+    correction status and basis, declared replicate scope, gate
+    level, and the conditionality line. The numbers printed are
+    exactly the (rounded) numbers in the JSON document.
+    """
+    if report.get("stage") == "f1":
         return _render_f1_markdown(report)
     vb = report["verdict_block"]
     cs = vb["correction_status"]
@@ -385,6 +517,7 @@ def render_markdown(report: dict) -> str:
         f"equivalence bounds: [{_fmt(vb['bounds'][0])}, "
         f"{_fmt(vb['bounds'][1])}]",
         f"correction status: real={cs['real']}, sim={cs['sim']}",
+        f"correction basis: {vb['correction_basis']}",
         f"replicate scope: {vb['replicate_scope']}",
         f"gate level: {vb['gate_level']}",
         f"gating mode: {vb['gating_mode']}",
@@ -408,7 +541,11 @@ def render_markdown(report: dict) -> str:
                   f"per-item spread ratio (sim/real): median "
                   f"{_fmt(pi['median_ratio'])}, IQR "
                   f"[{_fmt(pi['q25_ratio'])}, {_fmt(pi['q75_ratio'])}]"]
-    if "f3_recalibration_curve" in report:
+    if report.get("f3_recalibration_curve") is None \
+            and "f3_status" in report:
+        lines += ["", "## Recalibration curve (rectified variance)",
+                  report["f3_status"]]
+    if report.get("f3_recalibration_curve"):
         curve = report["f3_recalibration_curve"]
         lines += ["", "## Recalibration curve (rectified variance)",
                   f"paired units: {curve['n_paired']}",
@@ -416,11 +553,18 @@ def render_markdown(report: dict) -> str:
                   "pending redesign and re-validation",
                   report["f3_validation_caveat"]]
         for p in curve["points"]:
-            lines.append(
+            line = (
                 f"n={p['n_calibration']}: rectified variance "
-                f"{_fmt(p['rectified_variance_median'])}, "
+                f"{_fmt(p['rectified_variance'])} "
+                f"(repeat SD {_fmt(p['rectified_variance_repeat_sd'])}, "
+                f"IQR [{_fmt(p['rectified_variance_repeat_q25'])}, "
+                f"{_fmt(p['rectified_variance_repeat_q75'])}]), "
                 f"corrected spread ratio "
                 f"{_fmt(p['corrected_spread_ratio'])}")
+            if p["rectified_variance_ci90_pointwise"] is not None:
+                ci = p["rectified_variance_ci90_pointwise"]
+                line += f", 90% CI [{_fmt(ci[0])}, {_fmt(ci[1])}]"
+            lines.append(line)
         rs = report["affine_rescaling_separate_estimand"]
         lines += ["", "## Affine rescaling (separate estimand)",
                   f"crossfitted rescaled spread ratio: "

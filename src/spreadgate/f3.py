@@ -20,6 +20,7 @@ correlation. A small value is regression shrinkage by construction
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from .contract import Refusal
 
@@ -60,77 +61,149 @@ def _tune_lambdas(y_cal, f_cal, f_full):
     var_full = (lam2_g * lam2_g * cov_full[0, 0]
                 + b * b * cov_full[1, 1]
                 - 2 * lam2_g * b * cov_full[0, 1])
-    var_est = var_cal / n + var_full / N
+    # The calibration sample is a subset of the full sample, so the
+    # calibration and full influence-function terms are NOT
+    # independent: they share the calibration units' f values. The
+    # cross term is 2 * Cov(psi_cal, psi_full) / N, with
+    # psi_full = -a * f^2 - b * f for the same unit; the covariance
+    # is estimated on the calibration units (a random subset).
+    cov_cross = (-a * cov_cal[0, 1] - b * cov_cal[0, 2]
+                 - a * a * cov_cal[1, 1] - 2 * a * b * cov_cal[1, 2]
+                 - b * b * cov_cal[2, 2])
+    var_est = var_cal / n + var_full / N + 2.0 * cov_cross / N
     i, j = np.unravel_index(int(np.argmin(var_est)), var_est.shape)
     return float(_LAM_GRID[i]), float(_LAM_GRID[j])
 
 
-def rectified_variance(y_cal, f_cal, f_full):
+def rectified_variance(y_cal: np.ndarray, f_cal: np.ndarray,
+                       f_full: np.ndarray) -> dict:
     """Rectified real variance from a paired calibration sample.
 
     Returns dict with the (possibly negative) variance, the rectified
     mean, and the tuned weights. Never truncated.
+
+    The plug-in form m2 - mu^2 is biased low: E[mu^2] = mu^2 +
+    Var(mu), so the raw form understates the variance by Var(mu) —
+    about 1/n of the variance at small calibration sizes (the
+    labelled-only special case is the familiar ddof=0 bias). The
+    returned ``rectified_variance`` adds back an influence-function
+    estimate of Var(mu), accounting for the calibration sample
+    being a subset of the full sample (the cross term). The raw
+    plug-in value is returned alongside as
+    ``rectified_variance_plugin``.
     """
     y_cal = np.asarray(y_cal, float)
     f_cal = np.asarray(f_cal, float)
     f_full = np.asarray(f_full, float)
     lam1, lam2 = _tune_lambdas(y_cal, f_cal, f_full)
     mu, m2 = _rectified_moments(y_cal, f_cal, f_full, lam1, lam2)
-    return {"rectified_variance": float(m2 - mu ** 2),
+    n, N = len(y_cal), len(f_full)
+    g = y_cal - lam1 * f_cal
+    var_mu = float(np.var(g, ddof=1) / n
+                   + lam1 ** 2 * np.var(f_full, ddof=1) / N
+                   + 2.0 * lam1 * np.cov(g, f_cal)[0, 1] / N)
+    plugin = float(m2 - mu ** 2)
+    return {"rectified_variance": plugin + var_mu,
+            "rectified_variance_plugin": plugin,
+            "mean_variance_correction": var_mu,
             "rectified_mean": float(mu), "lambda1": lam1, "lambda2": lam2}
 
 
-def _curve_statistic(y, f, n, n_repeats, rng):
-    """The curve statistic at calibration size n for one paired sample.
+def _curve_repeats(y, f, n, n_repeats, rng):
+    """Per-repeat rectified variances at calibration size n.
 
-    The median, over ``n_repeats`` repeats, of the rectified variance
-    from: a unit bootstrap of the paired sample (paired rows travel
-    together), a calibration subsample of size n drawn from the
-    resample (weights re-tuned inside the repeat), and the resample's
-    full sim moments. Also returns the per-repeat rectified variances
-    and held-out gaps (each repeat's rectified variance evaluated
-    against the real variance of the resample units not drawn into
-    its calibration subsample).
+    Each repeat is ONE calibration draw, the thing a user who
+    collects n paired units will actually compute: a subsample of
+    size n drawn without replacement from the paired sample,
+    weights re-tuned inside the repeat, the full paired sim
+    sample as the full side. There is no bootstrap resample of
+    the units, so no unit can leak between a repeat's calibration
+    set and its held-out set (the complement of the draw).
+    Also returns the held-out gaps: each repeat's rectified
+    variance against the real variance of its disjoint held-out
+    units.
     """
     n_paired = len(y)
     rect_vars, gaps = [], []
+    all_idx = np.arange(n_paired)
     for _ in range(n_repeats):
-        idx = rng.integers(0, n_paired, size=n_paired)  # unit bootstrap
-        yb, fb = y[idx], f[idx]
         cal = rng.choice(n_paired, size=n, replace=False)
-        held = np.setdiff1d(np.arange(n_paired), cal)
-        rv = rectified_variance(yb[cal], fb[cal], fb)
+        held = np.setdiff1d(all_idx, cal)
+        rv = rectified_variance(y[cal], f[cal], f)
         rect_vars.append(rv["rectified_variance"])
         if len(held) >= 5:
-            held_var = float(np.var(yb[held], ddof=1))
+            held_var = float(np.var(y[held], ddof=1))
             if rv["rectified_variance"] > 0 and held_var > 0:
-                gaps.append(abs(np.log(np.sqrt(rv["rectified_variance"])
-                                       / np.sqrt(held_var))))
-    return float(np.median(rect_vars)), rect_vars, gaps
+                gaps.append(abs(np.log(
+                    np.sqrt(rv["rectified_variance"])
+                    / np.sqrt(held_var))))
+    return rect_vars, gaps
 
 
-def recalibration_curve(paired, n_grid=None, n_repeats=40, n_boot=None,
-                        n_inner_repeats=None, seed=20261205):
-    """Recalibration curve over calibration sizes — POINT ESTIMATES ONLY.
+def _curve_point(y, f, n, n_repeats, rng):
+    """The curve point at n: mean over single calibration draws."""
+    rect_vars, _ = _curve_repeats(y, f, n, n_repeats, rng)
+    return float(np.mean(rect_vars))
 
-    Point estimate at each calibration size n: the curve statistic
-    (see ``_curve_statistic``) — the median rectified variance over
-    repeats that each resample units, draw a calibration subsample
-    of size n, and re-tune the weights inside the repeat.
 
-    Intervals are WITHHELD. Two interval constructions have failed
-    coverage validation at nominal 90% in the recovery suite
-    (M = 500 unless noted): the originally shipped interval (a
-    bootstrap interval for the median across curve repeats) covered
-    43.5% (M = 200), and a redesigned nested unit bootstrap — an
-    outer unit bootstrap of the curve statistic itself, weights
-    re-tuned inside every repeat, per the design record's spec —
-    covered 86.0% (paired n = 300, calibration n = 100) and 86.2%
-    (calibration n = 50), still below the [88%, 92%] band. No
-    interval is shipped until a construction passes validation;
-    the point estimates are unaffected. ``n_boot`` and
-    ``n_inner_repeats`` are accepted for call compatibility and
-    ignored. No monotonicity is asserted.
+def outer_bootstrap_interval(y: np.ndarray, f: np.ndarray,
+                             n: int, rng: np.random.Generator,
+                             n_boot: int = 200,
+                             n_inner_repeats: int = 20) -> tuple:
+    """Interval candidate: outer unit bootstrap of the curve point.
+
+    Paired units are resampled with replacement; the curve point
+    (mean over inner calibration draws, weights re-tuned inside
+    every draw) is recomputed on each resample; the interval is
+    the percentile spread of that bootstrap distribution. This is
+    the construction whose coverage the recovery suite validates;
+    the shipped curve reports its interval only when validation
+    has passed (see F3_INTERVALS_VALIDATED).
+    """
+    y = np.asarray(y, float)
+    f = np.asarray(f, float)
+    n_paired = len(y)
+    stats_b = []
+    for _ in range(n_boot):
+        idx = rng.integers(0, n_paired, size=n_paired)
+        stats_b.append(_curve_point(y[idx], f[idx], n,
+                                    n_inner_repeats, rng))
+    lo, hi = (float(x) for x in np.percentile(stats_b, [5, 95]))
+    return lo, hi
+
+
+#: Whether the outer-bootstrap interval construction has passed
+#: coverage validation in the recovery suite (nominal 90%, band
+#: [88%, 92%]). Until it has, the curve ships point estimates and
+#: repeat precision only, with the interval field null. The
+#: measured coverage for every construction tried is recorded in
+#: VALIDATION.md.
+F3_INTERVALS_VALIDATED = False
+
+
+def recalibration_curve(paired: pd.DataFrame,
+                        n_grid: list | None = None,
+                        n_repeats: int = 200, n_boot: int = 200,
+                        n_inner_repeats: int = 20,
+                        seed: int = 20261205) -> dict:
+    """Recalibration curve over calibration sizes.
+
+    At each calibration size n the point estimate is the mean,
+    over ``n_repeats`` single calibration draws (subsamples
+    without replacement; no bootstrap), of the bias-corrected
+    rectified variance — an estimate of what one calibration
+    sample of size n delivers. The spread across those draws
+    (SD and IQR) is reported as the precision at n: it is the
+    draw-to-draw variability of the corrected estimate, which is
+    what "how much paired data do I need" turns on.
+
+    Intervals: the percentile interval of an outer unit bootstrap
+    of the curve point itself (weights re-tuned inside every
+    draw), reported only when that construction has passed
+    coverage validation in the recovery suite
+    (F3_INTERVALS_VALIDATED); otherwise the interval field is
+    null and the curve is point estimates + precision only.
+    No monotonicity is asserted.
     """
     y = paired["y_real"].to_numpy(float)
     f = paired["y_sim"].to_numpy(float)
@@ -147,22 +220,40 @@ def recalibration_curve(paired, n_grid=None, n_repeats=40, n_boot=None,
     sd_sim_full = float(np.std(f, ddof=1))
     points = []
     for n in grid:
-        point, rect_vars, gaps = _curve_statistic(y, f, n, n_repeats, rng)
+        rect_vars, gaps = _curve_repeats(y, f, n, n_repeats, rng)
+        rect_vars = np.array(rect_vars)
+        point = float(np.mean(rect_vars))
         corrected_ratio = (sd_sim_full / np.sqrt(point)
                            if point > 0 else None)
+        ci = None
+        if F3_INTERVALS_VALIDATED:
+            ci = [float(x) for x in outer_bootstrap_interval(
+                y, f, n, rng, n_boot=n_boot,
+                n_inner_repeats=n_inner_repeats)]
         points.append({
             "n_calibration": int(n),
-            "rectified_variance_median": float(point),
-            "rectified_variance_ci90_pointwise": None,
-            "interval_status": "withheld — no interval construction "
-                               "has passed coverage validation; "
-                               "point estimates only",
+            "rectified_variance": point,
+            "rectified_variance_median": float(np.median(rect_vars)),
+            "rectified_variance_repeat_sd": float(np.std(
+                rect_vars, ddof=1)),
+            "rectified_variance_repeat_q25": float(np.percentile(
+                rect_vars, 25)),
+            "rectified_variance_repeat_q75": float(np.percentile(
+                rect_vars, 75)),
+            "rectified_variance_ci90_pointwise": ci,
+            "interval_status": (
+                "outer unit bootstrap of the curve point; "
+                "coverage-validated in the recovery suite"
+                if ci is not None else
+                "withheld — no interval construction has passed "
+                "coverage validation; point estimates and repeat "
+                "precision only"),
             "heldout_abs_log_spread_gap_median":
                 float(np.median(gaps)) if gaps else None,
             "corrected_spread_ratio": (float(corrected_ratio)
                                        if corrected_ratio else None),
             "negative_rectified_variance_share":
-                float(np.mean(np.array(rect_vars) < 0)),
+                float(np.mean(rect_vars < 0)),
         })
     headline = rectified_variance(y, f, f)
     return {"points": points, "headline": headline,
@@ -170,7 +261,8 @@ def recalibration_curve(paired, n_grid=None, n_repeats=40, n_boot=None,
             "sd_real_uncorrected": float(np.std(y, ddof=1))}
 
 
-def affine_rescaling(paired, seed=20261205):
+def affine_rescaling(paired: pd.DataFrame,
+                     seed: int = 20261205) -> dict:
     """Affine rescaling: a separate estimand, cross-fitted (2-fold).
 
     Fits Y ~ a + b*f on one fold, rescales the other fold's sim values,
