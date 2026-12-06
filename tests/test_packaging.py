@@ -26,3 +26,14 @@ def test_no_license_classifier_with_spdx_license():
         "and `pip install .` fails. Keep the SPDX field and drop "
         "the classifier."
     )
+
+
+def test_dunder_version_matches_pyproject():
+    # 0.1.1 shipped with pyproject at 0.1.1 but __version__ still
+    # "0.1.0", so spreadgate.__version__ misreported the release.
+    import spreadgate
+
+    text = PYPROJECT.read_text(encoding="utf-8")
+    declared = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+    assert declared is not None
+    assert spreadgate.__version__ == declared.group(1)
