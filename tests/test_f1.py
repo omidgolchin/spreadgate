@@ -397,6 +397,44 @@ def test_single_replicate_imputation_probe_small():
     assert 0.85 <= mean_hat <= 1.15, mean_hat
 
 
+def test_single_replicate_imputation_unbiased_at_higher_noise():
+    """Imputation bias check at a higher per-draw noise: per-draw
+    variance 1.44 (sigma = 1.2), 400 units per side, half R=1, half
+    R=5, true tau2 = 1.00, 40 runs. tau2-hat is read from the
+    components, which are reported whether or not the ratio is
+    produced, so a boundary refusal does not hide the estimator.
+
+    tolerance: mean tau2-hat must lie in [0.94, 1.06]
+
+    (Band fixed BEFORE this test was run. With the 0.1.1 MEDIAN
+    per-draw variance -- median of chi2_4/4 is about 0.84, so the
+    imputed noise is too small -- the mean is about 1.11 on this
+    design; the bias is about 0.16 x sigma^2 x imputed share, so
+    the sigma = 1 probe above shows less of it.)
+    """
+    estimates = []
+    for run in range(40):
+        rng = np.random.default_rng(92000 + run)
+        rows = {"unit_id": [], "source": [], "replicate": [],
+                "value": []}
+        for source in ("real", "sim"):
+            for i in range(400):
+                a = rng.normal(0, 1.0)  # tau2 = 1.00
+                r = 1 if i < 200 else 5
+                for k in range(r):
+                    rows["unit_id"].append(i)
+                    rows["source"].append(source)
+                    rows["replicate"].append(k)
+                    rows["value"].append(a + rng.normal(0, 1.2))
+        out = f1_corrected_spread(pd.DataFrame(rows),
+                                  replicate_scope="seed_only",
+                                  n_boot=50)
+        for side in ("real", "sim"):
+            estimates.append(out["components"][side]["tau2"])
+    mean_hat = float(np.mean(estimates))
+    assert 0.94 <= mean_hat <= 1.06, mean_hat
+
+
 def test_imputed_cells_in_rendered_verdict_block():
     # Half the units have R=1: the rendered verdict block must
     # print the imputed-cell count and share, not only the JSON.

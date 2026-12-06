@@ -38,8 +38,11 @@ Don't use it when:
 ## Install and quickstart
 
 ```
-pip install spreadgate        # or, from a checkout: pip install .
+pip install "git+https://github.com/omidgolchin/spreadgate"   # or, from a checkout: pip install .
 ```
+
+spreadgate is not on PyPI yet, so `pip install spreadgate` will not
+find it.
 
 ```python
 import pandas as pd
@@ -171,7 +174,7 @@ because the two levels can disagree.
 | One-draw gate | a descriptive ratio with bias directions, on any paired or unpaired table | never gates: with neither side corrected the verdict is `descriptive_only` by construction |
 | F3 curve (paired) | point estimates of the rectified variance per calibration size, with the draw-to-draw precision at each size; each curve point is the average over subsamples of this dataset — the curve averages subsamples of one fixed sample and converges to the full-sample estimate, it is not what one calibration sample of size n delivers on a fresh population | intervals withheld — no construction has passed coverage validation yet; the Wald candidate interval is candidate_pending_validation only (see VALIDATION.md) |
 
-Skewed outcomes usually abstain: in a lognormal probe the heavy-tail screen (A9) fired on 811 of 1000 runs. Reference-summary mode cannot return `refine` for a too-narrow sim: the uncorrected real side withholds that verdict by the directional gating table — for example the Keough DeepSeek slice at a corrected ratio of 0.31 abstains, it does not refine.
+Skewed outcomes usually abstain: in the lognormal regime of the confirmatory suite the heavy-tail screen (A9) fired on 744 of 1000 runs. Reference-summary mode cannot return `refine` for a too-narrow sim: the uncorrected real side withholds that verdict by the directional gating table — for example the Keough DeepSeek slice at a corrected ratio of 0.31 abstains, it does not refine.
 
 The full evidence — every regime, its coverage, and the cuts —
 is in [VALIDATION.md](VALIDATION.md). Two worked demos are in

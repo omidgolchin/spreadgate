@@ -183,16 +183,23 @@ def _side_unit_stats(scores: pd.DataFrame, source: str,
                 "R": np.ones(len(unit_means), dtype=int),
                 "n_imputed_cells": 0,
                 "n_cells": int(len(cells))}
-    # Median per-draw (within) variance among estimable cells, for
-    # a cell with R == 1 inside an otherwise replicated side
-    # (documented imputation; counted in the output). The imputed
-    # noise for such a cell is the median per-draw variance divided
-    # by the cell's own R (which is 1), NOT the median of
-    # within_var / R over estimable cells: the latter understates
-    # the noise of a single-draw cell by roughly the typical
-    # replicate count and biases tau2 up.
+    # Pooled per-draw (within) variance among estimable cells, for a
+    # cell with R == 1 inside an otherwise replicated side
+    # (documented imputation; counted in the output). The pool is the
+    # degrees-of-freedom weighted mean sum((R-1) s^2) / sum(R-1),
+    # which is unbiased for the average per-draw variance. The
+    # imputed noise for such a cell is that pooled variance divided
+    # by the cell's own R (which is 1), NOT the pool of within_var / R
+    # over estimable cells (that understates a single-draw cell's
+    # noise by roughly the typical replicate count). A median was
+    # used in 0.1.1; it is biased low (median of chi2_{R-1}/(R-1) is
+    # about 0.84 at R = 5), which biased tau2 up by about
+    # 0.16 x sigma^2 x (imputed share).
     estimable = cells[cells["R"] >= 2]
-    med_within = float(np.median(estimable["within_var"]))
+    dof = estimable["R"].to_numpy(float) - 1.0
+    pooled_within = float(
+        np.sum(dof * estimable["within_var"].to_numpy(float))
+        / np.sum(dof))
     rows, n_imputed = [], 0
     for unit, grp in cells.groupby("unit_id", sort=True):
         c = len(grp)
@@ -201,7 +208,7 @@ def _side_unit_stats(scores: pd.DataFrame, source: str,
             if cell["R"] >= 2:
                 q_sum += cell["within_var"] / cell["R"]
             else:
-                q_sum += med_within / cell["R"]
+                q_sum += pooled_within / cell["R"]
                 n_imputed += 1
         rows.append({"unit_id": unit,
                      "mean": float(grp["mean"].mean()),
