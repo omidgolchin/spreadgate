@@ -174,10 +174,12 @@ def outer_bootstrap_interval(y: np.ndarray, f: np.ndarray,
 
 #: Whether the outer-bootstrap interval construction has passed
 #: coverage validation in the recovery suite (nominal 90%, band
-#: [88%, 92%]). Until it has, the curve ships point estimates and
-#: repeat precision only, with the interval field null. The
-#: measured coverage for every construction tried is recorded in
-#: VALIDATION.md.
+#: [88%, 92%], both regimes). It has not: at M = 500 it measured
+#: 87.8% at calibration n = 100 (just below the band) and 89.8%
+#: at n = 50. Until a construction passes in both regimes, the
+#: curve ships point estimates and repeat precision only, with
+#: the interval field null. The measured coverage for every
+#: construction tried is recorded in VALIDATION.md.
 F3_INTERVALS_VALIDATED = False
 
 

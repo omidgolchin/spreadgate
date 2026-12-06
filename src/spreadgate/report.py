@@ -42,13 +42,16 @@ FEW_UNITS_FLOOR = 50
 HEAVY_TAIL_KURTOSIS = 2.0
 
 F3_CAVEAT = (
-    "F3 intervals are withheld pending redesign and re-validation: "
-    "no interval construction for the curve has passed coverage "
-    "validation at nominal 90% (the original interval measured "
-    "43.5%, M = 200; a redesigned nested unit bootstrap measured "
-    "86.0% and 86.2%, M = 500 — both below the [88%, 92%] band). "
-    "F3 therefore reports point estimates only; the point estimates "
-    "are unaffected by the interval findings.")
+    "F3 intervals are withheld: no interval construction for the "
+    "curve has passed coverage validation at nominal 90% in both "
+    "validation regimes (band [88%, 92%], M = 500). The current "
+    "candidate — an outer unit bootstrap of the bias-corrected "
+    "curve point — measured 87.8% at calibration n = 100 and "
+    "89.8% at n = 50: one regime in band, one just below. Earlier "
+    "constructions measured 43.5% (M = 200) and 86.0%/86.2% "
+    "(M = 500). F3 therefore reports point estimates and repeat "
+    "precision only; the point estimates are unaffected by the "
+    "interval findings.")
 
 WHAT_THIS_DOES_NOT_CHECK = (
     "What this does not check: means/levels, item-level response "
@@ -549,8 +552,9 @@ def render_markdown(report: dict) -> str:
         curve = report["f3_recalibration_curve"]
         lines += ["", "## Recalibration curve (rectified variance)",
                   f"paired units: {curve['n_paired']}",
-                  "point estimates only — intervals are withheld "
-                  "pending redesign and re-validation",
+                  "point estimates and repeat precision only — "
+                  "intervals are withheld (no construction has "
+                  "passed coverage validation)",
                   report["f3_validation_caveat"]]
         for p in curve["points"]:
             line = (

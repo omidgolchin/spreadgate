@@ -111,9 +111,9 @@ def test_no_per_item_section_without_item_column():
 
 def test_f3_caveat_travels_with_the_curve():
     report = build_report(_demo_df(n=120), run_curve=True, n_boot=100)
-    assert "withheld pending redesign and re-validation" \
-        in report["f3_validation_caveat"]
-    assert "point estimates only" in report["f3_validation_caveat"]
+    assert "intervals are withheld" in report["f3_validation_caveat"]
+    assert "87.8%" in report["f3_validation_caveat"]
+    assert "point estimates" in report["f3_validation_caveat"]
     md = render_markdown(report)
     assert report["f3_validation_caveat"] in md
     # No F3 interval numbers are quotable: every curve point in the

@@ -25,8 +25,8 @@ per-item spread ratio (sim/real): median 0.915886, IQR [0.853588, 0.94766]
 
 ## Recalibration curve (rectified variance)
 paired units: 2058
-point estimates only — intervals are withheld pending redesign and re-validation
-F3 intervals are withheld pending redesign and re-validation: no interval construction for the curve has passed coverage validation at nominal 90% (the original interval measured 43.5%, M = 200; a redesigned nested unit bootstrap measured 86.0% and 86.2%, M = 500 — both below the [88%, 92%] band). F3 therefore reports point estimates only; the point estimates are unaffected by the interval findings.
+point estimates and repeat precision only — intervals are withheld (no construction has passed coverage validation)
+F3 intervals are withheld: no interval construction for the curve has passed coverage validation at nominal 90% in both validation regimes (band [88%, 92%], M = 500). The current candidate — an outer unit bootstrap of the bias-corrected curve point — measured 87.8% at calibration n = 100 and 89.8% at n = 50: one regime in band, one just below. Earlier constructions measured 43.5% (M = 200) and 86.0%/86.2% (M = 500). F3 therefore reports point estimates and repeat precision only; the point estimates are unaffected by the interval findings.
 n=10: rectified variance 0.052333 (repeat SD 0.02465, IQR [0.033845, 0.067859]), corrected spread ratio 1.001823
 n=25: rectified variance 0.056009 (repeat SD 0.015514, IQR [0.046086, 0.065127]), corrected spread ratio 0.968393
 n=50: rectified variance 0.056371 (repeat SD 0.012282, IQR [0.047177, 0.063226]), corrected spread ratio 0.965274
@@ -47,7 +47,7 @@ Mode: labelled fallback. The shipped simulated file is one draw per person (GPT-
 Participants: 2058; numeric items used for the unit-level composite score: 70.
 The gate uses the unit-level composite; per-item is reported alongside because the two levels can disagree. Per-item spread ratio (sim/real): median 0.916, IQR [0.854, 0.948] (see the per-item section in the report above).
 
-F3 validation status: intervals are WITHHELD pending redesign and re-validation — no interval construction has passed coverage validation at nominal 90% (the original interval measured 43.5%, M = 200; a redesigned nested unit bootstrap measured 86.0% and 86.2%, M = 500, below the [88%, 92%] band). See the caveat in the report above; the point estimates are unaffected.
+F3 validation status: intervals are WITHHELD — no interval construction has passed coverage validation at nominal 90% in both validation regimes (band [88%, 92%], M = 500). The current candidate (outer unit bootstrap of the bias-corrected curve point) measured 87.8% at calibration n = 100 and 89.8% at n = 50. See the caveat in the report above; the point estimates are unaffected.
 F3 at n=10 (point estimates only, intervals withheld): corrected spread ratio 1.001823, rectified variance median 0.049815, held-out median absolute log spread gap 0.152229. The held-out gap at this calibration size is large, so the n=10 point should be read as noisy.
 
 Affine rescaling: the cross-fitted ratio (0.3709) measures the strength of the per-unit sim-real coupling, not spread fidelity: the per-unit correlation is 0.3710, the fitted slope is 0.3788, the raw spread ratio is 0.9794, and |slope| x raw ratio = 0.3710. A regression-fitted affine map shrinks spread by its slope by construction (regression to the mean).

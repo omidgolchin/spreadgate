@@ -101,7 +101,7 @@
     "sd_real_uncorrected": 0.234009,
     "sd_sim_full": 0.229181
   },
-  "f3_validation_caveat": "F3 intervals are withheld pending redesign and re-validation: no interval construction for the curve has passed coverage validation at nominal 90% (the original interval measured 43.5%, M = 200; a redesigned nested unit bootstrap measured 86.0% and 86.2%, M = 500 \u2014 both below the [88%, 92%] band). F3 therefore reports point estimates only; the point estimates are unaffected by the interval findings.",
+  "f3_validation_caveat": "F3 intervals are withheld: no interval construction for the curve has passed coverage validation at nominal 90% in both validation regimes (band [88%, 92%], M = 500). The current candidate \u2014 an outer unit bootstrap of the bias-corrected curve point \u2014 measured 87.8% at calibration n = 100 and 89.8% at n = 50: one regime in band, one just below. Earlier constructions measured 43.5% (M = 200) and 86.0%/86.2% (M = 500). F3 therefore reports point estimates and repeat precision only; the point estimates are unaffected by the interval findings.",
   "gate": {
     "bias_directions": {
       "real": "uncorrected: ratio biased down",

@@ -226,14 +226,14 @@ def main():
              f"{per_item_ratio.quantile(0.75):.3f}] (see the per-item "
              "section in the report above).",
              "",
-             "F3 validation status: intervals are WITHHELD pending "
-             "redesign and re-validation — no interval construction "
-             "has passed coverage validation at nominal 90% (the "
-             "original interval measured 43.5%, M = 200; a "
-             "redesigned nested unit bootstrap measured 86.0% and "
-             "86.2%, M = 500, below the [88%, 92%] band). See the "
-             "caveat in the report above; the point estimates are "
-             "unaffected.",
+             "F3 validation status: intervals are WITHHELD — no "
+             "interval construction has passed coverage validation "
+             "at nominal 90% in both validation regimes (band "
+             "[88%, 92%], M = 500). The current candidate (outer "
+             "unit bootstrap of the bias-corrected curve point) "
+             "measured 87.8% at calibration n = 100 and 89.8% at "
+             "n = 50. See the caveat in the report above; the point "
+             "estimates are unaffected.",
              f"F3 at n=10 (point estimates only, intervals "
              f"withheld): corrected spread ratio "
              f"{p10['corrected_spread_ratio']}, rectified variance "
