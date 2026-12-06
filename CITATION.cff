@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use spreadgate in your work, please cite it as below."
+title: "spreadgate: seed-corrected spread equivalence for simulated populations"
+abstract: >-
+  A small Python library that judges whether a simulated
+  population reproduces how much real units differ (the spread):
+  it separates run-to-run seed noise from between-unit spread,
+  gates the corrected spread ratio with an equivalence test
+  that can abstain, and shows how much paired real data a
+  recalibration would need.
+authors:
+  - family-names: "Golchin"
+    given-names: "Omid"
+version: "0.1.0"
+date-released: "2026-12-06"
+license: "MIT"
+repository-code: "https://github.com/omidgolchin/spreadgate"
+keywords:
+  - spread
+  - variance
+  - equivalence testing
+  - prediction-powered inference
+  - simulation validation

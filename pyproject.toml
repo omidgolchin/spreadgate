@@ -1,21 +1,50 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "spreadgate"
-version = "0.1.0.dev0"
-description = "Spread equivalence gate and PPI-style spread recalibration for simulated populations"
+version = "0.1.0"
+description = "Does a simulated population reproduce how much real units differ? Seed-corrected spread, an equivalence gate on spread, and a recalibration curve for simulated populations."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Omid Golchin" }]
+keywords = ["spread", "variance", "equivalence-testing", "tost",
+            "prediction-powered-inference", "simulation-validation",
+            "llm-evaluation", "synthetic-populations"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
 dependencies = ["numpy", "pandas", "scipy"]
+
+[project.urls]
+Homepage = "https://github.com/omidgolchin/spreadgate"
+Repository = "https://github.com/omidgolchin/spreadgate"
+Issues = "https://github.com/omidgolchin/spreadgate/issues"
 
 [project.optional-dependencies]
 test = ["pytest"]
+dev = ["pytest", "ruff", "pre-commit"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 79
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
