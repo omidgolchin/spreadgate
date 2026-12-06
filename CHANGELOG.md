@@ -48,3 +48,10 @@ First tagged release.
   now ship instead of being refused.
 - Unpaired data in the one-draw mode skips the F3 curve with a
   note instead of refusing the whole report.
+- Installing the package (`pip install .`) failed: the PEP 639
+  SPDX `license` field and the legacy `License ::` trove
+  classifier were both set, which current setuptools refuses.
+  The classifier is removed (the SPDX field stays), and a
+  packaging test plus a non-editable install step in CI guard
+  against the regression. The test suite had not caught this
+  because it imports the source tree without installing.
