@@ -52,7 +52,8 @@ df = pd.read_csv("panel.csv")
 print(sg.render_markdown(sg.build_report(df, run_curve=False)))
 
 # several draws per unit (seeds)
-print(sg.render_markdown(sg.build_f1_report(df, replicate_scope="seed_only")))
+df_rep = pd.read_csv("replicates.csv")
+print(sg.render_markdown(sg.build_f1_report(df_rep, replicate_scope="seed_only")))
 ```
 
 The one-draw call on a 300-unit paired panel (simulated twins that

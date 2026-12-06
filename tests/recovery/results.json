@@ -1,5 +1,5 @@
 {
-  "generated_by": "run_recovery.py",
+  "generated_by": "run_recovery.py (confirmatory v0.1.1, merged shards)",
   "results": [
     {
       "regime": "crossed_seeds",
@@ -8,10 +8,14 @@
       "true_ratio": 0.75,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.962,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.96,
+      "coverage_mc_se": 0.00619677335393187,
+      "wrong_decisive_mc_se": 0.0,
       "coverage_among_gated": null,
       "gated": 0,
-      "coverage_counting_refusals_as_misses": 0.962,
+      "coverage_counting_refusals_as_misses": 0.96,
       "wrong_decisive_rate": 0.0,
       "verdicts": {
         "abstain_A4": 1000
@@ -19,136 +23,34 @@
       "interval_methods": {
         "percentile (crossed-seed two-way bootstrap)": 1000
       },
-      "seconds": 519.1
+      "seconds": 914.6
     },
     {
-      "regime": "bounded_outcome_mean_shift",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.664499228983573,
-      "produced": 1000,
-      "refused": 0,
-      "coverage_among_produced": 0.9,
-      "coverage_among_gated": 0.8985801217038539,
-      "gated": 986,
-      "coverage_counting_refusals_as_misses": 0.9,
-      "wrong_decisive_rate": 0.0,
-      "verdicts": {
-        "refine": 528,
-        "abstain": 458,
-        "abstain_A9": 14
-      },
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 1000
-      },
-      "seconds": 224.4
-    },
-    {
-      "regime": "r2_at_high_seed_share",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.8571428571428572,
-      "produced": 0,
-      "refused": 1000,
-      "coverage_among_produced": null,
-      "coverage_among_gated": null,
-      "gated": 0,
-      "coverage_counting_refusals_as_misses": 0.0,
-      "wrong_decisive_rate": 0.0,
-      "verdicts": {
-        "refused_A1": 1000
-      },
-      "interval_methods": {},
-      "seconds": 193.0
-    },
-    {
-      "regime": "tau2_near_zero",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.17320508075688773,
-      "produced": 0,
-      "refused": 1000,
-      "coverage_among_produced": null,
-      "coverage_among_gated": null,
-      "gated": 0,
-      "coverage_counting_refusals_as_misses": 0.0,
-      "wrong_decisive_rate": 0.0,
-      "verdicts": {
-        "refused_A1": 1000
-      },
-      "interval_methods": {},
-      "seconds": 210.0
-    },
-    {
-      "regime": "balanced_normal",
+      "regime": "boundary_large_n",
       "M": 1000,
       "audit_mode": false,
       "true_ratio": 0.85,
-      "produced": 1000,
-      "refused": 0,
-      "coverage_among_produced": 0.882,
-      "coverage_among_gated": 0.8818818818818819,
-      "gated": 999,
-      "coverage_counting_refusals_as_misses": 0.882,
-      "wrong_decisive_rate": 0.011,
-      "verdicts": {
-        "abstain": 826,
-        "accept": 162,
-        "refine": 11,
-        "abstain_A9": 1
-      },
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 1000
-      },
-      "seconds": 221.5
-    },
-    {
-      "regime": "unbalanced_heteroscedastic",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.85,
-      "produced": 923,
-      "refused": 77,
-      "coverage_among_produced": 0.9035752979414952,
-      "coverage_among_gated": 0.9032967032967033,
-      "gated": 910,
-      "coverage_counting_refusals_as_misses": 0.834,
+      "produced": 997,
+      "refused": 3,
+      "refusal_rate": 0.003,
+      "refusal_mc_se": 0.001729450779872038,
+      "coverage_among_produced": 0.9037111334002006,
+      "coverage_mc_se": 0.009342331520742335,
+      "wrong_decisive_mc_se": 0.0022304708023195463,
+      "coverage_among_gated": 0.9037111334002006,
+      "gated": 997,
+      "coverage_counting_refusals_as_misses": 0.901,
       "wrong_decisive_rate": 0.005,
       "verdicts": {
-        "abstain": 766,
-        "refused_A1": 77,
-        "abstain_A9": 13,
-        "accept": 139,
-        "refine": 5
+        "abstain": 825,
+        "accept": 167,
+        "refine": 5,
+        "refused_A1": 3
       },
       "interval_methods": {
-        "bootstrap-t (interior regime)": 923
+        "bootstrap-t (interior regime)": 997
       },
-      "seconds": 212.7
-    },
-    {
-      "regime": "few_units_n20",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.9,
-      "produced": 983,
-      "refused": 17,
-      "coverage_among_produced": 0.901322482197355,
-      "coverage_among_gated": null,
-      "gated": 0,
-      "coverage_counting_refusals_as_misses": 0.886,
-      "wrong_decisive_rate": 0.0,
-      "verdicts": {
-        "abstain_A10": 797,
-        "refused_A1": 17,
-        "abstain_A4": 154,
-        "abstain_A9": 32
-      },
-      "interval_methods": {
-        "percentile (boundary/small regime)": 829,
-        "percentile (crossed-seed two-way bootstrap)": 154
-      },
-      "seconds": 66.3
+      "seconds": 2230.7
     },
     {
       "regime": "many_units_n500",
@@ -157,20 +59,78 @@
       "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.901,
-      "coverage_among_gated": 0.901,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.897,
+      "coverage_mc_se": 0.009612023720320294,
+      "wrong_decisive_mc_se": 0.001995995991979944,
+      "coverage_among_gated": 0.897,
       "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.901,
-      "wrong_decisive_rate": 0.008,
+      "coverage_counting_refusals_as_misses": 0.897,
+      "wrong_decisive_rate": 0.004,
       "verdicts": {
-        "abstain": 767,
-        "accept": 225,
-        "refine": 8
+        "abstain": 763,
+        "accept": 233,
+        "refine": 4
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 503.1
+      "seconds": 1150.7
+    },
+    {
+      "regime": "bounded_outcome_mean_shift",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.664499228983573,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.896,
+      "coverage_mc_se": 0.009653186002558947,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": 0.8943089430894309,
+      "gated": 984,
+      "coverage_counting_refusals_as_misses": 0.896,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain": 461,
+        "refine": 523,
+        "abstain_A9": 16
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 542.0
+    },
+    {
+      "regime": "unbalanced_heteroscedastic",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 932,
+      "refused": 68,
+      "refusal_rate": 0.068,
+      "refusal_mc_se": 0.007960904471226871,
+      "coverage_among_produced": 0.9087982832618026,
+      "coverage_mc_se": 0.009430338881433306,
+      "wrong_decisive_mc_se": 0.0026364749192814255,
+      "coverage_among_gated": 0.9104803493449781,
+      "gated": 916,
+      "coverage_counting_refusals_as_misses": 0.847,
+      "wrong_decisive_rate": 0.007,
+      "verdicts": {
+        "abstain": 795,
+        "accept": 114,
+        "refused_A1": 68,
+        "abstain_A9": 16,
+        "refine": 7
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 932
+      },
+      "seconds": 513.3
     },
     {
       "regime": "heavy_tailed",
@@ -179,21 +139,79 @@
       "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.823,
-      "coverage_among_gated": 0.8505747126436781,
-      "gated": 87,
-      "coverage_counting_refusals_as_misses": 0.823,
-      "wrong_decisive_rate": 0.001,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.83,
+      "coverage_mc_se": 0.0118785521003193,
+      "wrong_decisive_mc_se": 0.0014127986409959489,
+      "coverage_among_gated": 0.8607594936708861,
+      "gated": 79,
+      "coverage_counting_refusals_as_misses": 0.83,
+      "wrong_decisive_rate": 0.002,
       "verdicts": {
-        "abstain_A9": 913,
-        "abstain": 76,
-        "accept": 10,
-        "refine": 1
+        "abstain_A9": 921,
+        "abstain": 71,
+        "accept": 6,
+        "refine": 2
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 228.9
+      "seconds": 499.7
+    },
+    {
+      "regime": "boundary_n600_r4",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 995,
+      "refused": 5,
+      "refusal_rate": 0.005,
+      "refusal_mc_se": 0.0022304708023195463,
+      "coverage_among_produced": 0.892462311557789,
+      "coverage_mc_se": 0.009821181806027838,
+      "wrong_decisive_mc_se": 0.003146426544510455,
+      "coverage_among_gated": 0.892462311557789,
+      "gated": 995,
+      "coverage_counting_refusals_as_misses": 0.888,
+      "wrong_decisive_rate": 0.01,
+      "verdicts": {
+        "abstain": 830,
+        "accept": 155,
+        "refused_A1": 5,
+        "refine": 10
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 995
+      },
+      "seconds": 1367.2
+    },
+    {
+      "regime": "balanced_normal",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.885,
+      "coverage_mc_se": 0.010088359628799917,
+      "wrong_decisive_mc_se": 0.003843826218756514,
+      "coverage_among_gated": 0.8848848848848849,
+      "gated": 999,
+      "coverage_counting_refusals_as_misses": 0.885,
+      "wrong_decisive_rate": 0.015,
+      "verdicts": {
+        "abstain": 815,
+        "accept": 169,
+        "refine": 15,
+        "abstain_A9": 1
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 496.0
     },
     {
       "regime": "seed_share_zero",
@@ -202,19 +220,96 @@
       "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.902,
-      "coverage_among_gated": 0.902,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.894,
+      "coverage_mc_se": 0.009734680272099335,
+      "wrong_decisive_mc_se": 0.0022304708023195463,
+      "coverage_among_gated": 0.894,
       "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.902,
-      "wrong_decisive_rate": 0.0,
+      "coverage_counting_refusals_as_misses": 0.894,
+      "wrong_decisive_rate": 0.005,
       "verdicts": {
-        "accept": 221,
-        "abstain": 779
+        "abstain": 761,
+        "accept": 234,
+        "refine": 5
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 203.5
+      "seconds": 517.0
+    },
+    {
+      "regime": "r2_at_high_seed_share",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.8571428571428572,
+      "produced": 0,
+      "refused": 1000,
+      "refusal_rate": 1.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": null,
+      "coverage_mc_se": null,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.0,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "refused_A1": 1000
+      },
+      "interval_methods": {},
+      "seconds": 439.7
+    },
+    {
+      "regime": "tau2_near_zero",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.17320508075688773,
+      "produced": 0,
+      "refused": 1000,
+      "refusal_rate": 1.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": null,
+      "coverage_mc_se": null,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.0,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "refused_A1": 1000
+      },
+      "interval_methods": {},
+      "seconds": 511.4
+    },
+    {
+      "regime": "few_units_n20",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.9,
+      "produced": 985,
+      "refused": 15,
+      "refusal_rate": 0.015,
+      "refusal_mc_se": 0.003843826218756514,
+      "coverage_among_produced": 0.8903553299492386,
+      "coverage_mc_se": 0.009955368236845329,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.877,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain_A10": 778,
+        "abstain_A9": 33,
+        "abstain_A4": 174,
+        "refused_A1": 15
+      },
+      "interval_methods": {
+        "percentile (boundary/small regime)": 811,
+        "percentile (crossed-seed two-way bootstrap)": 174
+      },
+      "seconds": 137.7
     },
     {
       "regime": "likert_ceiling_piled",
@@ -223,7 +318,11 @@
       "true_ratio": 0.7596055907704345,
       "produced": 0,
       "refused": 1000,
+      "refusal_rate": 1.0,
+      "refusal_mc_se": 0.0,
       "coverage_among_produced": null,
+      "coverage_mc_se": null,
+      "wrong_decisive_mc_se": 0.0,
       "coverage_among_gated": null,
       "gated": 0,
       "coverage_counting_refusals_as_misses": 0.0,
@@ -232,7 +331,7 @@
         "refused_A7": 1000
       },
       "interval_methods": {},
-      "seconds": 147.8
+      "seconds": 417.8
     },
     {
       "regime": "cluster_correlated_units",
@@ -241,20 +340,24 @@
       "true_ratio": 0.9433981132056605,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.724,
-      "coverage_among_gated": 0.724,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.728,
+      "coverage_mc_se": 0.014071815803228808,
+      "wrong_decisive_mc_se": 0.002442130217658346,
+      "coverage_among_gated": 0.728,
       "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.724,
-      "wrong_decisive_rate": 0.01,
+      "coverage_counting_refusals_as_misses": 0.728,
+      "wrong_decisive_rate": 0.006,
       "verdicts": {
-        "accept": 453,
-        "abstain": 537,
-        "refine": 10
+        "abstain": 535,
+        "accept": 459,
+        "refine": 6
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 147.8
+      "seconds": 467.3
     },
     {
       "regime": "paired_units_percentile",
@@ -263,20 +366,25 @@
       "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.897,
-      "coverage_among_gated": 0.897,
-      "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.897,
-      "wrong_decisive_rate": 0.016,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.907,
+      "coverage_mc_se": 0.009184280047995052,
+      "wrong_decisive_mc_se": 0.002986469487538756,
+      "coverage_among_gated": 0.906813627254509,
+      "gated": 998,
+      "coverage_counting_refusals_as_misses": 0.907,
+      "wrong_decisive_rate": 0.009,
       "verdicts": {
-        "abstain": 786,
-        "accept": 198,
-        "refine": 16
+        "abstain": 811,
+        "accept": 178,
+        "refine": 9,
+        "abstain_A9": 2
       },
       "interval_methods": {
         "percentile (paired unit resampling)": 1000
       },
-      "seconds": 142.6
+      "seconds": 459.0
     },
     {
       "regime": "reference_summary_percentile",
@@ -285,10 +393,14 @@
       "true_ratio": 0.85,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.877,
-      "coverage_among_gated": 0.877,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.896,
+      "coverage_mc_se": 0.009653186002558947,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": 0.896,
       "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.877,
+      "coverage_counting_refusals_as_misses": 0.896,
       "wrong_decisive_rate": 0.0,
       "verdicts": {
         "abstain": 1000
@@ -296,52 +408,33 @@
       "interval_methods": {
         "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)": 1000
       },
-      "seconds": 78.1
-    },
-    {
-      "regime": "boundary_large_n",
-      "M": 1000,
-      "audit_mode": false,
-      "true_ratio": 0.85,
-      "produced": 989,
-      "refused": 11,
-      "coverage_among_produced": 0.8806875631951466,
-      "coverage_among_gated": 0.8806875631951466,
-      "gated": 989,
-      "coverage_counting_refusals_as_misses": 0.871,
-      "wrong_decisive_rate": 0.011,
-      "verdicts": {
-        "abstain": 804,
-        "accept": 174,
-        "refine": 11,
-        "refused_A1": 11
-      },
-      "interval_methods": {
-        "bootstrap-t (interior regime)": 989
-      },
-      "seconds": 628.9
+      "seconds": 237.2
     },
     {
       "regime": "boundary_moderate_n",
       "M": 1000,
       "audit_mode": false,
       "true_ratio": 0.85,
-      "produced": 42,
-      "refused": 958,
-      "coverage_among_produced": 0.9047619047619048,
-      "coverage_among_gated": 0.9047619047619048,
-      "gated": 42,
-      "coverage_counting_refusals_as_misses": 0.038,
+      "produced": 43,
+      "refused": 957,
+      "refusal_rate": 0.957,
+      "refusal_mc_se": 0.006414904519944161,
+      "coverage_among_produced": 0.9767441860465116,
+      "coverage_mc_se": 0.02298380677217501,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": 0.9767441860465116,
+      "gated": 43,
+      "coverage_counting_refusals_as_misses": 0.042,
       "wrong_decisive_rate": 0.0,
       "verdicts": {
-        "refused_A1": 958,
-        "abstain": 40,
-        "accept": 2
+        "refused_A1": 957,
+        "accept": 3,
+        "abstain": 40
       },
       "interval_methods": {
-        "bootstrap-t (interior regime)": 42
+        "bootstrap-t (interior regime)": 43
       },
-      "seconds": 202.3
+      "seconds": 633.1
     },
     {
       "regime": "near_bound_low_078",
@@ -350,21 +443,50 @@
       "true_ratio": 0.78,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.898,
-      "coverage_among_gated": 0.8977955911823647,
-      "gated": 998,
-      "coverage_counting_refusals_as_misses": 0.898,
-      "wrong_decisive_rate": 0.03,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.881,
+      "coverage_mc_se": 0.010239091756596383,
+      "wrong_decisive_mc_se": 0.005306505441436953,
+      "coverage_among_gated": 0.881,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.881,
+      "wrong_decisive_rate": 0.029,
       "verdicts": {
         "abstain": 878,
-        "refine": 90,
-        "accept": 30,
-        "abstain_A9": 2
+        "accept": 29,
+        "refine": 93
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 146.6
+      "seconds": 479.8
+    },
+    {
+      "regime": "at_bound_low_080",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.8,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.874,
+      "coverage_mc_se": 0.010493998284733994,
+      "wrong_decisive_mc_se": 0.007683163410991596,
+      "coverage_among_gated": 0.874,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.874,
+      "wrong_decisive_rate": 0.063,
+      "verdicts": {
+        "abstain": 875,
+        "refine": 63,
+        "accept": 62
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 465.4
     },
     {
       "regime": "near_bound_low_078_n500",
@@ -373,20 +495,24 @@
       "true_ratio": 0.78,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.896,
-      "coverage_among_gated": 0.896,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.899,
+      "coverage_mc_se": 0.009528850927577784,
+      "wrong_decisive_mc_se": 0.003967870965643918,
+      "coverage_among_gated": 0.899,
       "gated": 1000,
-      "coverage_counting_refusals_as_misses": 0.896,
+      "coverage_counting_refusals_as_misses": 0.899,
       "wrong_decisive_rate": 0.016,
       "verdicts": {
-        "abstain": 844,
-        "refine": 140,
+        "refine": 109,
+        "abstain": 875,
         "accept": 16
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 400.8
+      "seconds": 504.7
     },
     {
       "regime": "near_bound_high_130",
@@ -395,41 +521,351 @@
       "true_ratio": 1.3,
       "produced": 1000,
       "refused": 0,
-      "coverage_among_produced": 0.898,
-      "coverage_among_gated": 0.8977955911823647,
-      "gated": 998,
-      "coverage_counting_refusals_as_misses": 0.898,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.891,
+      "coverage_mc_se": 0.009854897259738428,
+      "wrong_decisive_mc_se": 0.004204283529925164,
+      "coverage_among_gated": 0.891,
+      "gated": 1000,
+      "coverage_counting_refusals_as_misses": 0.891,
       "wrong_decisive_rate": 0.018,
       "verdicts": {
-        "refine": 122,
-        "abstain": 858,
+        "abstain": 883,
         "accept": 18,
-        "abstain_A9": 2
+        "refine": 99
       },
       "interval_methods": {
         "bootstrap-t (interior regime)": 1000
       },
-      "seconds": 211.3
+      "seconds": 184.8
     },
     {
-      "regime": "f3_outer_bootstrap_interval",
-      "M": 500,
-      "n_units": 300,
-      "n_calibration": 100,
-      "true_variance": 1.25,
-      "coverage": 0.878,
-      "shipped_intervals": "validated_only_if_in_band",
-      "seconds": 881.2
+      "regime": "at_bound_high_125",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 1.25,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.905,
+      "coverage_mc_se": 0.009272270487857868,
+      "wrong_decisive_mc_se": 0.007270763371201128,
+      "coverage_among_gated": 0.9049049049049049,
+      "gated": 999,
+      "coverage_counting_refusals_as_misses": 0.905,
+      "wrong_decisive_rate": 0.056,
+      "verdicts": {
+        "abstain": 904,
+        "refine": 56,
+        "abstain_A9": 1,
+        "accept": 39
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 156.4
     },
     {
-      "regime": "f3_outer_bootstrap_interval",
-      "M": 500,
-      "n_units": 300,
-      "n_calibration": 50,
-      "true_variance": 1.25,
-      "coverage": 0.898,
-      "shipped_intervals": "validated_only_if_in_band",
-      "seconds": 817.3
+      "regime": "units_n60",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.904,
+      "coverage_mc_se": 0.009315793041926167,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.904,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain_A10": 979,
+        "abstain_A4": 8,
+        "abstain_A9": 13
+      },
+      "interval_methods": {
+        "percentile (boundary/small regime)": 992,
+        "percentile (crossed-seed two-way bootstrap)": 8
+      },
+      "seconds": 91.2
+    },
+    {
+      "regime": "units_n80",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.874,
+      "coverage_mc_se": 0.010493998284733994,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.874,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain_A10": 983,
+        "abstain_A9": 13,
+        "abstain_A4": 4
+      },
+      "interval_methods": {
+        "percentile (boundary/small regime)": 996,
+        "percentile (crossed-seed two-way bootstrap)": 4
+      },
+      "seconds": 109.5
+    },
+    {
+      "regime": "lognormal_unit_effects",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 1000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.87,
+      "coverage_mc_se": 0.010634848376916336,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": 0.875,
+      "gated": 256,
+      "coverage_counting_refusals_as_misses": 0.87,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain": 229,
+        "abstain_A9": 744,
+        "accept": 27
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 1000
+      },
+      "seconds": 229.8
+    },
+    {
+      "regime": "unbalanced_n150",
+      "M": 1000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 908,
+      "refused": 92,
+      "refusal_rate": 0.092,
+      "refusal_mc_se": 0.00913980306133562,
+      "coverage_among_produced": 0.9140969162995595,
+      "coverage_mc_se": 0.009299456660220832,
+      "wrong_decisive_mc_se": 0.002442130217658346,
+      "coverage_among_gated": 0.9140271493212669,
+      "gated": 884,
+      "coverage_counting_refusals_as_misses": 0.83,
+      "wrong_decisive_rate": 0.006,
+      "verdicts": {
+        "abstain": 807,
+        "refused_A1": 92,
+        "accept": 71,
+        "abstain_A9": 24,
+        "refine": 6
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 908
+      },
+      "seconds": 167.6
+    }
+  ],
+  "confirmatory_reruns_M4000": [
+    {
+      "regime": "at_bound_low_080",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.8,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.89425,
+      "coverage_mc_se": 0.004862276665822298,
+      "wrong_decisive_mc_se": 0.00356584272998684,
+      "coverage_among_gated": 0.8941706279709782,
+      "gated": 3997,
+      "coverage_counting_refusals_as_misses": 0.89425,
+      "wrong_decisive_rate": 0.05375,
+      "verdicts": {
+        "abstain": 3577,
+        "refine": 215,
+        "accept": 205,
+        "abstain_A9": 3
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 4000
+      },
+      "seconds": 891.3
+    },
+    {
+      "regime": "balanced_normal",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.89225,
+      "coverage_mc_se": 0.004902548763143514,
+      "wrong_decisive_mc_se": 0.0017216271373325875,
+      "coverage_among_gated": 0.8921421421421422,
+      "gated": 3996,
+      "coverage_counting_refusals_as_misses": 0.89225,
+      "wrong_decisive_rate": 0.012,
+      "verdicts": {
+        "abstain": 3259,
+        "accept": 689,
+        "refine": 48,
+        "abstain_A9": 4
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 4000
+      },
+      "seconds": 1366.6
+    },
+    {
+      "regime": "lognormal_unit_effects",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.8805,
+      "coverage_mc_se": 0.005128833931801654,
+      "wrong_decisive_mc_se": 0.0010582709955394224,
+      "coverage_among_gated": 0.8740530303030303,
+      "gated": 1056,
+      "coverage_counting_refusals_as_misses": 0.8805,
+      "wrong_decisive_rate": 0.0045,
+      "verdicts": {
+        "abstain": 912,
+        "abstain_A9": 2944,
+        "accept": 126,
+        "refine": 18
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 4000
+      },
+      "seconds": 760.6
+    },
+    {
+      "regime": "near_bound_high_130",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 1.3,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.896,
+      "coverage_mc_se": 0.004826593001279474,
+      "wrong_decisive_mc_se": 0.0020732673488964223,
+      "coverage_among_gated": 0.8959739934983746,
+      "gated": 3999,
+      "coverage_counting_refusals_as_misses": 0.896,
+      "wrong_decisive_rate": 0.0175,
+      "verdicts": {
+        "abstain": 3474,
+        "accept": 70,
+        "refine": 455,
+        "abstain_A9": 1
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 4000
+      },
+      "seconds": 899.1
+    },
+    {
+      "regime": "near_bound_low_078",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.78,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.89025,
+      "coverage_mc_se": 0.004942290397680007,
+      "wrong_decisive_mc_se": 0.0024685522072664372,
+      "coverage_among_gated": 0.89025,
+      "gated": 4000,
+      "coverage_counting_refusals_as_misses": 0.89025,
+      "wrong_decisive_rate": 0.025,
+      "verdicts": {
+        "abstain": 3545,
+        "accept": 100,
+        "refine": 355
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 4000
+      },
+      "seconds": 1368.4
+    },
+    {
+      "regime": "unbalanced_n150",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 3634,
+      "refused": 366,
+      "refusal_rate": 0.0915,
+      "refusal_mc_se": 0.00455872103774732,
+      "coverage_among_produced": 0.9061640066042927,
+      "coverage_mc_se": 0.004837218112682225,
+      "wrong_decisive_mc_se": 0.0011426326509425503,
+      "coverage_among_gated": 0.9052305961754781,
+      "gated": 3556,
+      "coverage_counting_refusals_as_misses": 0.82325,
+      "wrong_decisive_rate": 0.00525,
+      "verdicts": {
+        "abstain": 3202,
+        "refused_A1": 366,
+        "accept": 333,
+        "abstain_A9": 78,
+        "refine": 21
+      },
+      "interval_methods": {
+        "bootstrap-t (interior regime)": 3634
+      },
+      "seconds": 1156.6
+    },
+    {
+      "regime": "units_n80",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 3999,
+      "refused": 1,
+      "refusal_rate": 0.00025,
+      "refusal_mc_se": 0.0002499687480466308,
+      "coverage_among_produced": 0.87871967991998,
+      "coverage_mc_se": 0.005162316668771312,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": null,
+      "gated": 0,
+      "coverage_counting_refusals_as_misses": 0.8785,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain_A10": 3951,
+        "abstain_A9": 41,
+        "abstain_A4": 7,
+        "refused_A1": 1
+      },
+      "interval_methods": {
+        "percentile (boundary/small regime)": 3992,
+        "percentile (crossed-seed two-way bootstrap)": 7
+      },
+      "seconds": 447.2
     }
   ]
 }

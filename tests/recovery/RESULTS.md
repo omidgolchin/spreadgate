@@ -1,10 +1,103 @@
 # Recovery suite — results
 
-Reproduce: `python run_recovery.py --M 1000 --boot 1000 --f3
+Reproduce: `python run_recovery.py --M 1000 --boot 1000
 --write` (writes `results.json`). The user-facing summary of
 these results is `../../VALIDATION.md`. This file is the run
 log: what was run, what passed, what was cut, and the method
 notes behind the shipped choices.
+
+## v0.1.1 confirmatory run — regime list frozen BEFORE the run
+
+Written before any confirmatory replication was run. The
+cut-offs are frozen from v0.1.0 and are NOT re-tuned on this
+run: boundary truncation fraction 2%, relative SE of tau2
+0.20, heavy-tail kurtosis 2, interior-regime n >= 100,
+FEW_UNITS_FLOOR = 100. M = 1000, bootstrap 1000, nominal 90%.
+Fresh base seeds (20270101 series; the 20261205 series that
+tuned the cut-offs is not reused). Separate random streams
+for data generation and the package bootstrap:
+`np.random.SeedSequence(base + m).spawn(2)` per replication.
+
+Regimes (26): every v0.1.0 regime — crossed_seeds,
+bounded_outcome_mean_shift, r2_at_high_seed_share,
+tau2_near_zero, balanced_normal, unbalanced_heteroscedastic,
+few_units_n20, many_units_n500, heavy_tailed,
+seed_share_zero, likert_ceiling_piled,
+cluster_correlated_units, paired_units_percentile,
+reference_summary_percentile, boundary_large_n,
+boundary_moderate_n, near_bound_low_078,
+near_bound_low_078_n500, near_bound_high_130 — plus seven
+confirmatory additions: at_bound_low_080 (truth exactly
+0.80, n = 200, R = 5), at_bound_high_125 (truth exactly
+1.25, n = 200, R = 5), units_n60 (truth 0.85; evidence for
+the floor), units_n80 (truth 0.85), lognormal_unit_effects
+(sigma = 0.5, n = 200, R = 5), boundary_n600_r4 (boundary
+design at n = 600, R = 4), unbalanced_n150 (unbalanced
+design at n = 150).
+
+Reading rules, fixed in advance: every coverage and rate is
+reported with its Monte Carlo SE, sqrt(p(1-p)/M) (coverage
+uses the produced count as its denominator). Any regime
+within one MC SE of a band edge (coverage 88%/92%, refusal
+5%, wrong-decisive 2%) is re-run ONCE at M = 4000 and both
+runs are reported. At-bound regimes (0.80, 1.25) and
+near-bound regimes are read against the 5% TOST size, not
+the 2% bar. A regime with fewer than 100 produced intervals
+reports "too few produced to measure" instead of a coverage
+figure. The run is reported as it comes out; no threshold
+changes follow from it.
+
+RESULTS (M = 1000; every rate with its Monte Carlo SE;
+coverage SE uses the produced count as denominator; regimes
+with fewer than 100 produced report "too few produced to
+measure"):
+
+| regime | produced | refused % (±SE) | coverage % (±SE) | wrong-decisive % (±SE) | reading |
+|---|---|---|---|---|---|
+| balanced_normal | 1000 | 0.0 (0.0) | 88.5 (1.0) | 1.5 (0.4) | in band |
+| bounded_outcome_mean_shift | 1000 | 0.0 (0.0) | 89.6 (1.0) | 0.0 (0.0) | in band |
+| many_units_n500 | 1000 | 0.0 (0.0) | 89.7 (1.0) | 0.4 (0.2) | in band |
+| seed_share_zero | 1000 | 0.0 (0.0) | 89.4 (1.0) | 0.5 (0.2) | in band |
+| boundary_large_n | 997 | 0.3 (0.2) | 90.4 (0.9) | 0.5 (0.2) | in band |
+| boundary_n600_r4 (new) | 995 | 0.5 (0.2) | 89.2 (1.0) | 1.0 (0.3) | in band |
+| paired_units_percentile | 1000 | 0.0 (0.0) | 90.7 (0.9) | 0.9 (0.3) | in band |
+| reference_summary_percentile | 1000 | 0.0 (0.0) | 89.6 (1.0) | 0.0 (0.0) | in band this run (mode still labelled not coverage-validated; see VALIDATION.md) |
+| unbalanced_heteroscedastic | 932 | 6.8 (0.8) | 90.9 (0.9) | 0.7 (0.3) | coverage in band; refusal above the 5% standard (partial cut, as before) |
+| unbalanced_n150 (new) | 908 | 9.2 (0.9) | 91.4 (0.9) | 0.6 (0.2) | coverage in band; refusal above the 5% standard (partial cut) |
+| near_bound_low_078 | 1000 | 0.0 (0.0) | 88.1 (1.0) | 2.9 (0.5) | false accepts read vs the 5% near-bound bar |
+| near_bound_low_078_n500 | 1000 | 0.0 (0.0) | 89.9 (1.0) | 1.6 (0.4) | within the 5% near-bound bar |
+| near_bound_high_130 | 1000 | 0.0 (0.0) | 89.1 (1.0) | 1.8 (0.4) | within the 5% near-bound bar |
+| at_bound_low_080 (new) | 1000 | 0.0 (0.0) | 87.4 (1.0) | — | accept rate 6.2 (0.8) vs the 5% TOST size |
+| at_bound_high_125 (new) | 1000 | 0.0 (0.0) | 90.5 (0.9) | — | accept rate 3.9 (0.6) vs the 5% TOST size |
+| lognormal_unit_effects (new) | 1000 | 0.0 (0.0) | 87.0 (1.1) | 0.0 (0.0) | A9 abstains 744/1000; coverage below band at M = 1000, in band at M = 4000 (below) |
+| units_n60 (new) | 1000 | 0.0 (0.0) | 90.4 (0.9) | 0.0 (0.0) | gate abstains A10 979/1000 (floor evidence) |
+| units_n80 (new) | 1000 | 0.0 (0.0) | 87.4 (1.0) | 0.0 (0.0) | gate abstains A10 983/1000 (floor evidence) |
+| few_units_n20 | 985 | 1.5 (0.4) | 89.0 (1.0) | 0.0 (0.0) | gate abstains (A10/A4/A9) |
+| crossed_seeds | 1000 | 0.0 (0.0) | 96.0 (0.6) diagnostic | 0.0 (0.0) | CUT as a gate: A4 abstains 1000/1000 |
+| heavy_tailed | 1000 | 0.0 (0.0) | 83.0 (1.2) | 0.2 (0.1) | CUT: A9 abstains 921/1000 |
+| cluster_correlated_units | 1000 | 0.0 (0.0) | 72.8 (1.4) | 0.6 (0.2) | scope exclusion (units must be independent) |
+| boundary_moderate_n | 43 | 95.7 (0.6) | too few produced to measure | 0.0 (0.0) | CUT at this n (precision rule refuses) |
+| r2_at_high_seed_share | 0 | 100.0 (0.0) | too few produced to measure | 0.0 (0.0) | CUT (refused 1000/1000) |
+| tau2_near_zero | 0 | 100.0 (0.0) | too few produced to measure | 0.0 (0.0) | CUT (refused 1000/1000) |
+| likert_ceiling_piled | 0 | 100.0 (0.0) | too few produced to measure | 0.0 (0.0) | CUT (refused A7 1000/1000) |
+
+M = 4000 re-runs (the seven regimes within one MC SE of a
+band edge at M = 1000; same streams extended):
+
+| regime | coverage % (±SE) | wrong-decisive % (±SE) | other |
+|---|---|---|---|
+| balanced_normal | 89.2 (0.5) | 1.2 (0.2) | in band |
+| at_bound_low_080 | 89.4 (0.5) | — | accept rate 5.1 (0.3) vs the 5% TOST size |
+| near_bound_low_078 | 89.0 (0.5) | 2.5 (0.3) | false accepts within the 5% near-bound bar |
+| near_bound_high_130 | 89.6 (0.5) | 1.8 (0.2) | within the 5% near-bound bar |
+| lognormal_unit_effects | 88.1 (0.5) | 0.5 (0.1) | in band; A9 abstains 2944/4000 |
+| units_n80 | 87.9 (0.5) | 0.0 (0.0) | interval coverage just below band; the gate abstains A10 regardless (3951/4000) |
+| unbalanced_n150 | 90.6 (0.5) | 0.5 (0.1) | refusal 9.2 (0.5): partial cut stands |
+
+Run note: the first shard processes were killed by a runtime
+restart after ~72 minutes; per-regime results already written
+survived, and the remaining regimes were re-run to completion.
+No cut-off was changed at any point.
 
 ## v0.1.0 run (M = 1000, bootstrap 1000, nominal 90%)
 
