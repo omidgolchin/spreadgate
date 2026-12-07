@@ -349,6 +349,33 @@ def _unbalanced_impl(rng, n):
     return pd.DataFrame(rows)
 
 
+# --- v0.1.2 mixed-R regimes (frozen before the run; see RESULTS.md)
+
+def _mixed_r_impl(rng, sig):
+    # 200 units per side; half the units have R = 1 (the
+    # imputation path), half R = 5. True ratio 0.85.
+    rows = {"unit_id": [], "source": [], "replicate": [],
+            "value": []}
+    for source, tau in (("real", 1.0), ("sim", 0.85)):
+        a = rng.normal(0, tau, 200)
+        for i in range(200):
+            R = 1 if i < 100 else 5
+            for k, x in enumerate(a[i] + rng.normal(0, sig, R)):
+                rows["unit_id"].append(i)
+                rows["source"].append(source)
+                rows["replicate"].append(k)
+                rows["value"].append(float(x))
+    return pd.DataFrame(rows), 0.85
+
+
+def dgp_mixed_r_normal(rng):
+    return _mixed_r_impl(rng, 1.0)
+
+
+def dgp_mixed_r_high_noise(rng):
+    return _mixed_r_impl(rng, 1.5)
+
+
 REGIMES = {
     # Riskiest first.
     "crossed_seeds": dgp_crossed,
@@ -385,6 +412,9 @@ REGIMES = {
     "lognormal_unit_effects": dgp_lognormal,
     "boundary_n600_r4": dgp_boundary_n600_r4,
     "unbalanced_n150": dgp_unbalanced_n150,
+    # v0.1.2 mixed-R additions (frozen before the run).
+    "mixed_r_normal": dgp_mixed_r_normal,
+    "mixed_r_high_noise": dgp_mixed_r_high_noise,
 }
 
 #: Regimes whose F1 call needs non-default arguments.

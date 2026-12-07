@@ -198,3 +198,46 @@ curve statistic) are validated by the fast tests in
   input schema (the DGP's cluster column is simply absent), so
   this is a documented scope exclusion, not a cut the code can
   make.
+
+## v0.1.2 mixed-R regimes — design and bars frozen BEFORE the run
+
+Written before any mixed-R replication was run. Motivation:
+the pooled-variance imputation for R = 1 cells (merged in
+PR #2, after the v0.1.1 confirmatory run) has never been
+coverage-validated — every confirmatory regime has R >= 2 in
+every cell, so the imputation path is untested by the suite.
+
+Designs (both: 200 units per side; half the units R = 1, half
+R = 5; unit effects normal, tau_real = 1.00, tau_sim = 0.85;
+true ratio 0.85):
+
+- `mixed_r_normal`: noise SD 1.0.
+- `mixed_r_high_noise`: noise SD 1.5 — the regime where the
+  old median imputation read mean tau2-hat = 1.17 against a
+  true 1.00 (pooled: 0.99).
+
+Bars, fixed in advance: M = 1000, bootstrap 1000, nominal
+90%. A regime earns "coverage-validated" only if coverage
+among produced intervals lands in [88%, 92%] AND the
+wrong-decisive rate is <= 2%, both reported with Monte Carlo
+SEs. A regime with fewer than 100 produced intervals reports
+"too few produced to measure" instead of a coverage figure.
+Fresh base seeds (the 20270101 series continues via the
+suite's BASE_SEEDS enumeration; the new regimes take the
+next two slots). Separate random streams for data generation
+and the package bootstrap:
+`np.random.SeedSequence(base + m).spawn(2)` per replication.
+The run is reported as it comes out; if a regime fails its
+bars it is named a cut, and no cut-off is re-tuned.
+
+RESULTS (M = 1000; every rate with its Monte Carlo SE;
+coverage SE uses the produced count as denominator):
+
+| regime | produced | refused % (±SE) | coverage % (±SE) | wrong-decisive % (±SE) | reading |
+|---|---|---|---|---|---|
+| mixed_r_normal | 822 | 17.8 (1.2) | 90.5 (1.0) | 0.6 (0.2) | coverage-validated — in band, wrong-decisive under the bar; the 17.8% A1 refusal rate is disclosed |
+| mixed_r_high_noise | 6 | 99.4 (0.2) | too few produced to measure | 0.0 (0.0) | cut — at noise SD 1.5 the boundary rule refuses (A1) on 994/1000; the imputation path does not answer at this noise level |
+
+Verdicts, mixed_r_normal: abstain 764, accept 47, refine 6,
+abstain_A9 5, refused_A1 178. mixed_r_high_noise: refused_A1
+994, abstain 6. No cut-off was changed after the run.

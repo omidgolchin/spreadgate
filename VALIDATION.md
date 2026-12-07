@@ -88,6 +88,18 @@ each configuration separately. The suite was run with
 | units_n80 | 87.9% (0.5) | 0.0% | interval coverage just below band; the gate abstains A10 regardless (3951/4000) |
 | unbalanced_n150 | 90.6% (0.5) | 0.5% (0.1) | refusal 9.2% (0.5): partial cut stands |
 
+### Mixed-R regimes (v0.1.2, M = 1000)
+
+Designs written into the suite RESULTS.md before the run:
+200 units per side, half the units R = 1 (the pooled
+imputation path), half R = 5; true ratio 0.85; fresh seeds,
+split data/bootstrap streams.
+
+| regime | truth | produced | refused | coverage (±MC SE) | wrong-decisive (±SE) | outcome |
+|---|---|---|---|---|---|---|
+| mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | coverage-validated — in band; A1 refusal rate disclosed |
+| mixed_r_high_noise (noise SD 1.5) | 0.85 | 6 | 994 (99.4%) | too few produced to measure | 0.0% | cut — the boundary rule refuses (A1); mixed-R designs at this noise level get a refusal, not an answer |
+
 ## F3 interval validation
 
 Spec, written before the runs: the interval is a PPI-style

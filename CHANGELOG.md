@@ -3,9 +3,25 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
-## [Unreleased]
+## [0.1.2] - 2026-12-06
+
+### Validation
+- Mixed-R coverage validation (new suite regimes, bars
+  frozen before the run): designs with half the units at
+  R = 1 — the imputation path — are coverage-validated at
+  noise SD 1.0 (coverage 90.5% among produced at M = 1000,
+  wrong-decisive 0.6%; A1 refuses 17.8% of datasets). At
+  noise SD 1.5 the same design refuses (A1) on 99.4% of
+  datasets — too few produced to measure; that regime is a
+  cut, named in VALIDATION.md.
+
 
 ### Fixed
+- Version consistency: the release is 0.1.2 in all three
+  places (pyproject.toml, CITATION.cff,
+  `spreadgate.__version__`), with a test keeping them in
+  step; 0.1.1 shipped with `__version__` still reading
+  "0.1.0". The CI workflow is now on the default branch.
 - Single-replicate imputation in F1 now uses the pooled per-draw
   variance, sum((R-1) s^2) / sum(R-1), instead of the median.
   The median of a sample variance is biased low (median of

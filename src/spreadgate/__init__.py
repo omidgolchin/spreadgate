@@ -25,7 +25,7 @@ from .report import (
            to_json,
 )
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
            "aggregate", "paired_frame", "per_item_spread",
