@@ -3,6 +3,25 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Fixed
+- Single-replicate imputation in F1 now uses the pooled per-draw
+  variance, sum((R-1) s^2) / sum(R-1), instead of the median.
+  The median of a sample variance is biased low (median of
+  chi2_4/4 is about 0.84 at R = 5), so R = 1 cells got too little
+  noise and tau2 came out high by about 0.16 x sigma^2 x the
+  imputed share: mean tau2-hat 1.17 against a true 1.00 at
+  sigma = 1.5 with half the cells at R = 1 (1.07 at sigma = 1).
+  After the fix: 0.99 on both. Because tau2 is no longer
+  inflated, high-noise mixed designs can now hit the boundary
+  refusal (A1) more often.
+
+### Docs
+- README install line points at the GitHub source until the
+  package is on PyPI; the lognormal abstain count quotes the
+  confirmatory suite (744 of 1000), not an earlier probe.
+
 ## [0.1.1] - 2026-12-06
 
 ### Fixed
