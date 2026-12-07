@@ -235,9 +235,16 @@ coverage SE uses the produced count as denominator):
 
 | regime | produced | refused % (±SE) | coverage % (±SE) | wrong-decisive % (±SE) | reading |
 |---|---|---|---|---|---|
-| mixed_r_normal | 822 | 17.8 (1.2) | 90.5 (1.0) | 0.6 (0.2) | coverage-validated — in band, wrong-decisive under the bar; the 17.8% A1 refusal rate is disclosed |
+| mixed_r_normal | 822 | 17.8 (1.2) | 90.5 (1.0) | 0.6 (0.2) | partial cut — coverage in band and wrong-decisive under the bar, but refusal 17.8% is above the 5% standard |
 | mixed_r_high_noise | 6 | 99.4 (0.2) | too few produced to measure | 0.0 (0.0) | cut — at noise SD 1.5 the boundary rule refuses (A1) on 994/1000; the imputation path does not answer at this noise level |
 
 Verdicts, mixed_r_normal: abstain 764, accept 47, refine 6,
 abstain_A9 5, refused_A1 178. mixed_r_high_noise: refused_A1
 994, abstain 6. No cut-off was changed after the run.
+
+Label correction (after 0.1.2): the bars above set coverage and
+wrong-decisive criteria but no refusal criterion. The suite's
+standing 5% refusal standard, applied to
+unbalanced_heteroscedastic (6.8%) and unbalanced_n150 (9.2%),
+makes mixed_r_normal a partial cut, not coverage-validated. No
+number changed; only the reading did.

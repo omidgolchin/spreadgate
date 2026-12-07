@@ -3,6 +3,15 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Docs
+- `mixed_r_normal` relabelled from "coverage-validated" to
+  "partial cut": coverage passes (90.5%), but A1 refuses 17.8%
+  of datasets, above the suite's 5% refusal standard that
+  already made the unbalanced designs partial cuts. No numbers
+  changed. Updated in RESULTS.md, VALIDATION.md and the README.
+
 ## [0.1.2] - 2026-12-06
 
 ### Validation

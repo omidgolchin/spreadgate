@@ -97,7 +97,7 @@ split data/bootstrap streams.
 
 | regime | truth | produced | refused | coverage (±MC SE) | wrong-decisive (±SE) | outcome |
 |---|---|---|---|---|---|---|
-| mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | coverage-validated — in band; A1 refusal rate disclosed |
+| mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | partial cut — coverage passes (in band, wrong-decisive under the bar); refusal 17.8% is above the suite's 5% standard |
 | mixed_r_high_noise (noise SD 1.5) | 0.85 | 6 | 994 (99.4%) | too few produced to measure | 0.0% | cut — the boundary rule refuses (A1); mixed-R designs at this noise level get a refusal, not an answer |
 
 ## F3 interval validation
