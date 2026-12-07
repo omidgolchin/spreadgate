@@ -1,0 +1,53 @@
+{
+  "planner_balanced_borderline": {
+    "true_ratio": 0.9,
+    "pilot_ratio": 0.912548,
+    "recommended_design": {
+      "n_units": 400,
+      "R": 10,
+      "total_cost": 1600.0,
+      "projected_decisive_probability": 0.80003,
+      "ci90_width_log": 0.174145
+    },
+    "M_completed": 1000,
+    "projected_decisive_probability": 0.80003,
+    "realized_decisive_rate": 0.679,
+    "decisive_rate_abs_diff": 0.12102999999999997,
+    "decisive_rate_mc_se": 0.0147634345597493,
+    "decisive_bar_0.06": false,
+    "projected_ci90_width_log": 0.174145,
+    "realized_mean_ci90_width_log": 0.1831912605647852,
+    "width_rel_diff": 0.05194671431729432,
+    "width_bar_0.12": true,
+    "verdicts": {
+      "accept": 678,
+      "abstain": 321,
+      "refine": 1
+    }
+  },
+  "planner_high_seed_share": {
+    "true_ratio": 1.1,
+    "pilot_ratio": 1.010913,
+    "recommended_design": {
+      "n_units": 300,
+      "R": 20,
+      "total_cost": 1800.0,
+      "projected_decisive_probability": 0.810711,
+      "ci90_width_log": 0.247062
+    },
+    "M_completed": 1000,
+    "projected_decisive_probability": 0.810711,
+    "realized_decisive_rate": 0.572,
+    "decisive_rate_abs_diff": 0.238711,
+    "decisive_rate_mc_se": 0.015646597074124458,
+    "decisive_bar_0.06": false,
+    "projected_ci90_width_log": 0.247062,
+    "realized_mean_ci90_width_log": 0.2249036207624863,
+    "width_rel_diff": 0.08968752474080882,
+    "width_bar_0.12": true,
+    "verdicts": {
+      "accept": 572,
+      "abstain": 428
+    }
+  }
+}

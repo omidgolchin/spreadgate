@@ -513,6 +513,9 @@ def render_markdown(report: dict) -> str:
     """
     if report.get("stage") == "f1":
         return _render_f1_markdown(report)
+    if report.get("stage") == "planner":
+        from .planner import render_planner_markdown
+        return render_planner_markdown(report)
     vb = report["verdict_block"]
     cs = vb["correction_status"]
     lines = [

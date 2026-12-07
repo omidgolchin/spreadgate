@@ -4,8 +4,10 @@ units differ — the spread — with honest treatment of run-to-run noise?
 Surface: one entry point, ``report(df, mode=...)``; the F3
 recalibration curve (rectified variance) for paired one-draw data;
 the honest one-draw mode; the directional spread equivalence gate;
-and F1, the seed-corrected spread estimator for replicate data,
-with its enforced replicate contract.
+F1, the seed-corrected spread estimator for replicate data,
+with its enforced replicate contract; and the study planner
+(``plan_study``), which projects units x draws for a decisive
+verdict from a pilot, on analytic influence-function variances.
 """
 from .contract import (
            ALLOWED_SCOPES,
@@ -17,6 +19,7 @@ from .core import aggregate, paired_frame, per_item_spread
 from .f1 import crossed_seed_screen, f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve, rectified_variance
 from .gate import DEFAULT_BOUNDS, decide_gate, spread_gate
+from .planner import plan_study, render_planner_markdown
 from .report import (
            build_f1_report,
            build_report,
@@ -25,7 +28,7 @@ from .report import (
            to_json,
 )
 
-__version__ = "0.1.2"
+__version__ = "0.2.0"
 __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
            "aggregate", "paired_frame", "per_item_spread",
@@ -33,5 +36,6 @@ __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "affine_rescaling",
            "recalibration_curve", "rectified_variance", "DEFAULT_BOUNDS",
            "decide_gate", "spread_gate",
+           "plan_study", "render_planner_markdown",
            "build_f1_report", "build_report", "render_markdown",
            "report", "to_json"]

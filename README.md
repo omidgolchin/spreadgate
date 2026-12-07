@@ -57,6 +57,10 @@ print(sg.render_markdown(sg.build_report(df, run_curve=False)))
 # several draws per unit (seeds)
 df_rep = pd.read_csv("replicates.csv")
 print(sg.render_markdown(sg.build_f1_report(df_rep, replicate_scope="seed_only")))
+
+# planning a bigger study from that pilot: how many units x draws
+# a decisive verdict needs
+print(sg.render_markdown(sg.plan_study(df_rep, replicate_scope="seed_only")))
 ```
 
 The one-draw call on a 300-unit paired panel (simulated twins that
@@ -111,6 +115,7 @@ refuses and reports the counts.
 | One draw per unit, same units on both sides (paired) | `report(df, mode="one_draw")` | Descriptive spread ratio + the F3 recalibration curve |
 | One draw per unit, different units (unpaired) | `report(df, mode="one_draw")` | Descriptive spread ratio; the curve is skipped with a note (it needs pairing) |
 | Replicate draws per unit (seeds / reruns) | `report(df, mode="replicates", replicate_scope=...)` | F1: seed-corrected spread + the gate |
+| A pilot with replicates, and the question is how much data a decisive verdict needs | `plan_study(pilot, replicate_scope="seed_only")` | A table of units × draws designs with projected interval widths and decisive probabilities, and the cheapest design at your target |
 | Real side exists only as a published SD and n | `build_f1_report(df_sim, replicate_scope=..., reference_sd=..., reference_n=...)` | F1 against the reference summary; the interval is labelled not coverage-validated |
 
 Any replicate-using path requires an explicit `replicate_scope`
@@ -122,6 +127,37 @@ configuration). Every `seed+<dimension>` declaration (e.g.
 validated in this version — declare `seed_only` within a single
 configuration, or run each configuration separately. The declared
 scope is printed inside the verdict block.
+
+## Planning the size of a study
+
+A pilot with replicates can also answer the design question:
+how many units, and how many draws per unit, does a decisive
+verdict need? `plan_study` takes the pilot's variance components
+(the between-unit spread and the per-draw noise, estimated the
+same way F1 estimates them) and projects, for a grid of designs,
+the 90% interval width and the probability that the gate's
+interval lands entirely inside the bounds (accept) or entirely
+outside on one side (refine). The projections are analytic —
+influence-function variances and a normal approximation on the
+log scale; no bootstrap is run. Designs trade units against
+draws: when seed noise is a large share of the pilot's spread,
+extra draws buy more than extra units, and the cheapest design
+at your target decisive probability (default 0.80, under a
+simple per-unit / per-draw cost model you can set) is marked as
+the recommendation.
+
+Two honest labels, from the planner's validation (M = 1000
+simulated studies per regime, in VALIDATION.md): the projected
+interval widths were accurate (within 5–9% of the realised mean
+width), but the projected decisive probabilities were
+optimistic in both regimes checked — realised decisive rates of
+0.68 and 0.57 against projections of 0.80 and 0.81. Treat a
+projected decisive probability as an upper bound, and size up
+from the recommended design if the decisive verdict is the
+point of the study. The planner emits no verdict of its own,
+and it refuses where F1 would (an undeclared or non-`seed_only`
+scope, a pilot with no sim replicates, a pilot below 100 units
+per side, a pilot whose corrected spread truncates at 0).
 
 ## What the verdicts mean
 
@@ -170,7 +206,7 @@ because the two levels can disagree.
 
 | mode | validated for | refuses / abstains / not validated |
 |---|---|---|
-| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, near-Gaussian unit effects plus one clipped (bounded) design; the gate decides at ≳ 100 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 100 units (A10). Mixed-R designs (some units with a single draw) are a partial cut at noise SD 1.0: coverage passes (90.5% among produced) but A1 refuses 17.8% of datasets, above the suite's 5% refusal standard; at noise SD 1.5 they refuse (A1) on 99.4% of datasets — too few produced to measure. Reference-summary interval labelled not coverage-validated. Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
+| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, near-Gaussian unit effects plus one clipped (bounded) design; the gate decides at ≳ 100 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 100 units (A10). Mixed-R designs (some units with a single draw) are coverage-validated at noise SD 1.0 (90.5% among produced, with 17.8% A1 refusals); at noise SD 1.5 they refuse (A1) on 99.4% of datasets — too few produced to measure. Reference-summary interval labelled not coverage-validated. Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
 | One-draw gate | a descriptive ratio with bias directions, on any paired or unpaired table | never gates: with neither side corrected the verdict is `descriptive_only` by construction |
 | F3 curve (paired) | point estimates of the rectified variance per calibration size, with the draw-to-draw precision at each size; each curve point is the average over subsamples of this dataset — the curve averages subsamples of one fixed sample and converges to the full-sample estimate, it is not what one calibration sample of size n delivers on a fresh population | intervals withheld — no construction has passed coverage validation yet; the Wald candidate interval is candidate_pending_validation only (see VALIDATION.md) |
 

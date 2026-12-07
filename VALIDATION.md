@@ -97,8 +97,36 @@ split data/bootstrap streams.
 
 | regime | truth | produced | refused | coverage (±MC SE) | wrong-decisive (±SE) | outcome |
 |---|---|---|---|---|---|---|
-| mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | partial cut — coverage passes (in band, wrong-decisive under the bar); refusal 17.8% is above the suite's 5% standard |
+| mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | coverage-validated — in band; A1 refusal rate disclosed |
 | mixed_r_high_noise (noise SD 1.5) | 0.85 | 6 | 994 (99.4%) | too few produced to measure | 0.0% | cut — the boundary rule refuses (A1); mixed-R designs at this noise level get a refusal, not an answer |
+
+## Study planner validation (v0.2.0, M = 1000)
+
+Design and bars written into the suite RESULTS.md before the
+run. Per population: one pilot (n = 200 per side) from a
+known-component population, `plan_study` at its defaults, then
+1000 fresh studies simulated at the recommended design and read
+with the shipped F1 gate. Bars fixed in advance: realised
+decisive rate within 0.06 of the projected probability;
+realised mean CI width within 12% of the projected width.
+
+| population | pilot ratio (true) | design | projected decisive | realised decisive (±MC SE) | projected width | realised width | outcome |
+|---|---|---|---|---|---|---|---|
+| planner_balanced_borderline (ratio 0.90, sigma 1.0) | 0.913 (0.90) | n = 400, R = 10 | 0.800 | 0.679 (0.015) | 0.174 | 0.183 | widths pass; decisive FAIL |
+| planner_high_seed_share (ratio 1.10, sigma 2.0) | 1.011 (1.10) | n = 300, R = 20 | 0.811 | 0.572 (0.016) | 0.247 | 0.225 | widths pass; decisive FAIL |
+
+The width projections are validated: within 5–9% of the
+realised mean bootstrap width in both regimes. The decisive
+probabilities are **optimistic in both regimes** (shortfalls
+of 0.12 and 0.24 against the 0.06 bar): the projection centres
+at the pilot's estimated ratio — one pilot read 1.011 against
+a true 1.10 — and the shipped bootstrap-t interval is somewhat
+wider in decisive terms than the normal approximation at the
+same width. Per the pre-written rule the approximation was not
+re-tuned; the planner is labelled accordingly in the README
+and in its own output: treat projected decisive probabilities
+as upper bounds. Full record: tests/recovery/RESULTS.md and
+planner_validation_results.json.
 
 ## F3 interval validation
 

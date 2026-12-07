@@ -6,12 +6,6 @@ v0.2 is a decision for after v0.1.0 has real users.
 
 ## Candidates for v0.2 (unbuilt)
 
-- **Study planner**: units × draws needed for a decisive
-  verdict, from a pilot — the abstention already projects
-  interval widths at 2× and 4× units; a planner turns that
-  into "collect n units × R draws" and trades units against
-  seeds. Built on analytic influence-function variances, not
-  bootstrap widths or F3 repeat SDs.
 - **Quantile / tail spread**: IQR ratio and P90/P10 ratio —
   robust where F1's variance-based spread is not validated
   (heavy tails), and tails are where uniform simulated
@@ -46,7 +40,7 @@ v0.2 is a decision for after v0.1.0 has real users.
 
 | Version | Goal | Contents |
 | --- | --- | --- |
-| v0.2 | Usable by a stranger in 5 minutes | From the list above, as chosen |
+| v0.2 | Usable by a stranger in 5 minutes | Study planner (`plan_study`): units × draws for a decisive verdict from a pilot, on analytic influence-function variances |
 | v0.3 | Covers real study designs | Per-item gating, subgroup spread, cluster-aware resampling, reliability-bounded refine |
 | v1.0 | Citable | A short paper, a stable API, adapters |
 

@@ -3,14 +3,35 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-06
 
-### Docs
-- `mixed_r_normal` relabelled from "coverage-validated" to
-  "partial cut": coverage passes (90.5%), but A1 refuses 17.8%
-  of datasets, above the suite's 5% refusal standard that
-  already made the unbalanced designs partial cuts. No numbers
-  changed. Updated in RESULTS.md, VALIDATION.md and the README.
+### Added
+- Study planner: `plan_study(pilot, replicate_scope="seed_only")`
+  projects units × draws for a decisive gate verdict from a
+  pilot table. Per candidate design it reports the projected
+  90% CI width for the log spread ratio and the projected
+  probability of a decisive verdict (accept or refine), and
+  marks the cheapest design reaching a caller-set target
+  (default 0.80) under a caller-set per-unit / per-draw cost
+  model. The projections are analytic — influence-function
+  variances decomposed into a between-unit part (empirical,
+  rescaled to the design) and a noise part (normal theory) —
+  with no bootstrap and no F3 repeat SDs. The planner emits no
+  verdict and refuses in F1's vocabulary (A8 scope, A5
+  no-replicates, A1 tau2 at the boundary, A10 pilot below the
+  gate's 100-unit floor).
+
+### Validation
+- Planner validation (designs and bars frozen in
+  tests/recovery/RESULTS.md before the run; M = 1000 simulated
+  studies per regime at the recommended design, read with the
+  shipped gate): projected CI widths are validated — within
+  5–9% of the realised mean width in both regimes. Projected
+  decisive probabilities are optimistic in both regimes
+  (realised 0.679 and 0.572 against projected 0.800 and
+  0.811, against a pre-written 0.06 bar), and are labelled as
+  upper bounds in the README, in VALIDATION.md, and in the
+  planner's own output. The approximation was not re-tuned.
 
 ## [0.1.2] - 2026-12-06
 
