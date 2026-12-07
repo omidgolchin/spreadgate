@@ -7,7 +7,9 @@ the honest one-draw mode; the directional spread equivalence gate;
 F1, the seed-corrected spread estimator for replicate data,
 with its enforced replicate contract; and the study planner
 (``plan_study``), which projects units x draws for a decisive
-verdict from a pilot, on analytic influence-function variances.
+verdict from a pilot: analytic influence-function interval
+widths, and decisive probabilities simulated through the
+shipped gate from a conservative centre.
 """
 from .contract import (
            ALLOWED_SCOPES,
@@ -28,7 +30,7 @@ from .report import (
            to_json,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
            "aggregate", "paired_frame", "per_item_spread",

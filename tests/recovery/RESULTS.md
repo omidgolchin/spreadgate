@@ -332,3 +332,228 @@ labelled in README.md and VALIDATION.md — treat its projected
 decisive probabilities as upper bounds; its width projections
 are validated. The full per-population summary is in
 planner_validation_results.json.
+
+## Planner fix validation (v0.2.1) — design and bars, written before the run
+
+This section is committed on its own, before any fix code or
+any validation replication exists, so the commit order (bars
+first, results later) is verifiable from the history. The
+v0.2.0 planner chose its recommended design — the headline
+"cheapest design reaching 0.80" — on a normal-approximation
+decisive probability centred at the pilot's point ratio, and
+that projection failed its validation above (realised 0.679
+and 0.572 against projected 0.800 and 0.811). An "upper bound"
+label does not repair a recommendation users act on, so
+v0.2.1 changes how the decisive probability is produced:
+
+- Fix 1 (pilot uncertainty): the decisive projection no
+  longer centres at the pilot's point ratio. It centres at a
+  CONSERVATIVE ratio: the end of the pilot's confidence
+  interval for the log ratio closest to the nearest
+  equivalence-band edge, at a one-sided level of 80%
+  (z = 0.8416), with the interval built from the pilot's
+  influence-function standard error for the log ratio. The
+  design table reports both the point-based projection (the
+  v0.2.0 analytic number, kept for comparison) and the
+  conservative one; the recommended design is chosen on the
+  conservative projection.
+  Why 80% one-sided: (i) it covers the pilot error actually
+  observed in the failed regime — the high-seed-share pilot
+  read 1.011 against a true 1.10, an offset of 0.084 on the
+  log scale, about 0.57 of that pilot's standard error —
+  with roughly 50% margin; (ii) it is a planning centre, not
+  a confidence claim: it states plainly that there is about
+  a 20% chance the true ratio is worse (nearer to or beyond
+  the edge) than the centre the designs are priced from, and
+  the realised-rate bar below is the empirical check on
+  whether that caution suffices; (iii) materially higher
+  levels (90–95%) push the recommended design to the edge of
+  the grid in ordinary regimes — the cost of the insurance
+  exceeds what a planning aid can ask — while levels near
+  50% repeat the v0.2.0 failure mode of pricing designs
+  from the pilot's most flattering read.
+- Fix 2 (gate mismatch): the decisive probability is no
+  longer read off a normal approximation. For each candidate
+  design, studies are simulated from the pilot's fitted
+  components (per-side tau2 and per-draw noise variance;
+  unit effects normal, as fitted), centred at the
+  conservative ratio (the sim side's tau2 is set so the
+  population ratio equals the conservative ratio; the real
+  side keeps its fitted components), and each simulated
+  study is read with the shipped gate — the same bootstrap
+  interval construction, boundary rule, cut regimes and
+  directional decision the F1 report applies. Studies are
+  generated at the unit level (unit means and noise terms:
+  the sufficient statistics the gate itself resamples), so
+  the gate's own resampling machinery runs on them
+  unchanged. The analytic influence-function variance is
+  kept for the projected CI width only (it validated in
+  v0.2.0: 5.2% and 9.0% against a 12% bar). The simulation
+  count is caller-settable; the output reports the Monte
+  Carlo SE of each simulated decisive probability and the
+  simulation runtime at the settings used.
+
+Regimes (known components; unit effects and draws normal;
+one pilot per regime, drawn from the pilot stream
+`SeedSequence(20290101 + 10000*j).spawn(2)[0]`, j the regime
+index; fresh-study streams `SeedSequence(20290501 + 10000*j
++ m).spawn(2)`, data and package bootstrap separate, as in
+the confirmatory run):
+
+- `planner_fix_balanced_borderline` (j = 0): tau_real = 1.00,
+  sigma_real = 1.00; tau_sim = 0.90, sigma_sim = 1.00; true
+  ratio 0.90 (the v0.2.0 balanced regime). Pilot: n = 200
+  per side, R = 5.
+- `planner_fix_high_seed_share` (j = 1): tau_real = 1.00,
+  sigma_real = 2.00; tau_sim = 1.10, sigma_sim = 2.00; true
+  ratio 1.10 (the v0.2.0 high-seed-share regime, whose pilot
+  read 1.011). Pilot: n = 200 per side, R = 4.
+- `planner_fix_mixed_r_pilot` (j = 2): tau_real = 1.00,
+  sigma_real = 1.00; tau_sim = 0.90, sigma_sim = 1.00; true
+  ratio 0.90. Pilot: n = 200 per side with half the units at
+  R = 1 and half at R = 5 (the mixed-R shape whose imputation
+  path v0.1.2 coverage-validated at this noise level), so the
+  pilot's components pass through the imputation machinery.
+  The recommended design is a uniform (n, R) design, as
+  everywhere in the planner; fresh studies are drawn at that
+  design.
+- `planner_fix_pilot_ratio_off` (j = 3): tau_real = 1.00,
+  sigma_real = 1.50; tau_sim = 1.15, sigma_sim = 1.50; true
+  ratio 1.15, near the upper band edge. Pilot: n = 100 per
+  side (the smallest pilot the planner accepts), R = 5. The
+  pilot's influence-function SE for the log ratio at these
+  components is about 0.14, larger than the 0.084 offset of
+  the v0.2.0 failure case, so ordinary pilot sampling error
+  at this size is expected to move the pilot's read by
+  about as much as the case that broke v0.2.0 — the offset
+  arises from the drawn pilot's own sampling error at the
+  frozen seed, not from any planted bias, and the drawn
+  pilot's read and its offset from the truth are reported
+  with the results.
+
+Protocol, per regime: draw the one pilot; run `plan_study`
+with its defaults (target decisive probability 0.80, costs
+1.0 per unit / 0.1 per draw, default grids, default
+simulation count and seed); take the recommended design
+(n*, R*) — chosen, under the fix, on the conservative
+simulated projection; then simulate M = 1000 fresh datasets
+at (n*, R*) from the true population and read each with the
+shipped F1 gating on the full table, exactly as
+`run_recovery.run_regime` does (n_boot = 1000, cuts on,
+A4/A9/A10 screens, directional gate). Realised decisive
+rate = share of verdicts in {accept, refine} over the 1000
+replications (refusals and abstentions count as not
+decisive). Realised CI width = mean over produced
+replications of the log-scale 90% interval width, compared
+with the planner's analytic projected width at (n*, R*).
+
+Bars, fixed in advance:
+
+- Decisive: in every regime where the planner recommends a
+  design, the realised decisive rate at that design is at
+  least the target minus 5 points: >= 0.75 for the 0.80
+  target. The Monte Carlo SE of the realised rate (about
+  0.013 at M = 1000) is reported alongside. The projected
+  point-based and conservative decisive probabilities are
+  both reported for the record; the bar is on the realised
+  rate, not on agreement with either projection.
+- Width: |realised mean width − projected width| /
+  projected width <= 0.12, as in v0.2.0.
+- No-recommendation clause: if a regime's grid contains no
+  design reaching the target on the conservative projection,
+  the planner returns no recommendation for that pilot; that
+  outcome is reported as "no recommendation (grid
+  exhausted)" and is neither a pass nor a failure of the
+  decisive bar. If NO regime produces a recommendation, the
+  recommendation feature has no validated use as shipped
+  and the fallback below triggers.
+
+Fallback rule, pre-committed: if the decisive bar fails in
+any regime with a recommendation (or the no-recommendation
+clause triggers), the "cheapest design reaching target"
+recommendation is removed from the planner output entirely
+and the planner ships the design table with widths (and the
+simulated decisive rates shown descriptively, labelled as
+not a basis for a recommendation) — labelled as such in
+README.md, VALIDATION.md and the planner's own output. The
+run is reported as it comes out; M = 1000 per regime, run
+once, no re-tuning after the run.
+
+RESULTS (M = 1000 per regime with a recommendation, run
+once, reported as it came out; nothing was re-tuned after
+the run). The bars and regimes above were committed first
+(d0a4101), the fix and the runner next (2820bbf, 3f93606);
+these results land in a later commit, so the order is
+verifiable from the history.
+
+| regime | pilot ratio (true) | pilot SE (log) | conservative ratio | recommended design | projected decisive: point-based | projected decisive: conservative (± MC SE) | realised decisive (± MC SE) | decisive bar 0.75 | projected width | realised mean width | width bar 0.12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_fix_balanced_borderline | 0.932 (0.90) | 0.092 | 0.863 | none — grid exhausted | — | — | — | — | — | — | — |
+| planner_fix_high_seed_share | 1.224 (1.10) | 0.119 | 1.353 | none — grid exhausted | — | — | — | — | — | — | — |
+| planner_fix_mixed_r_pilot | 0.829 (0.90) | 0.147 | 0.732 | n = 1200, R = 8 | 0.227 | 0.870 (0.024) | 0.978 (0.005) | PASS | 0.133 | 0.108 | FAIL (rel. diff 18.4%) |
+| planner_fix_pilot_ratio_off | 1.424 (1.15) | 0.149 | 1.256 | none — grid exhausted | — | — | — | — | — | — | — |
+
+Verdicts in the one measured regime (mixed-R pilot,
+n = 1200, R = 8): accept 978, abstain 22, no refusals.
+
+Reading, in three parts.
+
+(1) The recommendation survives. The decisive bar — the
+bar the fallback rule hangs on — passed in the only regime
+where the planner recommended a design: realised decisive
+0.978 against a 0.75 bar (and against the planner's own
+conservative projection of 0.870: the projection was, as
+designed, conservative — the pilot had read the ratio low,
+0.829 against a true 0.90, and the recommended design is
+decisive at the truth by accept rather than by the refine
+the conservative centre priced). The fallback does not
+trigger: no regime with a recommendation failed the
+decisive bar, and one regime did recommend.
+
+(2) The planner now declines more often than it recommends,
+and that is the honest headline of this run. In three of
+four regimes — pilots of n = 100–200 per side, including
+two whose reads were near the truth — no design in the
+default grid reached the 0.80 target on the conservative
+simulated projection, so the planner returned no
+recommendation rather than pricing a design off the
+pilot's flattering read (the v0.2.0 failure). The pilot
+reads themselves show why: at these pilot sizes the log-
+ratio SE is 0.09–0.15, the conservative centre sits
+0.08–0.21 in log from the point read, and two of the four
+pilots (high seed share: 1.224 against 1.10;
+pilot-ratio-off: 1.424 against 1.15, an offset of 0.214 in
+log, about 1.4 pilot SEs) read far enough toward or past
+an edge that promising a decisive verdict at 0.80 from the
+largest grid design would have been over-promising. A
+larger grid, a lower target, or a bigger pilot is the
+user's lever; the planner's table still shows what every
+design buys.
+
+(3) The width bar failed in the measured regime, in the
+conservative direction. From the mixed-R pilot the
+projected width at the recommended design was 0.133
+against a realised mean of 0.108 — an 18.4% overstatement
+against the 12% bar (the v0.2.0 uniform-R pilots measured
+5.2% and 9.0%). The mixed-R pilot's components pass
+through the imputation path (half its units contribute a
+single draw), and its fitted components overstate the
+width the shipped gate actually produces at a uniform
+design; the error direction is safe for planning (the
+planner promises a wider interval than the study gets)
+but it is outside the frozen bar, so it is labelled, not
+smoothed over: widths are validated from uniform-R
+pilots; from a mixed-R pilot they are conservative by an
+amount this run measured at about 18%. The full
+per-regime summary is in
+planner_validation_results_v021.json.
+
+Separately, an internal agreement check run before this
+validation (not part of the frozen protocol): the
+planner's unit-level simulated gate read and the full-table
+shipped read agreed on the decisive rate within 0.4 and
+0.5 combined Monte Carlo SEs at two designs (K = 300
+studies each; 0.677 vs 0.693 and 0.623 vs 0.643), so the
+unit-level generation the planner simulates from is not
+where the v0.2.0 optimism lived — the centre and the
+normal approximation were.

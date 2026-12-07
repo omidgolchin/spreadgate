@@ -8,8 +8,7 @@ spread gate a decisive verdict — its 90% interval falling entirely
 inside the equivalence bounds (accept) or entirely outside on one
 side (refine)?
 
-Method (analytic; no bootstrap anywhere in this module, and no F3
-repeat SDs): for each side the pilot gives the between-unit
+Widths (analytic): for each side the pilot gives the between-unit
 variance tau2 and the per-draw noise variance sigma2 (from F1's
 sufficient statistics: unit means m_i and noise terms
 q_i = sigma2_i / R_i). The influence function of tau2-hat is
@@ -35,16 +34,56 @@ part scaling with 1/n, the noise part entering through V(R) and
 B(R) — and, by the delta method,
 Var(log tau2) = Var(tau2-hat) / tau2^2. The two sides are two
 populations, so Var(log ratio) = (Var(log tau2_sim)
-+ Var(log tau2_real)) / 4.
++ Var(log tau2_real)) / 4. The projected CI width from this
+variance was validated in the v0.2.0 recovery run from
+uniform-R pilots (within 5–9% of the realised mean width
+against a 12% bar) and is the planner's width basis in
+v0.2.1 as well; from a mixed-R pilot the v0.2.1 run measured
+the projected width overstating the realised by 18% —
+outside the bar, in the conservative direction — and the
+planner's output note says so.
 
-Projected decisive probability: the future log-ratio estimate is
-taken as normal around the pilot's log ratio with the design's SE;
-the gate interval is estimate +- z_0.95 * SE. The probability that
-it falls entirely inside the bounds (accept) or entirely outside
-on either side (refine) is read off that normal distribution in
-closed form. Designs below the gate's unit floor (A10) can never
-be decisive — the gate abstains there — so their projected
-decisive probability is 0 by construction.
+Decisive probability (simulated, conservative centre): the
+v0.2.0 planner read the decisive probability off a normal
+approximation centred at the pilot's point ratio; that
+projection failed its validation (realised 0.679 and 0.572
+against projected 0.800 and 0.811 at M = 1000) — it centred on
+the pilot's most flattering read, and the shipped gate's
+bootstrap interval is wider in decisive terms than the normal
+approximation at the same width. Since v0.2.1 the decisive
+probability is therefore produced two ways, and only one of
+them chooses the recommendation:
+
+- point-based (reported, never used for the recommendation):
+  the v0.2.0 closed-form normal approximation centred at the
+  pilot's estimated ratio;
+- conservative (the basis of the recommendation): studies are
+  simulated from the pilot's fitted components, centred at a
+  CONSERVATIVE ratio — the end of the pilot's confidence
+  interval for the log ratio (influence-function SE) closest
+  to the nearest equivalence-band edge, at a one-sided level
+  of 80% — and each simulated study is read with the shipped
+  gate: the same bootstrap interval construction, boundary
+  rule, named cut regimes and directional decision the F1
+  report applies. The sim side's tau2 in the simulated
+  population is set so the population ratio equals the
+  conservative ratio; the real side keeps its fitted
+  components, and both sides' per-draw noise is the pilot's
+  fitted noise. Studies are generated at the unit level —
+  unit means and noise terms, the sufficient statistics the
+  gate itself resamples (for normal draws the unit mean and
+  the within-unit variance are independent, with the variance
+  a scaled chi-square, so this generation is exact) — and the
+  gate's own resampling machinery (the influence-function
+  standard errors, the bootstrap-t / percentile regime rule,
+  the boundary rule) runs on them unchanged. The simulation
+  count is caller-settable (``n_sim``); each design reports
+  the Monte Carlo SE of its simulated decisive probability,
+  and the output states the simulation runtime at the
+  settings used. Designs below the gate's unit floor (A10)
+  can never be decisive — the gate abstains there — so their
+  decisive probability is 0 by construction and they are not
+  simulated.
 
 A projection is not a verdict: the planner never gates and never
 emits accept/refine. Its numbers inherit the pilot's own sampling
@@ -57,18 +96,28 @@ pilot is below the gate's unit floor.
 """
 from __future__ import annotations
 
+import time
+import warnings
+
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from .contract import Refusal, validate_replicate_scope
 from .f1 import (
+    BOUNDARY_REL_SE_MAX,
+    BOUNDARY_TRUNC_MAX,
+    MIN_N_INTERIOR,
+    TRUNC_INTERIOR,
     _components,
+    _cut_regime,
+    _if_se_tau2,
+    _point_se_log_tau2,
     _replicate_scores,
     _side_unit_stats,
     crossed_seed_screen,
 )
-from .gate import DEFAULT_BOUNDS
+from .gate import DEFAULT_BOUNDS, decide_gate
 from .report import FEW_UNITS_FLOOR, HEAVY_TAIL_KURTOSIS, _round
 
 Z90 = float(stats.norm.ppf(0.95))
@@ -76,22 +125,63 @@ Z90 = float(stats.norm.ppf(0.95))
 DEFAULT_N_GRID = (100, 150, 200, 300, 400, 600, 800, 1200)
 DEFAULT_R_GRID = (2, 3, 4, 5, 8, 10, 15, 20)
 
+#: One-sided level of the conservative centre: the decisive
+#: projection is centred at the end of the pilot's interval for
+#: the log ratio closest to the nearest band edge, at this
+#: level. Chosen and justified in tests/recovery/RESULTS.md
+#: (planner fix validation, v0.2.1) before the validation run.
+CONSERVATIVE_LEVEL = 0.80
+Z_CONSERVATIVE = float(stats.norm.ppf(CONSERVATIVE_LEVEL))
+
+#: Bootstrap size for every simulated study's gate read — the
+#: shipped gate's own n_boot parameter, set to 500 so a full
+#: grid stays interactive; the interval is the shipped
+#: construction at that size (its quantile noise at 500
+#: replicates is small and, in decisive terms, conservative).
+#: The v0.2.1 validation reads its fresh studies with the
+#: full shipped read at the default 1000.
+_GATE_N_BOOT = 500
+
+#: Cap on the (studies x bootstrap x units) resample arrays, in
+#: elements, so a large design's simulation stays in memory.
+_SIM_CHUNK_ELEMENTS = 4_000_000
+
 PROJECTION_NOTE = (
-    "projection from a pilot, not a verdict: the projected "
-    "probabilities come from a normal approximation on the log "
-    "scale centred at the pilot's estimated ratio, with analytic "
-    "influence-function variances. The pilot's variance "
-    "components are themselves estimates, so the projections "
-    "inherit the pilot's sampling uncertainty; a design that "
-    "projects as decisive can still abstain. Validation "
-    "(VALIDATION.md): the projected CI widths were accurate "
-    "(within 5-9% of the realised mean width), but the "
-    "projected decisive probabilities were optimistic in both "
-    "validation regimes (realised 0.68 and 0.57 against "
-    "projected 0.80 and 0.81 at M = 1000) — treat the "
-    "projected decisive probability as an upper bound, and "
-    "size up from the recommended design if the decisive "
-    "verdict is the point of the study.")
+    "projection from a pilot, not a verdict. Two decisive-"
+    "probability projections are reported. The point-based one "
+    "is a normal approximation on the log scale centred at the "
+    "pilot's estimated ratio, with analytic influence-function "
+    "variances; in the v0.2.0 validation it was optimistic in "
+    "both regimes (realised decisive rates 0.68 and 0.57 "
+    "against projected 0.80 and 0.81 at M = 1000), and it is "
+    "reported for comparison only. The conservative one — the "
+    "basis of the recommended design — is simulated: studies "
+    "are drawn from the pilot's fitted variance components, "
+    "centred at the conservative ratio (the end of the pilot's "
+    "interval for the log ratio closest to the nearest "
+    "equivalence bound, at a one-sided 80% level), and each is "
+    "read with the shipped gate itself (its bootstrap "
+    "interval, boundary rule, cut regimes and directional "
+    "decision), so it prices the pilot's own sampling error "
+    "and the gate's actual width, not an approximation of "
+    "either. Each simulated probability carries its Monte "
+    "Carlo SE. Validation (v0.2.1, VALIDATION.md): in the "
+    "one regime where a design was recommended, the realised "
+    "decisive rate at that design was 0.978 against the "
+    "pre-written 0.75 bar; in three of four regimes (pilots "
+    "of 100-200 units per side) no grid design reached the "
+    "0.80 target on the conservative projection and no "
+    "recommendation was made — a larger grid, a lower "
+    "target, or a bigger pilot is the lever there. The "
+    "projected CI widths are analytic (influence-function): "
+    "validated from uniform-R pilots (within 5-9% of the "
+    "realised mean width), and overstated by 18% from the "
+    "one mixed-R pilot validated — outside the 12% bar, in "
+    "the conservative direction. The "
+    "pilot's variance components are themselves estimates, so "
+    "every projection inherits the pilot's sampling "
+    "uncertainty; a design that projects as decisive can "
+    "still abstain.")
 
 
 def _side_planner_components(side: dict) -> dict:
@@ -160,7 +250,9 @@ def _decisive_probability(theta_log: float, se: float,
     is estimate +- Z90 * se. Decisive = entirely inside the bounds
     (accept) or entirely below / above them (refine). Below the
     gate's unit floor the gate abstains (A10), so the probability
-    is 0 by construction.
+    is 0 by construction. This is the point-based projection:
+    reported, and (since v0.2.1) never the basis of the
+    recommendation.
     """
     if n_units is not None and n_units < FEW_UNITS_FLOOR:
         return {"accept": 0.0, "refine": 0.0, "decisive": 0.0,
@@ -184,13 +276,229 @@ def _decisive_probability(theta_log: float, se: float,
             "below_floor_A10": False}
 
 
+def _conservative_log_ratio(theta: float, se: float,
+                            bounds=DEFAULT_BOUNDS) -> float:
+    """The conservative centre for the decisive projection.
+
+    The end of the pilot's interval for the log ratio —
+    theta +- z * se at the one-sided CONSERVATIVE_LEVEL —
+    closest to the nearest equivalence-band edge. Pricing
+    designs from that end, rather than from the pilot's point
+    read, is what keeps a flattering pilot from shrinking the
+    recommended design.
+    """
+    ends = (theta - Z_CONSERVATIVE * se, theta + Z_CONSERVATIVE * se)
+    edges = (float(np.log(bounds[0])), float(np.log(bounds[1])))
+    return float(min(ends, key=lambda e: min(abs(e - edges[0]),
+                                             abs(e - edges[1]))))
+
+
+# ------------------------------------------------------------------
+# Simulated gate reads (Fix 2)
+#
+# A simulated study is generated at the unit level: for each side,
+# unit effects are normal with the fitted tau2, the unit mean adds
+# independent noise of variance sigma2 / R, and the unit's noise
+# term is s^2 / R with s^2 a scaled chi-square on R - 1 degrees of
+# freedom (independent of the mean, as normal theory gives). The
+# read below then applies the shipped gate's own machinery to
+# those sufficient statistics, in the same order
+# f1_corrected_spread and build_f1_report apply it: named cut
+# regimes, the A1 truncation refusal, the unit bootstrap with
+# influence-function standard errors, the boundary rule, the
+# bootstrap-t (interior) / percentile regime rule for the
+# interval, the A9 kurtosis and A10 floor abstentions, and the
+# directional decide_gate. The simulated population carries no
+# shared seed component across units, so the crossed-seed screen
+# has nothing to find by construction (in the v0.2.0 validation's
+# 2000 full-table reads it never fired); bounded/discrete
+# detection cannot fire on continuous normal draws.
+# ------------------------------------------------------------------
+
+def _gen_frames(rng, c: int, n: int, R: int, tau2: float,
+                sigma2: float):
+    """Unit means and noise terms for c simulated studies of one side."""
+    a = rng.normal(0.0, np.sqrt(tau2), size=(c, n))
+    if sigma2 > 0.0:
+        means = a + rng.normal(0.0, np.sqrt(sigma2 / R), size=(c, n))
+        noise = (sigma2 * rng.chisquare(R - 1, size=(c, n))
+                 / (R - 1)) / R
+    else:
+        means, noise = a, np.zeros((c, n))
+    return means, noise
+
+
+def _bootstrap_frames(rng, means, noise, n_boot: int):
+    """Bootstrap tau2 and its IF-SE for every study in a chunk.
+
+    Rows of the resample are (study, bootstrap) pairs; the
+    arithmetic is F1's own (_if_se_tau2 operates row-wise on
+    exactly these batches in the shipped code).
+    """
+    c, n = means.shape
+    idx = rng.integers(0, n, size=(c * n_boot, n))
+    rows = np.repeat(np.arange(c), n_boot)
+    mb = means[rows[:, None], idx]
+    qb = noise[rows[:, None], idx]
+    tau2_b = np.var(mb, axis=1, ddof=1) - qb.mean(axis=1)
+    se_b = _if_se_tau2(mb, qb, tau2_b)
+    return tau2_b.reshape(c, n_boot), se_b.reshape(c, n_boot)
+
+
+def _gate_read_frames(frames: dict, R: int, rng,
+                      bounds=DEFAULT_BOUNDS) -> list:
+    """Read a chunk of simulated studies with the shipped gate.
+
+    ``frames`` maps "real"/"sim" to (means, noise) arrays of
+    shape (c, n). Returns the verdict word per study:
+    "accept" / "refine" / "abstain" / "refused".
+    """
+    sides = ("real", "sim")
+    stats_by_side = {}
+    refused = None
+    for source in sides:
+        means, noise = frames[source]
+        tau2_hat = np.var(means, axis=1, ddof=1) - noise.mean(axis=1)
+        uncorr = np.var(means, axis=1, ddof=1)
+        mean_noise = noise.mean(axis=1)
+        se_tau2 = _if_se_tau2(means, noise, tau2_hat)
+        stats_by_side[source] = {
+            "means": means, "noise": noise, "tau2": tau2_hat,
+            "uncorrected": uncorr, "mean_noise": mean_noise,
+            "se_tau2": se_tau2,
+            "rel_se": np.where(tau2_hat > 0,
+                               se_tau2 / np.where(tau2_hat > 0,
+                                                  tau2_hat, 1.0),
+                               np.inf),
+            "kurtosis": stats.kurtosis(means, axis=1),
+        }
+        if refused is None:
+            refused = np.zeros(len(tau2_hat), dtype=bool)
+        # A1: a corrected side's tau2 truncates at 0.
+        refused |= tau2_hat <= 0
+    # Named cut regimes (the r2_at_high_seed_share rule is the
+    # only one that can fire on continuous normal draws; the
+    # bounded/discrete detection cannot).
+    for i in range(len(refused)):
+        if refused[i]:
+            continue
+        comps = {}
+        for source in sides:
+            st = stats_by_side[source]
+            comps[source] = {
+                "corrected": True,
+                "R_median": float(R),
+                "seed_share": (float(st["mean_noise"][i]
+                                     / st["uncorrected"][i])
+                               if st["uncorrected"][i] > 0 else 0.0)}
+        if _cut_regime(comps["real"], comps["sim"], {}, {}) \
+                is not None:
+            refused[i] = True
+    boot, boot_se = {}, {}
+    for source in sides:
+        boot[source], boot_se[source] = _bootstrap_frames(
+            rng, frames[source][0], frames[source][1], _GATE_N_BOOT)
+    trunc = {s: np.mean(boot[s] <= 0, axis=1) for s in sides}
+    valid = (boot["real"] > 0) & (boot["sim"] > 0)
+    refused |= valid.sum(axis=1) < 50
+    # Boundary rule (named regime "tau2_near_zero"): a corrected
+    # side at or below its seed-noise floor refuses when its own
+    # precision does not resolve the boundary.
+    for source in sides:
+        st = stats_by_side[source]
+        in_zone = (st["mean_noise"] > 0) \
+            & (st["tau2"] <= st["mean_noise"])
+        unresolved = in_zone & ((trunc[source] > BOUNDARY_TRUNC_MAX)
+                                | (st["rel_se"] > BOUNDARY_REL_SE_MAX))
+        refused |= unresolved
+    with np.errstate(divide="ignore", invalid="ignore"):
+        point_log = 0.5 * (np.log(stats_by_side["sim"]["tau2"])
+                           - np.log(stats_by_side["real"]["tau2"]))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        blog = 0.5 * (np.log(np.where(boot["sim"] > 0, boot["sim"],
+                                      np.nan))
+                      - np.log(np.where(boot["real"] > 0,
+                                        boot["real"], np.nan)))
+        se_star = 0.5 * np.sqrt(
+            (boot_se["sim"] / boot["sim"]) ** 2
+            + (boot_se["real"] / boot["real"]) ** 2)
+        t_star = (blog - point_log[:, None]) / se_star
+    t_valid = np.isfinite(t_star) & valid
+    blog_masked = np.where(valid, blog, np.nan)
+    t_masked = np.where(t_valid, t_star, np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        t_q = np.nanpercentile(t_masked, [5, 95], axis=1)
+        p_q = np.nanpercentile(blog_masked, [5, 95], axis=1)
+    se_point = 0.5 * np.sqrt(sum(
+        (stats_by_side[s]["se_tau2"]
+         / np.where(stats_by_side[s]["tau2"] > 0,
+                    stats_by_side[s]["tau2"], np.nan)) ** 2
+        for s in sides))
+    n_units = frames["real"][0].shape[1]
+    interior = (n_units >= MIN_N_INTERIOR) & (
+        np.maximum(trunc["real"], trunc["sim"]) <= TRUNC_INTERIOR)
+    t_ok = interior & (t_valid.sum(axis=1) >= 100) \
+        & np.isfinite(se_point) & (se_point > 0)
+    ci_lo = np.where(t_ok, point_log - t_q[1] * se_point, p_q[0])
+    ci_hi = np.where(t_ok, point_log - t_q[0] * se_point, p_q[1])
+    kurt_max = np.maximum(stats_by_side["real"]["kurtosis"],
+                          stats_by_side["sim"]["kurtosis"])
+    verdicts = []
+    for i in range(len(refused)):
+        if refused[i]:
+            verdicts.append("refused")
+        elif kurt_max[i] > HEAVY_TAIL_KURTOSIS:
+            verdicts.append("abstain")
+        elif n_units < FEW_UNITS_FLOOR:
+            verdicts.append("abstain")
+        else:
+            dec = decide_gate(float(np.exp(point_log[i])),
+                              [float(ci_lo[i]), float(ci_hi[i])],
+                              bounds=bounds, real_corrected=True,
+                              sim_corrected=True)
+            verdicts.append(dec["verdict"])
+    return verdicts
+
+
+def _simulated_decisive(rng, n_units: int, R: int, gen: dict,
+                        n_sim: int, bounds=DEFAULT_BOUNDS) -> dict:
+    """Simulate n_sim studies at one design and count gate verdicts.
+
+    ``gen`` maps "real"/"sim" to (tau2, sigma2) generation
+    parameters — the pilot's fitted components, with the sim
+    side's tau2 set so the population ratio is the conservative
+    ratio. Studies are read in chunks sized to keep the
+    resample arrays in memory.
+    """
+    counts = {"accept": 0, "refine": 0, "abstain": 0, "refused": 0}
+    chunk = max(1, _SIM_CHUNK_ELEMENTS // (_GATE_N_BOOT * n_units))
+    done = 0
+    while done < n_sim:
+        c = min(chunk, n_sim - done)
+        frames = {s: _gen_frames(rng, c, n_units, R, *gen[s])
+                  for s in ("real", "sim")}
+        for verdict in _gate_read_frames(frames, R, rng,
+                                         bounds=bounds):
+            counts[verdict] += 1
+        done += c
+    decisive = counts["accept"] + counts["refine"]
+    p = decisive / n_sim
+    return {"accept": counts["accept"] / n_sim,
+            "refine": counts["refine"] / n_sim,
+            "decisive": p,
+            "mc_se": float(np.sqrt(p * (1.0 - p) / n_sim)),
+            "n_simulated": int(n_sim)}
+
+
 def plan_study(df: pd.DataFrame, *,
                replicate_scope: str | None = None,
                bounds=DEFAULT_BOUNDS,
                target_decisive: float = 0.80,
                cost_per_unit: float = 1.0,
                cost_per_draw: float = 0.1,
-               n_grid=None, r_grid=None) -> dict:
+               n_grid=None, r_grid=None,
+               n_sim: int = 200, seed: int = 20261205) -> dict:
     """Plan a decisive spread-gate study from a pilot table.
 
     ``df`` is a pilot in the standard schema (unit_id, source,
@@ -204,13 +512,21 @@ def plan_study(df: pd.DataFrame, *,
     (A1), exactly as in F1.
 
     Returns a projection document (stage "planner"): the pilot's
-    components, the pilot ratio, and a table of candidate designs
-    (n units per side x R draws per unit) with the projected 90%
-    CI width for the log ratio, the projected decisive
-    probability, and a simple cost (both sides at the same design;
-    cost = 2 * n * (cost_per_unit + R * cost_per_draw)). The
-    cheapest design reaching ``target_decisive`` is marked as the
-    recommendation. This is a planning aid: it emits no verdict.
+    components, the pilot ratio and its conservative counterpart,
+    and a table of candidate designs (n units per side x R draws
+    per unit) with the projected 90% CI width for the log ratio
+    (analytic, influence-function), two decisive probabilities —
+    the point-based normal approximation at the pilot's ratio
+    (reported for comparison) and the conservative simulated
+    probability (studies simulated from the pilot's fitted
+    components, centred at the conservative ratio, each read
+    with the shipped gate; ``n_sim`` studies per design under
+    ``seed``, Monte Carlo SE reported) — and a simple cost (both
+    sides at the same design; cost = 2 * n * (cost_per_unit +
+    R * cost_per_draw)). The cheapest design reaching
+    ``target_decisive`` ON THE CONSERVATIVE SIMULATED
+    probability is marked as the recommendation. This is a
+    planning aid: it emits no verdict.
     """
     has_config = "config" in df.columns
     has_replicates = "replicate" in df.columns
@@ -223,6 +539,11 @@ def plan_study(df: pd.DataFrame, *,
             or (cost_per_unit == 0 and cost_per_draw == 0):
         raise Refusal("A5", "cost_per_unit and cost_per_draw must "
                             "be non-negative and not both zero.")
+    if int(n_sim) < 20:
+        raise Refusal("A5", "n_sim must be at least 20; a "
+                            "simulated decisive probability from "
+                            "fewer studies carries a Monte Carlo "
+                            "SE too wide to price a design from.")
     n_grid = sorted({int(n) for n in (n_grid or DEFAULT_N_GRID)})
     r_grid = sorted({int(r) for r in (r_grid or DEFAULT_R_GRID)})
     if any(n < 10 for n in n_grid) or any(r < 2 for r in r_grid):
@@ -299,7 +620,26 @@ def plan_study(df: pd.DataFrame, *,
     ratio = float(np.sqrt(comps["sim"]["tau2"]
                           / comps["real"]["tau2"]))
     theta = float(np.log(ratio))
+    # The pilot's own uncertainty on the log ratio, from the
+    # sides' influence functions at the pilot's actual design —
+    # the basis of the conservative centre.
+    se_pilot = 0.5 * float(np.sqrt(
+        _point_se_log_tau2(sides["real"]) ** 2
+        + _point_se_log_tau2(sides["sim"]) ** 2))
+    theta_cons = _conservative_log_ratio(theta, se_pilot,
+                                         bounds=bounds)
+    ratio_cons = float(np.exp(theta_cons))
+    # Simulated population: the real side at its fitted
+    # components; the sim side's tau2 set so the population
+    # ratio is the conservative ratio, its noise the pilot's
+    # fitted sim noise.
+    gen = {"real": (comps["real"]["tau2"],
+                    comps["real"]["sigma2_per_draw"]),
+           "sim": (comps["real"]["tau2"] * ratio_cons ** 2,
+                   comps["sim"]["sigma2_per_draw"])}
+    rng = np.random.default_rng(seed)
     designs = []
+    sim_seconds = 0.0
     for n in n_grid:
         for r in r_grid:
             se = _log_ratio_se(comps, n, r)
@@ -307,17 +647,34 @@ def plan_study(df: pd.DataFrame, *,
                                           n_units=n)
             cost = 2.0 * n * (float(cost_per_unit)
                               + r * float(cost_per_draw))
+            if probs["below_floor_A10"]:
+                sim = {"accept": 0.0, "refine": 0.0, "decisive": 0.0,
+                       "mc_se": 0.0, "n_simulated": 0}
+            else:
+                t0 = time.perf_counter()
+                sim = _simulated_decisive(rng, n, r, gen, int(n_sim),
+                                          bounds=bounds)
+                sim_seconds += time.perf_counter() - t0
             designs.append({
                 "n_units": int(n), "R": int(r),
                 "se_log_ratio": se,
                 "ci90_width_log": 2.0 * Z90 * se,
-                "projected_decisive_probability": probs["decisive"],
-                "projected_accept_probability": probs["accept"],
-                "projected_refine_probability": probs["refine"],
+                "projected_decisive_probability": sim["decisive"],
+                "projected_decisive_probability_mc_se":
+                    sim["mc_se"],
+                "projected_accept_probability": sim["accept"],
+                "projected_refine_probability": sim["refine"],
+                "n_simulated_studies": sim["n_simulated"],
+                "projected_decisive_probability_point_based":
+                    probs["decisive"],
+                "projected_accept_probability_point_based":
+                    probs["accept"],
+                "projected_refine_probability_point_based":
+                    probs["refine"],
                 "below_floor_A10": probs["below_floor_A10"],
                 "total_cost": float(cost),
                 "reaches_target": bool(
-                    probs["decisive"] >= float(target_decisive)),
+                    sim["decisive"] >= float(target_decisive)),
             })
     reaching = [d for d in designs if d["reaches_target"]]
     recommended = None
@@ -328,7 +685,13 @@ def plan_study(df: pd.DataFrame, *,
                        "total_cost": best["total_cost"],
                        "projected_decisive_probability":
                            best["projected_decisive_probability"],
-                       "ci90_width_log": best["ci90_width_log"]}
+                       "projected_decisive_probability_mc_se":
+                           best["projected_decisive_probability_mc_se"],
+                       "projected_decisive_probability_point_based":
+                           best["projected_decisive_probability_point_based"],
+                       "ci90_width_log": best["ci90_width_log"],
+                       "basis": "conservative simulated projection "
+                                "(see projection_note)"}
     pilot = {}
     for source in ("real", "sim"):
         c = comps[source]
@@ -348,6 +711,19 @@ def plan_study(df: pd.DataFrame, *,
         "pilot": pilot,
         "pilot_ratio": ratio,
         "pilot_log_ratio": theta,
+        "pilot_log_ratio_se": se_pilot,
+        "conservative": {
+            "level_one_sided": CONSERVATIVE_LEVEL,
+            "log_ratio": theta_cons,
+            "ratio": ratio_cons,
+            "definition": "the end of the pilot's interval for "
+                          "the log ratio (pilot estimate +- "
+                          "z * influence-function SE, z at the "
+                          "stated one-sided level) closest to "
+                          "the nearest equivalence-band edge; "
+                          "the simulated decisive projections "
+                          "are centred here, not at the pilot's "
+                          "point ratio"},
         "pilot_n_items": n_items,
         "target_decisive_probability": float(target_decisive),
         "cost_model": {
@@ -358,6 +734,21 @@ def plan_study(df: pd.DataFrame, *,
                     "cost_per_draw). Defaults (1.0 per unit, 0.1 "
                     "per draw) price a unit at ten draws; set them "
                     "to your own costs before comparing designs."},
+        "simulation": {
+            "n_sim_per_design": int(n_sim),
+            "seed": int(seed),
+            "gate_n_boot": _GATE_N_BOOT,
+            "runtime_seconds": float(sim_seconds),
+            "basis": "per design, n_sim studies simulated from "
+                     "the pilot's fitted components, centred "
+                     "at the conservative ratio, generated at "
+                     "the unit level (unit means and noise "
+                     "terms) and read with the shipped gate "
+                     "(bootstrap interval, boundary rule, cut "
+                     "regimes, A9/A10 screens, directional "
+                     "decision); designs below the gate's unit "
+                     "floor are not simulated — their decisive "
+                     "probability is 0 by construction"},
         "designs": designs,
         "recommended_design": recommended,
         "warnings": warnings,
@@ -379,11 +770,17 @@ def render_planner_markdown(plan: dict) -> str:
     def f(x):
         return str(x)
 
+    cons = plan["conservative"]
+    sim = plan["simulation"]
     lines = [
         "# spreadgate study planner",
         "",
         "## Pilot",
         f"pilot spread ratio (sim/real): {f(plan['pilot_ratio'])}",
+        f"pilot log-ratio SE: {f(plan['pilot_log_ratio_se'])}",
+        f"conservative ratio (one-sided level "
+        f"{f(cons['level_one_sided'])}, the interval end nearest "
+        f"the band edge): {f(cons['ratio'])}",
         f"replicate scope: {plan['replicate_scope']}",
         f"equivalence bounds: [{f(plan['bounds'][0])}, "
         f"{f(plan['bounds'][1])}]",
@@ -405,7 +802,8 @@ def render_planner_markdown(plan: dict) -> str:
     if rec is None:
         lines.append(
             "no design in the grid reaches the target decisive "
-            "probability; the cheapest near misses are in the "
+            "probability on the conservative simulated "
+            "projection; the cheapest near misses are in the "
             "design table below, and a larger grid (more units, "
             "or more draws where seed noise dominates) is the "
             "next step.")
@@ -413,8 +811,14 @@ def render_planner_markdown(plan: dict) -> str:
         lines += [
             f"collect n_units {f(rec['n_units'])} per side x R "
             f"{f(rec['R'])} draws per unit",
-            f"projected decisive probability: "
-            f"{f(rec['projected_decisive_probability'])}",
+            f"projected decisive probability (conservative, "
+            f"simulated): "
+            f"{f(rec['projected_decisive_probability'])} "
+            f"(Monte Carlo SE "
+            f"{f(rec['projected_decisive_probability_mc_se'])})",
+            f"projected decisive probability (point-based, for "
+            f"comparison): "
+            f"{f(rec['projected_decisive_probability_point_based'])}",
             f"projected 90% CI width (log ratio): "
             f"{f(rec['ci90_width_log'])}",
             f"total cost: {f(rec['total_cost'])}",
@@ -423,6 +827,10 @@ def render_planner_markdown(plan: dict) -> str:
         f"cost model: {f(plan['cost_model']['cost_per_unit'])} per "
         f"unit, {f(plan['cost_model']['cost_per_draw'])} per draw "
         "(both sides at the same design)",
+        f"simulation: {f(sim['n_sim_per_design'])} studies per "
+        f"design, seed {f(sim['seed'])}, gate bootstrap "
+        f"{f(sim['gate_n_boot'])}, runtime "
+        f"{f(sim['runtime_seconds'])} seconds",
         "",
         "## Candidate designs",
     ]
@@ -432,8 +840,11 @@ def render_planner_markdown(plan: dict) -> str:
             f"decisive probability "
             f"{f(d['projected_decisive_probability'])} (accept "
             f"{f(d['projected_accept_probability'])}, refine "
-            f"{f(d['projected_refine_probability'])}), 90% CI "
-            f"width (log) {f(d['ci90_width_log'])}, cost "
+            f"{f(d['projected_refine_probability'])}, Monte Carlo "
+            f"SE {f(d['projected_decisive_probability_mc_se'])}, "
+            f"point-based "
+            f"{f(d['projected_decisive_probability_point_based'])}), "
+            f"90% CI width (log) {f(d['ci90_width_log'])}, cost "
             f"{f(d['total_cost'])}")
     lines += ["", plan["projection_note"], "",
               plan["what_this_is_not"]]

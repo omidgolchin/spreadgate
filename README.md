@@ -137,27 +137,56 @@ verdict need? `plan_study` takes the pilot's variance components
 same way F1 estimates them) and projects, for a grid of designs,
 the 90% interval width and the probability that the gate's
 interval lands entirely inside the bounds (accept) or entirely
-outside on one side (refine). The projections are analytic —
-influence-function variances and a normal approximation on the
-log scale; no bootstrap is run. Designs trade units against
-draws: when seed noise is a large share of the pilot's spread,
-extra draws buy more than extra units, and the cheapest design
-at your target decisive probability (default 0.80, under a
-simple per-unit / per-draw cost model you can set) is marked as
-the recommendation.
+outside on one side (refine). The interval widths are analytic
+(influence-function variances). The decisive probabilities come
+in two kinds. The point-based one is a normal approximation
+centred at the pilot's estimated ratio — reported for
+comparison only. The conservative one is simulated: studies
+are drawn from the pilot's fitted components, centred not at
+the pilot's point ratio but at a conservative ratio (the end of
+the pilot's interval for the log ratio closest to the nearest
+bound, at a one-sided 80% level), and each simulated study is
+read with the shipped gate itself, so the number prices the
+pilot's own sampling error and the gate's actual width. The
+cheapest design at your target decisive probability (default
+0.80, under a simple per-unit / per-draw cost model you can
+set) is chosen on the conservative simulated probability and
+marked as the recommendation; each simulated probability
+carries its Monte Carlo SE. The simulation is the slow part:
+at the default grid and simulation count (200 studies per
+design) a call takes about 200 seconds on the validation
+machine, and the output prints the runtime of every call —
+lower `n_sim` or shrink the grids to trade precision for
+speed. Designs trade units against draws: when seed noise is
+a large share of the pilot's spread, extra draws buy more
+than extra units.
 
-Two honest labels, from the planner's validation (M = 1000
-simulated studies per regime, in VALIDATION.md): the projected
-interval widths were accurate (within 5–9% of the realised mean
-width), but the projected decisive probabilities were
-optimistic in both regimes checked — realised decisive rates of
-0.68 and 0.57 against projections of 0.80 and 0.81. Treat a
-projected decisive probability as an upper bound, and size up
-from the recommended design if the decisive verdict is the
-point of the study. The planner emits no verdict of its own,
-and it refuses where F1 would (an undeclared or non-`seed_only`
-scope, a pilot with no sim replicates, a pilot below 100 units
-per side, a pilot whose corrected spread truncates at 0).
+Three honest labels, from the planner's validations (in
+VALIDATION.md). First, the v0.2.0 planner's decisive
+probabilities — a normal approximation centred at the pilot's
+point ratio — were optimistic in both regimes checked
+(realised 0.68 and 0.57 against projections of 0.80 and
+0.81); that projection is the point-based column now, and it
+never chooses the recommendation. Second, the fixed
+planner's decisive bar (realised rate at least 0.75 at the
+recommended design, M = 1000) passed in the one regime where
+it recommended a design (realised 0.978), but in three of
+four regimes — pilots of 100–200 units per side — no design
+in the default grid reached the 0.80 target on the
+conservative projection, and the planner recommended
+nothing: from a pilot that size, promising a decisive
+verdict is often more than the data can price, and the
+planner says so instead of sizing down. A larger grid, a
+lower target, or a bigger pilot is the lever. Third, the
+projected interval widths were accurate from uniform-R
+pilots (within 5–9% of the realised mean width) and
+overstated by 18% from the one mixed-R pilot checked —
+outside the 12% bar, in the conservative direction (the
+planner promises a wider interval than the study gets).
+The planner emits no verdict of its own, and it refuses
+where F1 would (an undeclared or non-`seed_only` scope, a
+pilot with no sim replicates, a pilot below 100 units per
+side, a pilot whose corrected spread truncates at 0).
 
 ## What the verdicts mean
 

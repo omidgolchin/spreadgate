@@ -128,6 +128,49 @@ and in its own output: treat projected decisive probabilities
 as upper bounds. Full record: tests/recovery/RESULTS.md and
 planner_validation_results.json.
 
+## Study planner fix validation (v0.2.1, M = 1000)
+
+Design, the conservative level (80% one-sided) and bars were
+written into the suite RESULTS.md and committed on their own
+before any fix code or run (bars commit d0a4101; results in a
+later commit). Four regimes, one pilot each: the two v0.2.0
+populations, a mixed-R pilot (half R = 1, half R = 5, noise
+SD 1.0), and a small-pilot regime engineered so ordinary
+pilot sampling error moves the read by about as much as the
+case that broke v0.2.0 (pilot n = 100, true ratio 1.15; the
+drawn pilot read 1.424, an offset of 0.214 in log, about 1.4
+pilot SEs). Bars fixed in advance: realised decisive rate at
+the recommended design at least 0.75 (target − 5 points);
+width within 12%; a pre-committed fallback removing the
+recommendation if the decisive bar failed in any regime with
+one.
+
+| regime | pilot ratio (true) | conservative ratio | recommended design | projected decisive (point-based) | projected decisive (conservative, ± MC SE) | realised decisive (± MC SE) | outcome |
+|---|---|---|---|---|---|---|---|
+| balanced borderline | 0.932 (0.90) | 0.863 | none — grid exhausted | — | — | — | no recommendation |
+| high seed share | 1.224 (1.10) | 1.353 | none — grid exhausted | — | — | — | no recommendation |
+| mixed-R pilot | 0.829 (0.90) | 0.732 | n = 1200, R = 8 | 0.227 | 0.870 (0.024) | 0.978 (0.005) | decisive bar PASS; width bar FAIL |
+| pilot ratio off | 1.424 (1.15) | 1.256 | none — grid exhausted | — | — | — | no recommendation |
+
+The decisive bar passed in the only regime with a
+recommendation (realised 0.978 against the 0.75 bar; the
+planner's conservative projection for that design was
+0.870), so the recommendation survives and the fallback
+does not trigger. The width bar failed in that regime: the
+projected width (0.133) overstated the realised mean width
+(0.108) by 18.4% — outside the 12% bar, in the conservative
+direction. Widths therefore stand as: validated from
+uniform-R pilots (the v0.2.0 regimes), conservative from a
+mixed-R pilot by the amount measured here. The three
+no-recommendation regimes are reported as outcomes, not
+smoothed over: from pilots of 100–200 units per side, the
+conservative simulated projection often cannot promise a
+decisive verdict at the 0.80 target anywhere in the default
+grid, and the planner declines rather than pricing a design
+off the pilot's point read. Full record:
+tests/recovery/RESULTS.md and
+planner_validation_results_v021.json.
+
 ## F3 interval validation
 
 Spec, written before the runs: the interval is a PPI-style

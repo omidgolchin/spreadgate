@@ -3,6 +3,56 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.2.1] - 2026-12-06
+
+### Fixed
+- Study planner: the decisive probability that chooses the
+  recommended design is no longer the v0.2.0 normal
+  approximation centred at the pilot's point ratio — the
+  projection that failed its validation (realised 0.679 and
+  0.572 against projected 0.800 and 0.811). `plan_study` now
+  reports two decisive projections per design: the point-based
+  normal approximation (kept, for comparison, never the basis
+  of the recommendation) and a conservative simulated one —
+  studies simulated from the pilot's fitted components,
+  centred at a conservative ratio (the end of the pilot's
+  interval for the log ratio closest to the nearest
+  equivalence-band edge, at a one-sided 80% level), each read
+  with the shipped gate itself (bootstrap interval, boundary
+  rule, cut regimes, directional decision) on unit-level
+  sufficient statistics. The recommended design is chosen on
+  the conservative simulated probability. The simulation count
+  is caller-settable (`n_sim`, default 200, with a `seed`
+  argument); each design reports the Monte Carlo SE of its
+  simulated probability, and the output states the simulation
+  runtime at the settings used (about 200 seconds for the
+  full default grid at the default count on the validation
+  machine). The analytic influence-function CI widths are
+  unchanged.
+
+### Validation
+- Planner fix validation (design, conservative level and
+  bars frozen in tests/recovery/RESULTS.md in their own
+  commit before the run; four regimes, M = 1000 fresh
+  studies at the recommended design where one was made):
+  the decisive bar (realised rate at least target − 5
+  points, 0.75) PASSED in the one regime where the planner
+  recommended a design — realised 0.978 (± 0.005) at
+  n = 1200, R = 8 from a mixed-R pilot, against the
+  planner's conservative projection of 0.870. The
+  pre-committed fallback (removing the recommendation) does
+  not trigger. In the other three regimes (pilots of
+  100–200 units per side) no grid design reached the 0.80
+  target on the conservative projection, so the planner
+  made no recommendation — reported as such, not smoothed
+  over. The width bar FAILED in the measured regime: from
+  the mixed-R pilot the projected width overstated the
+  realised mean width by 18.4% (bar 12%), in the
+  conservative direction; widths remain validated from
+  uniform-R pilots (5–9% in v0.2.0). Both labels are
+  carried in the README, in VALIDATION.md, and in the
+  planner's own output note.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

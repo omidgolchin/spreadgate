@@ -1,0 +1,71 @@
+{
+  "planner_fix_balanced_borderline": {
+    "true_ratio": 0.9,
+    "pilot_ratio": 0.93176,
+    "pilot_log_ratio_se": 0.091586,
+    "conservative_ratio": 0.862638,
+    "recommended_design": null,
+    "projected_decisive_conservative": null,
+    "projected_decisive_conservative_mc_se": null,
+    "projected_decisive_point_based": null,
+    "projected_ci90_width_log": null,
+    "outcome": "no recommendation (grid exhausted)"
+  },
+  "planner_fix_high_seed_share": {
+    "true_ratio": 1.1,
+    "pilot_ratio": 1.223806,
+    "pilot_log_ratio_se": 0.118877,
+    "conservative_ratio": 1.352581,
+    "recommended_design": null,
+    "projected_decisive_conservative": null,
+    "projected_decisive_conservative_mc_se": null,
+    "projected_decisive_point_based": null,
+    "projected_ci90_width_log": null,
+    "outcome": "no recommendation (grid exhausted)"
+  },
+  "planner_fix_mixed_r_pilot": {
+    "true_ratio": 0.9,
+    "pilot_ratio": 0.828748,
+    "pilot_log_ratio_se": 0.147074,
+    "conservative_ratio": 0.73226,
+    "recommended_design": {
+      "n_units": 1200,
+      "R": 8,
+      "total_cost": 4320.0,
+      "projected_decisive_probability": 0.87,
+      "projected_decisive_probability_mc_se": 0.02378,
+      "projected_decisive_probability_point_based": 0.226981,
+      "ci90_width_log": 0.132509,
+      "basis": "conservative simulated projection (see projection_note)"
+    },
+    "projected_decisive_conservative": 0.87,
+    "projected_decisive_conservative_mc_se": 0.02378,
+    "projected_decisive_point_based": 0.226981,
+    "projected_ci90_width_log": 0.132509,
+    "M_completed": 1000,
+    "realized_decisive_rate": 0.978,
+    "decisive_rate_mc_se": 0.004638534251247911,
+    "decisive_bar_0.75": true,
+    "realized_mean_ci90_width_log": 0.10817280488676767,
+    "width_rel_diff": 0.183656922271184,
+    "width_bar_0.12": false,
+    "verdicts": {
+      "accept": 978,
+      "abstain": 22
+    },
+    "outcome": "FAIL"
+  },
+  "planner_fix_pilot_ratio_off": {
+    "true_ratio": 1.15,
+    "pilot_ratio": 1.423538,
+    "pilot_log_ratio_se": 0.148869,
+    "conservative_ratio": 1.255902,
+    "recommended_design": null,
+    "projected_decisive_conservative": null,
+    "projected_decisive_conservative_mc_se": null,
+    "projected_decisive_point_based": null,
+    "projected_ci90_width_log": null,
+    "outcome": "no recommendation (grid exhausted)"
+  },
+  "_fallback_triggered": false
+}
