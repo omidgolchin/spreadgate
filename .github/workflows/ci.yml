@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install (non-editable, as a user would)
+        run: pip install ".[test]"
+      - name: Import the installed package, outside the source tree
+        run: |
+          cd "$(mktemp -d)"
+          python -c "import spreadgate; print(spreadgate.__file__)"
+      - name: Fast tests
+        run: pytest -q
+
+  recovery-suite:
+    # The M = 1000 Monte Carlo recovery suite is slow and is run
+    # manually (or before a release), not on every push.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install ".[test]"
+      - name: Recovery suite (M = 1000)
+        working-directory: tests/recovery
+        run: python run_recovery.py --M 1000 --boot 1000 --f3 --write
