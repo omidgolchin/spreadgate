@@ -3,6 +3,66 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.2.2] - 2026-12-08
+
+### Added
+- Study planner: the conservative level is now a caller
+  parameter (`level`, default 0.80 — unchanged). A quick
+  mode (`quick=True`) lowers the default simulation count
+  to 50 for interactive use; an explicit `n_sim` always
+  wins, and the mode and count used are printed in the
+  output with the Monte Carlo SEs.
+- Study planner: no more dead ends. When no grid design
+  reaches the target, the output returns the best design
+  in the grid (highest conservative simulated decisive
+  probability, with its Monte Carlo SE) and a rough
+  extrapolated (n × R) that would reach the target,
+  marked as an extrapolation in the JSON field and the
+  rendering. The status remains "no recommendation" —
+  neither the best design nor the extrapolation is a
+  recommendation. Recommended and best designs flag when
+  they sit on the grid edge (the largest n or R in the
+  grid).
+
+### Changed
+- Study planner: the default grids are wider — n up to
+  2400 (was 1200), R up to 30 (was 20). A full-mode call
+  at defaults takes roughly 500 seconds on the validation
+  machine (was about 200); every call prints its own
+  runtime.
+
+### Validation
+- Planner round validation (design, bars and the level
+  decision rule frozen in tests/recovery/RESULTS.md,
+  committed on their own and pushed to GitHub on their
+  own before the run — GitHub bars commit 5776f70d,
+  2026-12-08T03:21:37Z, with a pre-run seed-series
+  correction in 31ede8d2; three regimes × two levels,
+  M = 1000 fresh studies per cell): the decisive bar
+  (realised rate at least 0.75 wherever a design was
+  recommended) FAILED in all four regime × level cells
+  where a design was recommended — realised 0.058 and
+  0.065 in the opposite-side regime (the pilot read
+  −2.8 SEs past the far side of the band, so the smallest
+  grid design priced as decisive at the conservative
+  centre) and 0.643 and 0.432 in the pilot-error regime.
+  The 0.70 level failed wherever 0.80 did, so the
+  pre-written decision rule keeps the default level at
+  0.80. Where the planner declined to recommend (the
+  near-edge regime), realised rates at the best designs
+  (0.320, 0.124) confirmed the decline. Widths passed in
+  three of six measured designs. The planner's labels are
+  updated in the README, in VALIDATION.md and in its own
+  output note: a recommended design is a floor to plan
+  around, not a promise.
+- VALIDATION.md: the v0.2.1 planner section gains the
+  plain statement that its mixed-R pass shows the
+  recommendation is safe, not that the projection is well
+  calibrated (conservative centre 0.73 below the band,
+  sized for refine; truth 0.90 delivered accepts;
+  overshoot 0.978 against the 0.80 target), mirrored in
+  the README.
+
 ## [0.2.1] - 2026-12-06
 
 ### Fixed

@@ -1,0 +1,285 @@
+{
+  "planner_v022_opposite_side": {
+    "true_ratio": 0.85,
+    "levels": {
+      "0": {
+        "level": 0.8,
+        "pilot_ratio": 0.45937,
+        "pilot_log_ratio_se": 0.219206,
+        "conservative_ratio": 0.55244,
+        "recommendation_status": "recommended",
+        "measured_design": {
+          "n_units": 100,
+          "R": 4,
+          "total_cost": 280.0,
+          "projected_decisive_conservative": 0.835,
+          "projected_decisive_conservative_mc_se": 0.026246,
+          "projected_ci90_width_log": 0.542314,
+          "on_grid_edge": false,
+          "status": "recommended"
+        },
+        "extrapolated_design": null,
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.058,
+        "decisive_rate_mc_se": 0.007391616873188166,
+        "accept_count": 39,
+        "refine_count": 19,
+        "decisive_split": {
+          "accept": 39,
+          "refine": 19
+        },
+        "oversizing": -0.742,
+        "decisive_bar_0.75": false,
+        "bar_applies": true,
+        "realized_mean_ci90_width_log": 0.4389268607463283,
+        "width_rel_diff": 0.1906407344336891,
+        "width_bar_0.12": false,
+        "verdicts": {
+          "abstain": 941,
+          "accept": 39,
+          "refine": 19,
+          "abstain_A9": 1
+        },
+        "outcome": "FAIL"
+      },
+      "1": {
+        "level": 0.7,
+        "pilot_ratio": 0.45937,
+        "pilot_log_ratio_se": 0.219206,
+        "conservative_ratio": 0.51533,
+        "recommendation_status": "recommended",
+        "measured_design": {
+          "n_units": 100,
+          "R": 4,
+          "total_cost": 280.0,
+          "projected_decisive_conservative": 0.9,
+          "projected_decisive_conservative_mc_se": 0.021213,
+          "projected_ci90_width_log": 0.542314,
+          "on_grid_edge": false,
+          "status": "recommended"
+        },
+        "extrapolated_design": null,
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.065,
+        "decisive_rate_mc_se": 0.007795832219846705,
+        "accept_count": 41,
+        "refine_count": 24,
+        "decisive_split": {
+          "accept": 41,
+          "refine": 24
+        },
+        "oversizing": -0.7350000000000001,
+        "decisive_bar_0.75": false,
+        "bar_applies": true,
+        "realized_mean_ci90_width_log": 0.43723233722939653,
+        "width_rel_diff": 0.19376535138425974,
+        "width_bar_0.12": false,
+        "verdicts": {
+          "abstain": 930,
+          "accept": 41,
+          "refine": 24,
+          "abstain_A9": 5
+        },
+        "outcome": "FAIL"
+      }
+    }
+  },
+  "planner_v022_near_edge": {
+    "true_ratio": 1.22,
+    "levels": {
+      "0": {
+        "level": 0.8,
+        "pilot_ratio": 1.201041,
+        "pilot_log_ratio_se": 0.072943,
+        "conservative_ratio": 1.277083,
+        "recommendation_status": "no_recommendation",
+        "measured_design": {
+          "n_units": 2400,
+          "R": 20,
+          "total_cost": 14400.0,
+          "projected_decisive_conservative": 0.275,
+          "projected_decisive_conservative_mc_se": 0.031573,
+          "projected_ci90_width_log": 0.06242,
+          "on_grid_edge": true,
+          "status": "best_no_recommendation"
+        },
+        "extrapolated_design": {
+          "n_units": 18259,
+          "R": 4,
+          "total_cost": 51125.2,
+          "extrapolation": true,
+          "target_decisive_probability": 0.8,
+          "basis": "extrapolation: the analytic decisive curve at the conservative ratio, calibrated so it reproduces the best in-grid design's simulated decisive probability, inverted at the target decisive probability and priced on an extended ladder under the cost model. Rough by construction \u2014 an extrapolation, not a recommendation."
+        },
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.32,
+        "decisive_rate_mc_se": 0.014751271131668619,
+        "accept_count": 318,
+        "refine_count": 2,
+        "decisive_split": {
+          "accept": 318,
+          "refine": 2
+        },
+        "oversizing": -0.48000000000000004,
+        "decisive_bar_0.75": false,
+        "bar_applies": false,
+        "realized_mean_ci90_width_log": 0.06976305074961851,
+        "width_rel_diff": 0.11763939041362559,
+        "width_bar_0.12": true,
+        "verdicts": {
+          "abstain": 680,
+          "accept": 318,
+          "refine": 2
+        },
+        "outcome": "FAIL"
+      },
+      "1": {
+        "level": 0.7,
+        "pilot_ratio": 1.201041,
+        "pilot_log_ratio_se": 0.072943,
+        "conservative_ratio": 1.247872,
+        "recommendation_status": "no_recommendation",
+        "measured_design": {
+          "n_units": 300,
+          "R": 8,
+          "total_cost": 1080.0,
+          "projected_decisive_conservative": 0.165,
+          "projected_decisive_conservative_mc_se": 0.026246,
+          "projected_ci90_width_log": 0.186137,
+          "on_grid_edge": false,
+          "status": "best_no_recommendation"
+        },
+        "extrapolated_design": null,
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.124,
+        "decisive_rate_mc_se": 0.010422283818818216,
+        "accept_count": 101,
+        "refine_count": 23,
+        "decisive_split": {
+          "accept": 101,
+          "refine": 23
+        },
+        "oversizing": -0.676,
+        "decisive_bar_0.75": false,
+        "bar_applies": false,
+        "realized_mean_ci90_width_log": 0.21089528397433907,
+        "width_rel_diff": 0.13301108309653145,
+        "width_bar_0.12": false,
+        "verdicts": {
+          "abstain": 875,
+          "accept": 101,
+          "refine": 23,
+          "abstain_A9": 1
+        },
+        "outcome": "FAIL"
+      }
+    }
+  },
+  "planner_v022_pilot_error": {
+    "true_ratio": 1.15,
+    "levels": {
+      "0": {
+        "level": 0.8,
+        "pilot_ratio": 0.981694,
+        "pilot_log_ratio_se": 0.128247,
+        "conservative_ratio": 0.881253,
+        "recommendation_status": "recommended",
+        "measured_design": {
+          "n_units": 1200,
+          "R": 5,
+          "total_cost": 3600.0,
+          "projected_decisive_conservative": 0.8,
+          "projected_decisive_conservative_mc_se": 0.028284,
+          "projected_ci90_width_log": 0.122931,
+          "on_grid_edge": false,
+          "status": "recommended"
+        },
+        "extrapolated_design": null,
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.643,
+        "decisive_rate_mc_se": 0.015150940564862632,
+        "accept_count": 643,
+        "refine_count": 0,
+        "decisive_split": {
+          "accept": 643,
+          "refine": 0
+        },
+        "oversizing": -0.15700000000000003,
+        "decisive_bar_0.75": false,
+        "bar_applies": true,
+        "realized_mean_ci90_width_log": 0.13370157212815803,
+        "width_rel_diff": 0.0876147768110406,
+        "width_bar_0.12": true,
+        "verdicts": {
+          "accept": 643,
+          "abstain": 357
+        },
+        "outcome": "FAIL"
+      },
+      "1": {
+        "level": 0.7,
+        "pilot_ratio": 0.981694,
+        "pilot_log_ratio_se": 0.128247,
+        "conservative_ratio": 0.917844,
+        "recommendation_status": "recommended",
+        "measured_design": {
+          "n_units": 400,
+          "R": 15,
+          "total_cost": 2000.0,
+          "projected_decisive_conservative": 0.83,
+          "projected_decisive_conservative_mc_se": 0.026561,
+          "projected_ci90_width_log": 0.17712,
+          "on_grid_edge": false,
+          "status": "recommended"
+        },
+        "extrapolated_design": null,
+        "M_completed": 1000,
+        "realized_decisive_rate": 0.432,
+        "decisive_rate_mc_se": 0.01566448211719749,
+        "accept_count": 429,
+        "refine_count": 3,
+        "decisive_split": {
+          "accept": 429,
+          "refine": 3
+        },
+        "oversizing": -0.36800000000000005,
+        "decisive_bar_0.75": false,
+        "bar_applies": true,
+        "realized_mean_ci90_width_log": 0.1863035500368882,
+        "width_rel_diff": 0.05184931140971206,
+        "width_bar_0.12": true,
+        "verdicts": {
+          "abstain": 568,
+          "accept": 429,
+          "refine": 3
+        },
+        "outcome": "FAIL"
+      }
+    }
+  },
+  "_level_decision": {
+    "rule": "default changes 0.80 -> 0.70 only if 0.80 fails the decisive bar in >= 1 regime where it recommended AND 0.70 passes in every regime where it recommended",
+    "level_0.80": {
+      "recommended_regimes": [
+        "planner_v022_opposite_side",
+        "planner_v022_pilot_error"
+      ],
+      "decisive_bar_failures": [
+        "planner_v022_opposite_side",
+        "planner_v022_pilot_error"
+      ]
+    },
+    "level_0.70": {
+      "recommended_regimes": [
+        "planner_v022_opposite_side",
+        "planner_v022_pilot_error"
+      ],
+      "decisive_bar_failures": [
+        "planner_v022_opposite_side",
+        "planner_v022_pilot_error"
+      ]
+    },
+    "default_changes_to_0.70": false,
+    "shipped_default_level": 0.8
+  }
+}

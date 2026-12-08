@@ -9,3 +9,6 @@ dist/
 demos/keough/data/
 
 tests/recovery/*.log
+
+# internal bookkeeping, never shipped
+TAG_STATE.md

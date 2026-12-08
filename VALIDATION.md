@@ -171,6 +171,86 @@ off the pilot's point read. Full record:
 tests/recovery/RESULTS.md and
 planner_validation_results_v021.json.
 
+One correction of emphasis, added in v0.2.2: the mixed-R
+pass shows the recommendation is **safe**, not that the
+projection is well calibrated. In that regime the
+conservative ratio was 0.732 — below the 0.80 lower band
+edge — so the planner sized the design (n = 1200, R = 8,
+the largest in the grid) for a REFINE verdict. The true
+ratio was 0.90, inside the band, and the fresh studies
+were decisive the other way: 978 accepts, 22 abstentions,
+no refines. The realised rate (0.978) overshot the 0.80
+target by 0.178 — the design was far larger than a
+decisive verdict at the truth required. A projection that
+prices the wrong side of the band and still clears its
+bar because the truth happens to be decisive in the
+opposite direction has demonstrated safety under pilot
+error, not calibration. The v0.2.2 validation therefore
+reports, per regime, the accept/refine split and the
+oversizing alongside the realised rate.
+
+## Study planner round validation (v0.2.2, M = 1000)
+
+Design, bars and the level decision rule were written
+into the suite RESULTS.md, committed on their own, and
+pushed to GitHub on their own before any replication ran
+(GitHub bars commit 5776f70d, 2026-12-08T03:21:37Z; a
+seed-series correction followed in 31ede8d2, also before
+the run — the first-named seed arithmetic collided with
+the v0.2.1 streams). Three regimes, each read at both
+conservative levels (0.80 and 0.70) on the same pilot;
+per regime × level, M = 1000 fresh studies at the
+recommended design — or, where none was recommended, at
+the best design — read with the shipped F1 gate. Bars:
+realised decisive rate at least 0.75 wherever a design
+was recommended; width within 12% at every measured
+design; the default level moves to 0.70 only if 0.80
+fails the decisive bar somewhere it recommends and 0.70
+passes everywhere it recommends.
+
+| regime | level | pilot (true) | conservative | design (status) | projected decisive (± SE) | realised decisive (± SE) | accept / refine | oversizing | width |
+|---|---|---|---|---|---|---|---|---|---|
+| opposite_side (mixed-R pilot) | 0.80 | 0.459 (0.85) | 0.552 | n = 100, R = 4 (recommended) | 0.835 (0.026) | 0.058 (0.007) | 39 / 19 | −0.742 | FAIL 19.1% |
+| opposite_side | 0.70 | 0.459 (0.85) | 0.515 | n = 100, R = 4 (recommended) | 0.900 (0.021) | 0.065 (0.008) | 41 / 24 | −0.735 | FAIL 19.4% |
+| near_edge (true 1.22) | 0.80 | 1.201 (1.22) | 1.277 | n = 2400, R = 20 (best, grid edge) | 0.275 (0.032) | 0.320 (0.015) | 318 / 2 | −0.480 | pass 11.8% |
+| near_edge | 0.70 | 1.201 (1.22) | 1.248 | n = 300, R = 8 (best) | 0.165 (0.026) | 0.124 (0.010) | 101 / 23 | −0.676 | FAIL 13.3% |
+| pilot_error | 0.80 | 0.982 (1.15) | 0.881 | n = 1200, R = 5 (recommended) | 0.800 (0.028) | 0.643 (0.015) | 643 / 0 | −0.157 | pass 8.8% |
+| pilot_error | 0.70 | 0.982 (1.15) | 0.918 | n = 400, R = 15 (recommended) | 0.830 (0.027) | 0.432 (0.016) | 429 / 3 | −0.368 | pass 5.2% |
+
+The decisive bar **failed in every regime × level where
+the planner recommended a design** (four of four). In
+opposite_side the drawn pilot read −2.8 SEs from the
+truth, the conservative centres sat far below the band,
+and the smallest grid design priced as decisive-by-refine
+at those centres while studies at the truth mostly
+abstained: the conservative centre insures against a
+pilot reading flatteringly toward the near edge, not
+against a pilot reading far past the far side. In
+pilot_error the pilot read −1.2 SEs the other way and the
+projection still overstated (0.80 → 0.64 at the 0.80
+level; 0.83 → 0.43 at 0.70, whose milder centre chose a
+much smaller design and fell further short). The level
+decision rule, applied as written, keeps the default at
+0.80: 0.70 failed everywhere 0.80 did. Where the planner
+declined (near_edge, both levels), it declined correctly —
+realised rates at the best designs were 0.32 and 0.12 —
+and the new output (best design with its SE, the
+grid-edge flag, the marked extrapolation) was exercised
+as designed, including an extrapolation that returned
+None where the centre sits on the band edge and the
+priced size passes the ladder cap. Widths passed in
+three of six measured designs; the opposite_side misses
+repeat the mixed-R pattern (projected overstates,
+conservative direction), and the near_edge 0.70 miss
+(13.3%) is the first in the other direction. The shipped
+label, carried in the README and the planner's own
+output: a recommended design is the cheapest the
+projection prices as decisive, and in this validation
+that projection was optimistic in every recommending
+regime — treat the recommendation as a floor to plan
+around, not a promise. Full record: tests/recovery/
+RESULTS.md and planner_validation_results_v022.json.
+
 ## F3 interval validation
 
 Spec, written before the runs: the interval is a PPI-style

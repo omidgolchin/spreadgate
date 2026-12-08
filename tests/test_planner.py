@@ -236,6 +236,122 @@ def test_refusal_tau2_at_boundary_A1():
     assert ei.value.code == "A1"
 
 
+def test_no_recommendation_output_shape():
+    # No dead ends (v0.2.2): a pilot whose conservative centre
+    # sits past the band edge on a small grid — no design
+    # reaches the target, so there is no recommendation, but
+    # the best in-grid design (with its Monte Carlo SE) and a
+    # marked extrapolated size are still reported.
+    pilot = _pilot(n=100, R=5, tau_r=1.0, tau_s=1.15, sig_r=1.5,
+                   sig_s=1.5, seed=3)
+    plan = plan_study(pilot, replicate_scope="seed_only",
+                      n_grid=(100, 150, 200), r_grid=(2, 5),
+                      n_sim=30)
+    assert plan["recommendation_status"] == "no_recommendation"
+    assert plan["recommended_design"] is None
+    best = plan["best_design"]
+    assert best["projected_decisive_probability"] < \
+        plan["target_decisive_probability"]
+    assert best["projected_decisive_probability_mc_se"] > 0
+    assert "not a recommendation" in best["basis"]
+    ex = plan["extrapolated_design"]
+    assert ex is not None and ex["extrapolation"] is True
+    assert "extrapolation" in ex["basis"]
+    assert "not a recommendation" in ex["basis"]
+    # The extrapolated size is beyond the grid it extrapolates
+    # from (that is what makes it an extrapolation).
+    assert ex["n_units"] > 200 or ex["R"] > 5
+    # JSON and rendering identity for the new blocks: the same
+    # numbers, and the extrapolation marked in both.
+    parsed = json.loads(to_json(plan))
+    assert parsed["extrapolated_design"]["extrapolation"] is True
+    md = render_markdown(plan)
+    assert "no recommendation" in md
+    assert (f"best design in the grid (not a recommendation): "
+            f"n_units {parsed['best_design']['n_units']} per "
+            f"side x R {parsed['best_design']['R']} draws per "
+            f"unit" in md)
+    assert (f"extrapolated design (extrapolation, not a "
+            f"recommendation): n_units "
+            f"{parsed['extrapolated_design']['n_units']} per "
+            f"side x R {parsed['extrapolated_design']['R']} "
+            f"draws per unit" in md)
+
+
+def test_extrapolation_absent_when_recommendation_exists():
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      **FAST)
+    assert plan["recommendation_status"] == "recommended"
+    assert plan["recommended_design"] is not None
+    assert "best_design" not in plan
+    assert "extrapolated_design" not in plan
+    assert "extrapolated_design" not in to_json(plan)
+    assert "extrapolated design (extrapolation" not in \
+        render_markdown(plan)
+
+
+def test_grid_edge_flag():
+    # A single-design grid: the recommendation is the grid's
+    # only design, at its largest n and R — on the edge.
+    pilot = _pilot(n=250, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
+                   sig_s=0.5, seed=9)
+    plan = plan_study(pilot, replicate_scope="seed_only",
+                      n_grid=(1200,), r_grid=(20,), n_sim=40)
+    assert plan["recommended_design"]["on_grid_edge"] is True
+    # The same pilot on a wider grid: the cheapest reaching
+    # design is interior, and the flag says so.
+    plan2 = plan_study(pilot, replicate_scope="seed_only",
+                       n_grid=(200, 400, 800), r_grid=(3, 5, 10),
+                       n_sim=40)
+    rec2 = plan2["recommended_design"]
+    assert rec2 is not None
+    assert (rec2["n_units"], rec2["R"]) == (400, 3)
+    assert rec2["on_grid_edge"] is False
+    assert "grid edge" not in render_markdown(plan2)
+    # Per-design flags agree with the grid: a design is on the
+    # edge exactly when its n or R is the grid's largest.
+    for d in plan2["designs"]:
+        assert d["on_grid_edge"] == (d["n_units"] == 800
+                                     or d["R"] == 10)
+
+
+def test_level_parameter_moves_conservative_centre():
+    # A milder bound (70%) prices designs from a centre closer
+    # to the pilot's point read than the 80% default: the
+    # conservative log ratio moves toward the point estimate,
+    # on the same side of it.
+    pilot = _pilot(n=300, R=5, tau_r=1.0, tau_s=0.92, sig_r=0.5,
+                   sig_s=0.5, seed=5)
+    kw = dict(replicate_scope="seed_only", n_grid=(200,),
+              r_grid=(5,), n_sim=20)
+    p80 = plan_study(pilot, level=0.80, **kw)
+    p70 = plan_study(pilot, level=0.70, **kw)
+    assert p80["conservative"]["level_one_sided"] == 0.8
+    assert p70["conservative"]["level_one_sided"] == 0.7
+    theta = p80["pilot_log_ratio"]
+    c80 = p80["conservative"]["log_ratio"]
+    c70 = p70["conservative"]["log_ratio"]
+    assert abs(c70 - theta) < abs(c80 - theta)
+    assert (c70 - theta) * (c80 - theta) > 0
+
+
+def test_quick_mode_default_count():
+    # Quick mode lowers the default simulation count for
+    # interactive use and says so in the output; an explicit
+    # n_sim always wins, and the full default is unchanged.
+    kw = dict(replicate_scope="seed_only", n_grid=(200,),
+              r_grid=(5,))
+    quick = plan_study(_pilot(), quick=True, **kw)
+    assert quick["simulation"]["n_sim_per_design"] == 50
+    assert quick["simulation"]["mode"] == "quick"
+    explicit = plan_study(_pilot(), quick=True, n_sim=30, **kw)
+    assert explicit["simulation"]["n_sim_per_design"] == 30
+    assert explicit["simulation"]["mode"] == "full"
+    full = plan_study(_pilot(), **kw)
+    assert full["simulation"]["n_sim_per_design"] == 200
+    assert full["simulation"]["mode"] == "full"
+
+
 def test_planner_json_rendering_identity():
     plan = plan_study(_pilot(), replicate_scope="seed_only", **FAST)
     parsed = json.loads(to_json(plan))

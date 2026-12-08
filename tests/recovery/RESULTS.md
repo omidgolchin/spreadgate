@@ -714,3 +714,113 @@ Bars, fixed in advance:
   regime x level, run once, no re-tuning after the run.
   A failed bar is labelled in README.md, VALIDATION.md
   and the planner's own output note, never re-tuned away.
+
+RESULTS (M = 1000 fresh studies per regime x level at the
+measured design, run once, reported as it came out;
+nothing was re-tuned after the run). The bars above were
+committed on their own (locally 7f834cd) and pushed to
+GitHub on their own BEFORE any replication ran: GitHub
+bars commit 5776f70d5d2f5e96a7642a93c19aaa106d289b5e,
+timestamped 2026-12-08T03:21:37Z; the seed-series
+correction followed in GitHub commit
+31ede8d27a70c19ab3d0e21f6b3c325b3af4ebcb, timestamped
+2026-12-08T03:27:45Z, also before any replication. These
+results land in a later commit than both, so the order is
+verifiable from GitHub's own timestamps. (One operational
+note: a runtime restart killed the first pilot-step
+processes about 15 minutes in, before any rec file was
+written; the pilot step is deterministic — seeded pilot
+draw, fixed planner seed — and was re-run as written.
+The shard steps are resumable and lost nothing.)
+
+| regime | level | pilot ratio (true) | pilot SE (log) | conservative ratio | measured design (status) | projected decisive, conservative (± MC SE) | realised decisive (± MC SE) | accept / refine | oversizing (realised - 0.80) | decisive bar 0.75 | projected width | realised mean width | width bar 0.12 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| planner_v022_opposite_side | 0.80 | 0.459 (0.85) | 0.219 | 0.552 | n = 100, R = 4 (recommended) | 0.835 (0.026) | 0.058 (0.007) | 39 / 19 | -0.742 | FAIL | 0.542 | 0.439 | FAIL (19.1%) |
+| planner_v022_opposite_side | 0.70 | 0.459 (0.85) | 0.219 | 0.515 | n = 100, R = 4 (recommended) | 0.900 (0.021) | 0.065 (0.008) | 41 / 24 | -0.735 | FAIL | 0.542 | 0.437 | FAIL (19.4%) |
+| planner_v022_near_edge | 0.80 | 1.201 (1.22) | 0.073 | 1.277 | n = 2400, R = 20 (best — no recommendation; on grid edge) | 0.275 (0.032) | 0.320 (0.015) | 318 / 2 | -0.480 | n/a — no recommendation | 0.062 | 0.070 | PASS (11.8%) |
+| planner_v022_near_edge | 0.70 | 1.201 (1.22) | 0.073 | 1.248 | n = 300, R = 8 (best — no recommendation) | 0.165 (0.026) | 0.124 (0.010) | 101 / 23 | -0.676 | n/a — no recommendation | 0.186 | 0.211 | FAIL (13.3%) |
+| planner_v022_pilot_error | 0.80 | 0.982 (1.15) | 0.128 | 0.881 | n = 1200, R = 5 (recommended) | 0.800 (0.028) | 0.643 (0.015) | 643 / 0 | -0.157 | FAIL | 0.123 | 0.134 | PASS (8.8%) |
+| planner_v022_pilot_error | 0.70 | 0.982 (1.15) | 0.128 | 0.918 | n = 400, R = 15 (recommended) | 0.830 (0.027) | 0.432 (0.016) | 429 / 3 | -0.368 | FAIL | 0.177 | 0.186 | PASS (5.2%) |
+
+Level decision rule, applied as written: the 0.80 level
+failed the decisive bar in both regimes where it
+recommended (opposite_side, pilot_error), and the 0.70
+level also failed in both regimes where it recommended —
+so the rule's condition for moving (0.80 fails AND 0.70
+passes everywhere it recommends) is not met, and the
+shipped default level stays 0.80.
+
+Reading, in three parts.
+
+(1) The decisive bar failed in every regime x level
+where the planner recommended a design — four of four.
+The conservative simulated projection remains optimistic
+when the pilot's read is far from the truth, in both
+directions this run probed. In opposite_side the drawn
+pilot read 0.459 against a true 0.85 (an offset of -0.62
+in log, about -2.8 pilot SEs — a more extreme draw than
+the regime was engineered for, reported as it came out):
+the conservative centres (0.552, 0.515) sat far below the
+band, where even the smallest grid design prices as
+decisive-by-refine, so the planner recommended
+n = 100, R = 4 — and at the truth, studies that size
+mostly abstain (realised 0.058 and 0.065, split between
+accepts and refines). The conservative centre insures
+against a pilot that reads flatteringly toward the near
+edge; it does not insure against a pilot that reads far
+past the far side, where small designs look decisive at
+the centre and are not decisive at the truth. In
+pilot_error the pilot read 0.982 against a true 1.15
+(about -1.2 SEs, the mirror direction of v0.2.1's +1.4):
+the centres (0.881, 0.918) priced accept at designs whose
+realised rates were 0.643 and 0.432 — the truth sits
+closer to the upper edge than the centre does, leaving
+the interval less room than the projection allowed. The
+milder 0.70 centre chose a much smaller design
+(n = 400, R = 15 against n = 1200, R = 5) and fell
+further short, which is the concrete evidence behind the
+level rule keeping 0.80.
+
+(2) Where the planner declined, it declined correctly.
+In near_edge neither level recommended: at the 0.80
+level the best in-grid design (n = 2400, R = 20, on the
+grid edge, as the output flags) projected only 0.275 and
+realised 0.320 — decisive verdicts at a truth 0.024 in
+log from the edge are mostly a matter of interval luck,
+and the planner said so instead of recommending; the
+extrapolated size it printed (n = 18259, R = 4) is
+labelled an extrapolation and is priced accordingly in
+any reading. At the 0.70 level the best design
+(n = 300, R = 8) is the argmax of a noisy low-probability
+table (projected 0.165 ± 0.026, realised 0.124) — at
+these probabilities the identity of the "best" design is
+largely Monte Carlo noise, which the reported SE makes
+visible. Its extrapolated design was None: the centre
+(1.248) sits 0.002 in log from the band edge, so the size
+the extrapolation prices passes the ladder's cap — the
+output says that instead of printing a number.
+
+(3) Widths: three of six measured designs inside the
+12% bar (near_edge at 0.80: 11.8%; pilot_error: 8.8% and
+5.2%). The opposite_side misses (19.1%, 19.4%) repeat the
+v0.2.1 mixed-R pattern — the projected width overstates
+the realised, in the conservative direction, from a
+mixed-R pilot. The near_edge 0.70 miss (13.3%) is the
+first width miss in the other direction (realised wider
+than projected, from a uniform-R pilot); it is labelled,
+not explained away. The full per-regime summary is in
+planner_validation_results_v022.json.
+
+The labels this run puts on the planner (carried in
+README.md, VALIDATION.md and the planner's own output
+note): the recommendation is the cheapest design the
+conservative simulated projection prices as decisive, and
+in this validation that projection was optimistic in
+every recommending regime — realised decisive rates ran
+0.16 to 0.74 below the target the designs were chosen to
+meet. Treat a recommended design as a floor to plan
+around, not a promise: where the pilot's read may be far
+from the truth (small or noisy pilots), the realised
+decisive rate can fall well short, and the planner's own
+no-recommendation output — best design, extrapolation,
+and their SEs — is the more informative read.
