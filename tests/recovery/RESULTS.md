@@ -557,3 +557,144 @@ studies each; 0.677 vs 0.693 and 0.623 vs 0.643), so the
 unit-level generation the planner simulates from is not
 where the v0.2.0 optimism lived — the centre and the
 normal approximation were.
+
+## Planner round validation (v0.2.2) — design and bars, written before the run
+
+This section is committed on its own and PUSHED to GitHub
+on its own, before any v0.2.2 validation replication runs,
+so the order (bars first, run later) is verifiable from
+GitHub's own timestamps, not only from the local history.
+(The v0.2.1 round's bars were committed separately locally
+but landed on GitHub inside a single snapshot commit, so
+the order could not be shown there; this round corrects
+that.) The GitHub bars commit SHA and its timestamp are
+recorded with the results below.
+
+What v0.2.2 changes in the planner, and what this
+validation therefore has to check:
+
+- No dead ends: when no design in the grid reaches the
+  target on the conservative simulated projection,
+  `plan_study` still returns the best design in the grid
+  (highest conservative decisive probability, with its
+  Monte Carlo SE) and a rough extrapolated (n x R) that
+  would reach the target, marked as an extrapolation in
+  the JSON and the rendering. The status remains "no
+  recommendation"; the extrapolated design is not a
+  recommendation. The extrapolation is a rough planning
+  aid and carries no bar in this validation; its output
+  shape is pinned by the unit tests.
+- Wider grid: the default grids become n in (100, 150,
+  200, 300, 400, 600, 800, 1200, 1600, 2400) and R in (2,
+  3, 4, 5, 8, 10, 15, 20, 30). Whenever the recommended
+  or best design sits on the grid edge (largest n or
+  largest R in the grid), the output says so.
+- The conservative level becomes a caller parameter
+  (`level`, default 0.80). This validation runs BOTH the
+  0.80 and the 0.70 level on every regime, on the same
+  pilot, and the level decision rule below — written here,
+  before the run — decides whether the default moves.
+- A quick mode (smaller default simulation count, Monte
+  Carlo SE printed as everywhere) ships as a convenience;
+  it changes only the default `n_sim`, and this validation
+  runs the full mode throughout, so quick mode carries no
+  bar here.
+
+Regimes (known components; unit effects and draws normal;
+one pilot per regime, drawn from the pilot stream
+`SeedSequence(20300101 + 10000*j).spawn(2)[0]`, j the
+regime index; fresh-study streams
+`SeedSequence(20300501 + 10000*j + 1000*li + m).spawn(2)`,
+li the level index (0 for level 0.80, 1 for level 0.70),
+data and package bootstrap separate, as in the
+confirmatory run):
+
+- `planner_v022_opposite_side` (j = 0): tau_real = 1.00,
+  sigma_real = 1.00; tau_sim = 0.85, sigma_sim = 1.00;
+  true ratio 0.85, inside the band, 0.061 in log above the
+  lower edge. Pilot: n = 120 per side, mixed-R — half the
+  units at R = 1, half at R = 5 (the v0.1.2-validated
+  mixed-R shape at this noise level). This regime
+  engineers, on purpose, the configuration the v0.2.1
+  mixed-R pass turned on: the conservative centre on the
+  OTHER side of the band edge from the truth. At this
+  pilot size and shape the pilot's log-ratio SE is about
+  0.19 (the v0.2.1 mixed-R pilot measured 0.147 at
+  n = 200; scaling by sqrt(200/120) gives about 0.19), so
+  the 80% conservative centre sits about 0.84 SE — about
+  0.16 in log — below the pilot's read, whose centre
+  log(0.85) = -0.163 is itself only 0.061 above the lower
+  edge log(0.80) = -0.223. The expected conservative
+  centre is therefore about exp(-0.32) = 0.72: below the
+  band, while the truth (0.85) is inside it, so the
+  planner sizes for a refine the truth will rarely deliver
+  and the decisive results, if any, arrive as accepts —
+  the mirror of the v0.2.1 pass (conservative 0.732
+  against a true 0.90). The drawn pilot's read, SE and
+  conservative centres (both levels) are reported as they
+  come out; if the draw does not produce the straddle,
+  that is reported, not re-drawn.
+- `planner_v022_near_edge` (j = 1): tau_real = 1.00,
+  sigma_real = 1.00; tau_sim = 1.22, sigma_sim = 1.00;
+  true ratio 1.22, near the upper band edge (1.25).
+  Pilot: n = 200 per side, R = 5.
+- `planner_v022_pilot_error` (j = 2): the v0.2.1
+  pilot-ratio-off construction — tau_real = 1.00,
+  sigma_real = 1.50; tau_sim = 1.15, sigma_sim = 1.50;
+  true ratio 1.15. Pilot: n = 100 per side (the smallest
+  pilot the planner accepts), R = 5. Fresh seeds (the
+  20300101 series), so the drawn pilot's read will differ
+  from v0.2.1's 1.424; the read and its offset from the
+  truth are reported as they come out.
+
+Protocol, per regime and per level (0.80 and 0.70 — the
+same pilot read at both levels): run `plan_study` with
+its defaults except `level` (target decisive probability
+0.80, costs 1.0 per unit / 0.1 per draw, the wider default
+grids above, full mode with n_sim = 200, planner seed
+20261205); take the recommended design — or, if none, the
+best design the new output returns; then simulate
+M = 1000 fresh datasets at that design from the true
+population and read each with the shipped F1 gating on
+the full table, exactly as `run_recovery.run_regime` does
+(n_boot = 1000, cuts on, A4/A9/A10 screens, directional
+gate; via `run_planner_validation._gating_read`).
+
+Reported per regime and level: the pilot's read and
+log-ratio SE; the conservative ratio; the design measured
+(with its status — recommended, or best-with-no-
+recommendation — and whether it sits on the grid edge);
+the projected conservative decisive probability with its
+Monte Carlo SE; the realised decisive rate with its
+Monte Carlo SE; the ACCEPT vs REFINE split of the
+decisive verdicts; the oversizing (realised decisive rate
+minus the 0.80 target); and the projected vs realised
+mean CI width.
+
+Bars, fixed in advance:
+
+- Decisive: in every regime x level where the planner
+  recommends a design, the realised decisive rate at that
+  design is at least the target minus 5 points: >= 0.75
+  for the 0.80 target (the v0.2.1 bar, unchanged). Where
+  no design is recommended, the realised rate at the best
+  design is reported against the same line for the record;
+  a shortfall there is not a bar failure — the planner
+  made no promise — but it is reported, with the
+  oversizing, not smoothed over.
+- Width: |realised mean width - projected width| /
+  projected width <= 0.12 at every measured design (the
+  v0.2.0/v0.2.1 bar, unchanged).
+- Level decision rule: the shipped default level changes
+  from 0.80 to 0.70 ONLY if the 0.80 level FAILS the
+  decisive bar in at least one regime where it produced a
+  recommendation AND the 0.70 level PASSES the decisive
+  bar in every regime where it produced a recommendation.
+  In every other case — 0.80 passing everywhere it
+  recommends, both levels failing, or neither level
+  recommending anywhere — the default stays 0.80. The
+  rule is applied as written, from this run's numbers.
+- The run is reported as it comes out; M = 1000 per
+  regime x level, run once, no re-tuning after the run.
+  A failed bar is labelled in README.md, VALIDATION.md
+  and the planner's own output note, never re-tuned away.
