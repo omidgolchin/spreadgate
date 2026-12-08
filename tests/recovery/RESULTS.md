@@ -602,12 +602,27 @@ validation therefore has to check:
 
 Regimes (known components; unit effects and draws normal;
 one pilot per regime, drawn from the pilot stream
-`SeedSequence(20300101 + 10000*j).spawn(2)[0]`, j the
+`SeedSequence(20410101 + 100000*j).spawn(2)[0]`, j the
 regime index; fresh-study streams
-`SeedSequence(20300501 + 10000*j + 1000*li + m).spawn(2)`,
+`SeedSequence(20410501 + 100000*j + 1000*li + m).spawn(2)`,
 li the level index (0 for level 0.80, 1 for level 0.70),
 data and package bootstrap separate, as in the
 confirmatory run):
+
+Seed-series correction, recorded before any replication
+ran: this section as first pushed named the 20300101 /
+20300501 bases with a 10000*j spacing. That arithmetic
+collides with the v0.2.1 series — 20300101 + 10000*2 is
+v0.2.1's j = 3 pilot stream (20320101), and a pre-run
+inspection draw on it reproduced v0.2.1's pilot read
+exactly (1.424, SE 0.149), so the "fresh seeds" property
+above did not hold as written. The bases and spacing
+were changed to 20410101 / 20410501 with 100000*j —
+outside every earlier series (20270101, 20280101,
+20290101 and their spacings) — before the pilot step or
+any replication ran. The regimes, protocol, bars and the
+level decision rule are unchanged; only the stream
+arithmetic moved.
 
 - `planner_v022_opposite_side` (j = 0): tau_real = 1.00,
   sigma_real = 1.00; tau_sim = 0.85, sigma_sim = 1.00;
@@ -643,9 +658,10 @@ confirmatory run):
   sigma_real = 1.50; tau_sim = 1.15, sigma_sim = 1.50;
   true ratio 1.15. Pilot: n = 100 per side (the smallest
   pilot the planner accepts), R = 5. Fresh seeds (the
-  20300101 series), so the drawn pilot's read will differ
-  from v0.2.1's 1.424; the read and its offset from the
-  truth are reported as they come out.
+  20410101 series; see the seed-series correction above),
+  so the drawn pilot's read will differ from v0.2.1's
+  1.424; the read and its offset from the truth are
+  reported as they come out.
 
 Protocol, per regime and per level (0.80 and 0.70 — the
 same pilot read at both levels): run `plan_study` with
