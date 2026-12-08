@@ -824,3 +824,222 @@ from the truth (small or noisy pilots), the realised
 decisive rate can fall well short, and the planner's own
 no-recommendation output — best design, extrapolation,
 and their SEs — is the more informative read.
+
+## Planner rebuild validation (v0.3.0) — design, bars and rules, written before the run
+
+Decision (Omid, 2026-12-08, after the 0.2.2 check): rebuild
+the planner before launch rather than ship it widths-only.
+Three rounds (v0.2.0 point projection, v0.2.1 conservative
+centre, v0.2.2 conservative centre at two levels) all show
+the same failure: a decisive probability priced at ONE
+pilot-derived ratio — point or conservative — overstates
+the realised decisive rate exactly when the pilot is a few
+SEs off, which is when a planner matters. The centring
+approach is not patched again; it is replaced.
+
+### The replacement: assurance
+
+For each candidate design the planner reports ASSURANCE:
+the probability of a decisive verdict averaged over the
+ratios the pilot cannot rule out. Construction, fixed here:
+
+- The true log ratio is drawn from the pilot's sampling
+  distribution: theta_draw ~ Normal(theta_pilot, se_pilot^2),
+  where theta_pilot is the pilot's estimated log ratio and
+  se_pilot its influence-function SE at the pilot's design
+  (the same SE the v0.2.1 conservative centre used). The
+  normal form is chosen over a parametric bootstrap of the
+  pilot fit because the pilot estimator's own interval is
+  built on this asymptotic normality, and a bootstrap of
+  the fit would re-derive the same distribution at far
+  higher cost; the choice and its limit are documented in
+  the planner. Variance components stay at the pilot fit
+  (real side as fitted; the sim side's tau2 is set per draw
+  so the population ratio is exp(theta_draw), its noise
+  the pilot's fitted noise) — component uncertainty beyond
+  what the ratio's SE already aggregates is not averaged,
+  and the output says so.
+- At each draw, n_sim studies are simulated from those
+  components at the candidate design and read with the
+  shipped gate (the planner's unit-level gate read, as
+  since v0.2.1). Assurance is the decisive share averaged
+  over draws and studies; its Monte Carlo SE is reported.
+  Draw streams are shared across designs (common random
+  numbers per draw index), so designs are compared on the
+  same drawn ratios.
+- WRONG-VERDICT probability is reported per design under
+  the same averaging: a simulated verdict is wrong when it
+  is refine and the drawn truth is inside the band, or
+  accept and the drawn truth is outside it. It appears in
+  the JSON and the rendering, next to the assurance.
+- The recommendation is the cheapest design whose
+  assurance reaches the target (default 0.80). When none
+  does, the no-dead-ends output (best design, marked
+  extrapolation) is computed from assurance instead.
+- Projected CI widths stay analytic (influence-function),
+  unchanged.
+
+### Two-stage option
+
+plan_study can return a stage-1 design: the recommended
+(or best) design's R, with stage-1 units = ceil(0.5 x the
+design's n) per side (at least the gate's unit floor).
+A re-plan entry point refits on the stage-1 data and sizes
+stage 2 (additional units at the re-plan's chosen design);
+the final verdict uses all data with the shipped gate.
+Re-planning on an estimated ratio can inflate wrong-verdict
+rates, so the validation measures the two-stage pipeline's
+wrong-verdict rate directly, under this frozen rule:
+
+- The FULL-REFIT variant (stage-2 sizing from a plan fitted
+  on the stage-1 data alone, ratio included) ships unless
+  its realised wrong-verdict rate breaches the wrong bar
+  (below) in any judged regime where the one-stage
+  pipeline's rate in the same regime does not, or in two
+  or more judged regimes outright.
+- If it breaches, the NUISANCE-ONLY variant is run in the
+  breaching regimes: components refit on the stage-1 data,
+  but the ratio the stage-2 sizing centres on is the
+  ORIGINAL pilot's (taken from the pilot fit, not the
+  stage-1 fit). It ships if it meets the wrong bar in
+  those regimes, and the docs say re-planning refits
+  nuisance parameters only.
+- If nuisance-only also breaches there, two-stage ships as
+  a FIXED SPLIT: stage 2 is the remainder of the original
+  plan's recommended design, no refit at all, and the docs
+  say re-planning is not supported beyond that.
+
+### Conservative-centre machinery: the criterion for keeping any
+
+The level parameter and the conservative simulated
+projection are DROPPED in v0.3.0. Any of that machinery
+earns its place back only if BOTH hold in this run:
+
+- assurance fails the decisive bar (below) in at least
+  half of the judged one-stage cells, AND
+- a diagnostic variant — assurance draws centred at the
+  80% conservative end of the pilot interval instead of
+  the pilot estimate, run in the same harness on the same
+  pilots at the same settings — passes the decisive bar
+  in every one-stage cell where assurance failed.
+
+Otherwise nothing of the centring machinery returns. The
+point-based normal projection may be kept as a labelled
+comparison column or dropped; that is a documentation
+choice, not a validation question.
+
+### Validation design (the whole pipeline, over pilot draws)
+
+The estimand changes from the earlier rounds: the planner
+is no longer read at one pilot. Per regime and per
+pipeline (one-stage, two-stage):
+
+1. draw a FRESH PILOT from the regime's population;
+2. plan from it (assurance planner, validation settings
+   below); record the recommended design (or best design
+   if none) and its reported assurance and projected
+   width;
+3. run the recommended study from the TRUE population and
+   read it with the shipped F1 gate (full-table read,
+   n_boot = 1000, as in every prior round). Two-stage:
+   run stage 1 at the stage-1 design, re-plan on the
+   stage-1 data, run stage 2 at the re-plan's design,
+   combine all data, read with the shipped gate;
+4. record the verdict, its correctness against the TRUE
+   ratio (wrong = refine with the truth inside the band,
+   or accept with the truth outside it), and the realised
+   CI width.
+
+M = 200 replications per regime x pipeline. The planner's
+cost at shipped defaults makes M = 1000 infeasible for a
+pipeline estimand (each replication runs the planner
+itself); M = 200 keeps the MC SE of a decisive rate near
+0.80 at about 0.028, and every rate below is reported with
+its MC SE. Validation planner settings (stated, fixed):
+grid n in (100, 250, 600, 1500), R in (4, 10); assurance
+draws = 12, studies per draw = 20; gate bootstrap 500 as
+shipped in the planner. Realised reads: full shipped read,
+n_boot = 1000. Seeds: pilot base 20510101, study base
+20510501, per-replication SeedSequence spawn(2) splits of
+data and bootstrap streams, continuing the prior rounds'
+convention; no seed series used before (2027x-2041x) is
+reused. Estimated compute: on the order of a few
+core-hours across six regimes, sharded per replication
+with resumable logs, as before.
+
+Regimes (constructions as in the rounds named):
+
+- balanced (v0.2.0): tau_real 1.00, sig 1.00; tau_sim
+  0.90, sig 1.00; pilot 200 x 5; true ratio 0.90 (inside).
+- high_seed_share (v0.2.0): sig 2.00 both sides; tau_sim
+  1.10; pilot 200 x 4; true ratio 1.10 (inside).
+- mixed_r (v0.2.1): pilot 200 units, half R = 1, half
+  R = 5; tau_sim 0.90, sig 1.00; true ratio 0.90 (inside).
+- near_edge (v0.2.2): tau_sim 1.22, sig 1.00; pilot
+  200 x 5; true ratio 1.22 (inside, near the 1.25 edge).
+- opposite_side (v0.2.2): mixed-R pilot of 120 units;
+  tau_sim 0.85, sig 1.00; true ratio 0.85 (inside).
+- pilot_error (v0.2.1/v0.2.2): sig 1.50 both sides;
+  tau_sim 1.15; pilot 100 x 5; true ratio 1.15 (inside).
+
+All six truths sit inside the band, so a realised refine
+is a wrong verdict and a realised accept is a correct
+one; the wrong-verdict rate is the refine rate in these
+regimes, and the bars below are written against that.
+
+### Bars (frozen)
+
+- DECISIVE BAR, per regime x pipeline cell: the realised
+  decisive rate, over the replications where the planner
+  recommended a design, is at least the mean reported
+  assurance at the recommended designs minus 5 points.
+  A cell is JUDGED when at least 50 of its 200
+  replications produced a recommendation; the
+  recommendation rate itself is reported for every cell,
+  judged or not.
+- WRONG-VERDICT BAR, per cell: the realised wrong-verdict
+  rate over all 200 replications is at most 0.08 — the
+  gate's nominal 0.05 (the 90% TOST read: at a truth on a
+  band edge each wrong direction is a 5% one-sided test)
+  plus about two Monte Carlo SEs at the nominal rate and
+  M = 200 (SE 0.015). Applies to one-stage and two-stage
+  alike; the two-stage rule above reads its breaches off
+  this bar.
+- WIDTH BAR, per cell: the mean realised CI width at the
+  recommended design within 12% of the mean projected
+  width for that design (as in prior rounds).
+
+### Fallback (pre-written)
+
+If the decisive bar fails in at least half of the judged
+one-stage cells, the planner ships as WIDTHS ONLY, marked
+EXPERIMENTAL in the README, in VALIDATION.md, in the
+CHANGELOG and in the planner's own output: no assurance
+recommendation, no best/extrapolated design — the design
+table with analytic widths and the analytic point-based
+decisive column only, labelled as unvalidated for
+decisiveness. If the bar fails in fewer than half, the
+planner ships with assurance and the failing regimes are
+named in every label. No re-tuning after the run: no
+change to the draw distribution, the target, the bars,
+the settings or the regimes in response to the results.
+
+### Label fixes (independent of the outcome)
+
+From the 0.2.2 check, regardless of what this run shows:
+the "widths validated within 5-9%" claim is corrected
+(the near_edge 0.70 width was 13.3% too narrow on a
+uniform-R pilot — the first anti-conservative miss);
+the "smallest grid design" descriptions of the
+opposite_side pick are corrected (the design picked was
+100 x 4; 100 x 2 and 100 x 3 were in the grid and cost
+less — it was the cheapest design the projection priced
+as decisive, not the smallest); "floor, not a promise"
+is replaced — a recommendation can be too big or too
+small (v0.2.1 oversized: realised 0.978 at a 0.80 target
+on the largest grid design); and VALIDATION.md reports
+the 0.2.2 wrong-verdict rates (refines with the truth
+inside the band: opposite_side 19/1000 at level 0.80 and
+24/1000 at 0.70; near_edge 2/1000 and 23/1000;
+pilot_error 0/1000 and 3/1000), recovered from
+planner_validation_results_v022.json.
