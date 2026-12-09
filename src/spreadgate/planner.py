@@ -36,72 +36,98 @@ Var(log tau2) = Var(tau2-hat) / tau2^2. The two sides are two
 populations, so Var(log ratio) = (Var(log tau2_sim)
 + Var(log tau2_real)) / 4. The projected CI width from this
 variance was validated in the v0.2.0 recovery run from
-uniform-R pilots (within 5–9% of the realised mean width
-against a 12% bar) and is the planner's width basis in
-v0.2.1 as well; from a mixed-R pilot the v0.2.1 run measured
-the projected width overstating the realised by 18% —
-outside the bar, in the conservative direction — and the
-planner's output note says so.
+uniform-R pilots (within 5-9% of the realised mean width
+against a 12% bar) and remains the planner's width basis;
+later rounds measured a uniform-R width 13.3% too narrow
+(near_edge, v0.2.2 — the first anti-conservative miss) and
+mixed-R widths overstated by about 18-19%, and the planner's
+output note says so.
 
-Decisive probability (simulated, conservative centre): the
-v0.2.0 planner read the decisive probability off a normal
-approximation centred at the pilot's point ratio; that
-projection failed its validation (realised 0.679 and 0.572
-against projected 0.800 and 0.811 at M = 1000) — it centred on
-the pilot's most flattering read, and the shipped gate's
-bootstrap interval is wider in decisive terms than the normal
-approximation at the same width. Since v0.2.1 the decisive
-probability is therefore produced two ways, and only one of
-them chooses the recommendation:
+Decisive probability (assurance, since v0.3.0): three rounds
+of pricing the decisive probability at ONE pilot-derived
+ratio failed their validations the same way — the point
+projection (v0.2.0: realised 0.679 and 0.572 against
+projected 0.800 and 0.811) and the conservative-centre
+projections (v0.2.1/0.2.2: realised 0.06-0.64 against
+projections of 0.80-0.90 in the recommending regimes) all
+overstate exactly when the pilot is a few SEs off, which is
+when a planner matters. The centring approach is replaced,
+not patched. For each design the planner now reports
+ASSURANCE: the probability of a decisive verdict averaged
+over the ratios the pilot cannot rule out. The true log
+ratio is drawn from the pilot's sampling distribution,
+theta_draw ~ Normal(theta_pilot, se_pilot^2) — theta_pilot
+the pilot's estimated log ratio, se_pilot its
+influence-function SE (the normal form is chosen over a
+parametric bootstrap of the pilot fit because the pilot
+estimator's own interval is built on this asymptotic
+normality; a bootstrap of the fit would re-derive the same
+distribution at far higher cost). Variance components stay
+at the pilot fit (the real side as fitted; the sim side's
+tau2 is set per draw so the population ratio is
+exp(theta_draw), its noise the pilot's fitted noise) —
+component uncertainty beyond what the ratio's SE already
+aggregates is not averaged, and the output says so. At each
+draw, studies are simulated from those components at the
+candidate design and read with the shipped gate (the
+planner's unit-level gate read, bootstrap interval,
+boundary rule, cut regimes and directional decision, as
+since v0.2.1); assurance is the decisive share averaged over
+draws and studies, and its Monte Carlo SE — the standard
+error of the per-draw decisive shares — is reported. Draw
+streams are shared across designs (common random numbers
+per draw index), so designs are compared on the same drawn
+ratios. Studies are generated at the unit level — unit
+means and noise terms, the sufficient statistics the gate
+itself resamples (for normal draws the unit mean and the
+within-unit variance are independent, with the variance a
+scaled chi-square, so this generation is exact).
 
-- point-based (reported, never used for the recommendation):
-  the v0.2.0 closed-form normal approximation centred at the
-  pilot's estimated ratio;
-- conservative (the basis of the recommendation): studies are
-  simulated from the pilot's fitted components, centred at a
-  CONSERVATIVE ratio — the end of the pilot's confidence
-  interval for the log ratio (influence-function SE) closest
-  to the nearest equivalence-band edge, at a one-sided level
-  of 80% by default (caller-settable via ``level``) — and
-  each simulated study is read with the shipped gate: the
-  same bootstrap interval construction, boundary rule,
-  named cut regimes and directional decision the F1 report
-  applies. The sim side's tau2 in the simulated population
-  is set so the population ratio equals the conservative
-  ratio; the real side keeps its fitted components, and
-  both sides' per-draw noise is the pilot's fitted noise.
-  Studies are generated at the unit level — unit means and
-  noise terms, the sufficient statistics the gate itself
-  resamples (for normal draws the unit mean and the
-  within-unit variance are independent, with the variance
-  a scaled chi-square, so this generation is exact) — and
-  the gate's own resampling machinery (the influence-
-  function standard errors, the bootstrap-t / percentile
-  regime rule, the boundary rule) runs on them unchanged.
-  The simulation count is caller-settable (``n_sim``; a
-  ``quick`` mode lowers the default count for interactive
-  use); each design reports the Monte Carlo SE of its
-  simulated decisive probability, and the output states
-  the simulation runtime at the settings used. Designs
-  below the gate's unit floor (A10) can never be decisive
-  — the gate abstains there — so their decisive
-  probability is 0 by construction and they are not
-  simulated.
+Alongside assurance, each design reports a WRONG-VERDICT
+probability under the same averaging: a simulated verdict
+is wrong when it is refine and the drawn truth is inside
+the band, or accept and the drawn truth is outside it. It
+appears next to the assurance in the JSON and the
+rendering. The recommendation is the cheapest design whose
+assurance reaches the target (default 0.80). A point-based
+normal-approximation decisive probability (the v0.2.0
+construction, centred at the pilot's point ratio) is still
+reported per design as a labelled comparison column; it
+never chooses the recommendation, and it is the only
+decisive column in the widths-only fallback (see below).
 
-When no grid design reaches the target (v0.2.2), the planner
-still returns the best design in the grid — the highest
-conservative simulated decisive probability, with its Monte
-Carlo SE — and a rough extrapolated (n x R) that would
-reach the target: the analytic decisive curve at the
-conservative ratio, calibrated so it reproduces the best
-in-grid design's simulated probability, inverted at the
-target and priced on an extended ladder. The status stays
-"no recommendation": the best design is a report of what
-the grid holds, and the extrapolated design is marked as an
+When no grid design reaches the target (since v0.2.2), the
+planner still returns the best design in the grid — the
+highest assurance, with its Monte Carlo SE — and a rough
+extrapolated (n x R) that would reach the target: the
+analytic decisive curve averaged over the same drawn
+ratios, calibrated so it reproduces the best in-grid
+design's simulated assurance, inverted at the target and
+priced on an extended ladder. The status stays "no
+recommendation": the best design is a report of what the
+grid holds, and the extrapolated design is marked as an
 extrapolation everywhere it appears — neither is a
 recommendation. Whenever the recommended or best design
 sits on the grid edge (the largest n or R in the grid), the
-output says so.
+output says so. Designs below the gate's unit floor (A10)
+can never be decisive — the gate abstains there — so their
+assurance is 0 by construction and they are not simulated.
+
+Two-stage option: plan_study also returns a stage-1 design
+(the recommended — or best — design's R, with stage-1 units
+= ceil(0.5 x the design's n) per side, at least the gate's
+unit floor). After stage 1 is collected, plan_stage2 refits
+on the stage-1 data and sizes stage 2 (additional units at
+the re-plan's chosen design); the final verdict uses all
+data with the shipped gate. Which refit plan_stage2 applies
+is a validation outcome, recorded in VALIDATION.md: the
+frozen v0.3.0 rule ships the full refit unless its realised
+wrong-verdict rate breaches the wrong-verdict bar where the
+one-stage pipeline's does not, or in two or more regimes —
+then nuisance-only refitting (components from the stage-1
+data, the ratio centre and SE from the original pilot) in
+the breaching regimes, and if that also breaches, a fixed
+split with no refit at all.
 
 A projection is not a verdict: the planner never gates and never
 emits accept/refine. Its numbers inherit the pilot's own sampling
@@ -144,26 +170,17 @@ DEFAULT_N_GRID = (100, 150, 200, 300, 400, 600, 800, 1200,
                   1600, 2400)
 DEFAULT_R_GRID = (2, 3, 4, 5, 8, 10, 15, 20, 30)
 
-#: Default simulation count per design (full mode), and the
-#: smaller default under quick mode. Either way the count
-#: actually used is printed in the output with the Monte
-#: Carlo SEs it buys.
-DEFAULT_N_SIM = 200
-QUICK_N_SIM = 50
-
-#: Default one-sided level of the conservative centre: the
-#: decisive projection is centred at the end of the pilot's
-#: interval for the log ratio closest to the nearest band
-#: edge, at this level. Chosen and justified in
-#: tests/recovery/RESULTS.md (planner fix validation,
-#: v0.2.1) before that validation run. The v0.2.2 round
-#: validated the 0.70 level alongside it under a decision
-#: rule frozen in the same file before that run; the 0.70
-#: level failed the decisive bar wherever 0.80 did, so the
-#: rule kept the default at 0.80. Callers may pass another
-#: level to plan_study.
-CONSERVATIVE_LEVEL = 0.80
-Z_CONSERVATIVE = float(stats.norm.ppf(CONSERVATIVE_LEVEL))
+#: Default assurance simulation shape per design (full
+#: mode): this many drawn ratios from the pilot's sampling
+#: distribution, with this many simulated studies read at
+#: each draw — 200 studies per design in total, as in the
+#: earlier rounds. Quick mode lowers both. Either way the
+#: counts actually used are printed in the output with the
+#: Monte Carlo SEs they buy.
+DEFAULT_N_DRAWS = 25
+DEFAULT_STUDIES_PER_DRAW = 8
+QUICK_N_DRAWS = 10
+QUICK_STUDIES_PER_DRAW = 5
 
 #: Bootstrap size for every simulated study's gate read — the
 #: shipped gate's own n_boot parameter, set to 500 so a full
@@ -179,65 +196,72 @@ _GATE_N_BOOT = 500
 _SIM_CHUNK_ELEMENTS = 4_000_000
 
 PROJECTION_NOTE = (
-    "projection from a pilot, not a verdict. Two decisive-"
-    "probability projections are reported. The point-based one "
-    "is a normal approximation on the log scale centred at the "
-    "pilot's estimated ratio, with analytic influence-function "
-    "variances; in the v0.2.0 validation it was optimistic in "
-    "both regimes (realised decisive rates 0.68 and 0.57 "
-    "against projected 0.80 and 0.81 at M = 1000), and it is "
-    "reported for comparison only. The conservative one — the "
-    "basis of the recommended design — is simulated: studies "
-    "are drawn from the pilot's fitted variance components, "
-    "centred at the conservative ratio (the end of the pilot's "
-    "interval for the log ratio closest to the nearest "
-    "equivalence bound, at the stated one-sided level, 0.80 "
-    "by default), and each is read with the shipped gate "
-    "itself (its bootstrap interval, boundary rule, cut "
-    "regimes and directional decision), so it prices the "
-    "pilot's own sampling error and the gate's actual width, "
-    "not an approximation of either. Each simulated "
-    "probability carries its Monte Carlo SE. Validation "
-    "(v0.2.1, VALIDATION.md): in the one regime where a "
-    "design was recommended, the realised decisive rate at "
-    "that design was 0.978 against the pre-written 0.75 bar "
-    "— a pass that shows the recommendation was safe, not "
-    "that the projection is well calibrated: the conservative "
-    "centre there (0.73) sat below the band, so the design "
-    "was sized for a refine, the truth (0.90) delivered "
-    "accepts, and the realised rate overshot the 0.80 target "
-    "by 0.18. In three of four regimes (pilots of 100-200 "
-    "units per side) no grid design reached the 0.80 target "
-    "on the conservative projection and no recommendation "
-    "was made; since v0.2.2 the planner then reports the "
-    "best design in the grid and a rough extrapolated size "
-    "that would reach the target, marked as an extrapolation "
-    "— neither is a recommendation. Validation (v0.2.2, "
-    "VALIDATION.md): the decisive bar (realised rate at "
-    "least 0.75 at the recommended design) FAILED in every "
-    "regime where a design was recommended, at both the "
-    "0.80 and the 0.70 level — realised rates 0.06 and 0.07 "
-    "where a pilot had read -2.8 SEs past the far side of "
-    "the band (small designs price as decisive at such a "
-    "centre and are not decisive at the truth), and 0.64 "
-    "and 0.43 where a pilot read -1.2 SEs the other way. "
-    "The 0.70 level fell short wherever 0.80 did, so the "
-    "default level stays 0.80 under the decision rule "
-    "frozen before that run. Read a recommended design as "
-    "the cheapest design this projection prices as "
-    "decisive — a floor to plan around, not a promise: "
-    "where the pilot's read may be far from the truth, the "
-    "realised decisive rate can fall well short of the "
-    "target. The "
-    "projected CI widths are analytic (influence-function): "
-    "validated from uniform-R pilots (within 5-9% of the "
-    "realised mean width), and overstated by 18% from the "
-    "one mixed-R pilot validated — outside the 12% bar, in "
-    "the conservative direction. The "
-    "pilot's variance components are themselves estimates, so "
+    "projection from a pilot, not a verdict. The decisive-"
+    "probability projection is ASSURANCE: the probability "
+    "of a decisive verdict averaged over the ratios the "
+    "pilot cannot rule out. The true log ratio is drawn "
+    "from the pilot's sampling distribution (normal, "
+    "centred at the pilot's estimated log ratio, with the "
+    "pilot's influence-function SE); at each drawn ratio, "
+    "studies are simulated from the pilot's fitted variance "
+    "components and read with the shipped gate itself (its "
+    "bootstrap interval, boundary rule, cut regimes and "
+    "directional decision), so the number prices the "
+    "pilot's own sampling error and the gate's actual "
+    "width. The variance components are held at the pilot "
+    "fit — component uncertainty beyond what the ratio's "
+    "SE already aggregates is not averaged. Each design "
+    "also reports a wrong-verdict probability under the "
+    "same averaging: the chance that the gate's verdict is "
+    "wrong for the drawn truth (refine when the truth is "
+    "inside the bounds, accept when it is outside). The "
+    "recommended design is the cheapest whose assurance "
+    "reaches the target, and each assurance carries its "
+    "Monte Carlo SE. A point-based normal approximation "
+    "centred at the pilot's point ratio is reported for "
+    "comparison only: in the v0.2.0 validation it was "
+    "optimistic in both regimes (realised decisive rates "
+    "0.68 and 0.57 against projected 0.80 and 0.81 at "
+    "M = 1000), and it never chooses the recommendation. "
+    "The single-ratio projections it and the conservative "
+    "centre (v0.2.1/0.2.2) priced designs from overstated "
+    "the realised decisive rate whenever the pilot was a "
+    "few SEs off; assurance replaces the single centre "
+    "with the average over the pilot's own uncertainty. "
+    "Read a recommended design as the cheapest design "
+    "whose averaged decisive probability reaches the "
+    "target — a recommendation can be too big or too "
+    "small: v0.2.1's overshot (realised 0.978 at a 0.80 "
+    "target, on the largest grid design) and v0.2.2's "
+    "undershot in every recommending regime (realised "
+    "0.06-0.64 against a 0.75 bar). The projected CI "
+    "widths are analytic (influence-function): usually "
+    "within about 5-9% of the realised mean width from "
+    "uniform-R pilots, but they can miss in both "
+    "directions — a uniform-R width in v0.2.2 was 13.3% "
+    "too narrow, and mixed-R pilots have overstated "
+    "widths by about 18-19% (the planner then promises a "
+    "wider interval than the study gets). The pilot's "
+    "variance components are themselves estimates, so "
     "every projection inherits the pilot's sampling "
     "uncertainty; a design that projects as decisive can "
-    "still abstain.")
+    "still abstain. The v0.3.0 validation (fresh pilots, "
+    "M = 200 per regime, the whole pipeline run end to "
+    "end) found the realised decisive rate within five "
+    "points of the reported assurance in three of five "
+    "judged regimes (balanced, high seed share, mixed-R); "
+    "it fell short in two — opposite_side (realised 0.57 "
+    "against 0.83 reported) and pilot_error (0.70 against "
+    "0.84) — and near_edge recommended too rarely to be "
+    "judged (48 of 200 pilots; realised 0.08 among them). "
+    "Realised wrong-verdict rates were at most 0.005 in "
+    "every judged cell, and one-stage projected widths "
+    "were within 5% of the realised widths in all six "
+    "regimes. Read the assurance figure as calibrated "
+    "for balanced, high-seed-share and mixed-R pilots, "
+    "and as optimistic for pilots whose estimated ratio "
+    "sits across the band from the truth and for small, "
+    "noisy pilots.")
 
 
 def _side_planner_components(side: dict) -> dict:
@@ -334,15 +358,18 @@ def _decisive_probability(theta_log: float, se: float,
 
 def _conservative_log_ratio(theta: float, se: float,
                             bounds=DEFAULT_BOUNDS,
-                            z: float = Z_CONSERVATIVE) -> float:
-    """The conservative centre for the decisive projection.
+                            z: float = 0.0) -> float:
+    """The conservative end of the pilot's interval for the log ratio.
 
-    The end of the pilot's interval for the log ratio —
-    theta +- z * se, z at the one-sided level (the default
-    is CONSERVATIVE_LEVEL) — closest to the nearest
-    equivalence-band edge. Pricing designs from that end,
-    rather than from the pilot's point read, is what keeps a
-    flattering pilot from shrinking the recommended design.
+    theta +- z * se, z at a stated one-sided level, closest
+    to the nearest equivalence-band edge. This was the
+    centre of the v0.2.1/0.2.2 decisive projection, dropped
+    in v0.3.0 when assurance replaced single-centre pricing;
+    it remains only as the centre of the frozen v0.3.0
+    validation's diagnostic variant (assurance draws centred
+    here instead of at the pilot estimate), which earns the
+    centring machinery its place back only under the
+    criterion written in tests/recovery/RESULTS.md.
     """
     ends = (theta - z * se, theta + z * se)
     edges = (float(np.log(bounds[0])), float(np.log(bounds[1])))
@@ -402,8 +429,167 @@ def _bootstrap_frames(rng, means, noise, n_boot: int):
     return tau2_b.reshape(c, n_boot), se_b.reshape(c, n_boot)
 
 
+def _counts_from_idx(idx, n):
+    """Counts (B, n) float64 from resample indices (B, n).
+
+    counts[b, i] is the number of times unit i appears in
+    row b of ``idx``.
+    """
+    idx = np.asarray(idx)
+    b = idx.shape[0]
+    offsets = (np.arange(b, dtype=np.int64) * n)[:, None]
+    # bincount over the flattened (row-offset + index) stream:
+    # the same counts np.add.at accumulated, at C speed
+    # instead of a scattered ufunc add (measured several
+    # times faster at the sizes the planner's read uses).
+    flat = np.bincount((offsets + idx).ravel(),
+                       minlength=b * n)
+    return flat.astype(np.float64).reshape(b, n)
+
+
+def _tau2_se_from_counts(counts, means, noise):
+    """Bootstrap tau2 and its IF-SE from a count matrix.
+
+    ``counts`` is (B, n) float64, ``means``/``noise`` are
+    (B, n) row-aligned arrays. Algebraically identical to
+    the gather computation (var of resampled means, ddof=1,
+    minus mean resampled noise, and _if_se_tau2 on the
+    resample): with C = counts, m = means, q = noise and
+    S1 = C@m, S2 = C@m^2, S3 = C@m^3, S4 = C@m^4,
+    Q1 = C@q, Q2 = C@q^2, T11 = C@(m*q), T21 = C@(m^2*q),
+    mu = S1/n, V = (S2 - S1^2/n)/(n-1), nu = Q1/n, the
+    resampled tau2 is V - nu and sum_j IF_j^2 equals
+    sum_i c_i*u_i^2 - (n-2)*V^2, where
+    u_i = (m_i - mu)^2 - (q_i - nu) and sum_i c_i*u_i^2
+    expands to the count-weighted sums used below.
+    Returns (tau2_b, se_b), each (B,).
+    """
+    counts = np.asarray(counts, dtype=np.float64)
+    means = np.asarray(means, dtype=np.float64)
+    noise = np.asarray(noise, dtype=np.float64)
+    b, n = counts.shape
+    sums = np.empty((b, 8), dtype=np.float64)
+    # Group contiguous rows sharing the same (means, noise)
+    # row -- in the fast path each study's row is repeated
+    # n_boot times -- so each group needs one (n x 8)
+    # feature matrix and one matmul counts @ F. If almost
+    # every row is distinct, fall back to the same sums
+    # computed directly (still one feature build per row
+    # group is wasteful there).
+    if b == 1:
+        starts = np.array([0])
+        ends = np.array([1])
+    else:
+        changed = np.any(means[1:] != means[:-1], axis=1) \
+            | np.any(noise[1:] != noise[:-1], axis=1)
+        starts = np.flatnonzero(
+            np.concatenate(([True], changed)))
+        ends = np.append(starts[1:], b)
+    if len(starts) > 128 and len(starts) > b // 4:
+        m = means
+        q = noise
+        m2 = m * m
+        sums[:, 0] = np.sum(counts * m, axis=1)
+        sums[:, 1] = np.sum(counts * m2, axis=1)
+        sums[:, 2] = np.sum(counts * (m2 * m), axis=1)
+        sums[:, 3] = np.sum(counts * (m2 * m2), axis=1)
+        sums[:, 4] = np.sum(counts * q, axis=1)
+        sums[:, 5] = np.sum(counts * (q * q), axis=1)
+        sums[:, 6] = np.sum(counts * (m * q), axis=1)
+        sums[:, 7] = np.sum(counts * (m2 * q), axis=1)
+    else:
+        for s, e in zip(starts, ends):
+            m = means[s]
+            q = noise[s]
+            m2 = m * m
+            feats = np.empty((n, 8), dtype=np.float64)
+            feats[:, 0] = m
+            feats[:, 1] = m2
+            feats[:, 2] = m2 * m
+            feats[:, 3] = m2 * m2
+            feats[:, 4] = q
+            feats[:, 5] = q * q
+            feats[:, 6] = m * q
+            feats[:, 7] = m2 * q
+            # counts @ feats, via einsum: the skinny
+            # (B x n) @ (n x 8) product is memory-bound, and
+            # einsum's single-threaded loop avoids the BLAS
+            # thread pool, whose spinning threads throttle
+            # the surrounding numpy work on CPU-quota hosts
+            # (measured: multi-threaded gemm made the full
+            # simulated read slower than the gather path at
+            # n >= 600 on a 1.5-CPU box, single-threaded it
+            # is several times faster).
+            sums[s:e] = np.einsum("bn,nk->bk", counts[s:e],
+                                  feats)
+    s1 = sums[:, 0]
+    s2 = sums[:, 1]
+    s3 = sums[:, 2]
+    s4 = sums[:, 3]
+    q1 = sums[:, 4]
+    q2 = sums[:, 5]
+    t11 = sums[:, 6]
+    t21 = sums[:, 7]
+    nf = float(n)
+    mu = s1 / nf
+    var_star = (s2 - s1 * s1 / nf) / (nf - 1.0)
+    nu = q1 / nf
+    tau2_b = var_star - nu
+    sum_u2 = (s4 - 4.0 * mu * s3 + 6.0 * mu * mu * s2
+              - 3.0 * nf * mu ** 4) \
+        - 2.0 * ((t21 - 2.0 * mu * t11 + mu * mu * q1)
+                 - nu * (s2 - nf * mu * mu)) \
+        + (q2 - nf * nu * nu)
+    sum_if2 = sum_u2 - (nf - 2.0) * var_star * var_star
+    np.maximum(sum_if2, 0.0, out=sum_if2)
+    se_b = np.sqrt(sum_if2) / nf
+    return tau2_b, se_b
+
+
+def _bootstrap_frames_fast(rng, means, noise, n_boot: int):
+    """Fast equivalent of _bootstrap_frames via counts.
+
+    The resample counts are multinomial(n, uniform) by
+    construction: they are the counts of iid uniform
+    resample indices (drawn with rng.integers and counted
+    with _counts_from_idx), which is exactly that
+    multinomial's distribution -- and far faster than
+    Generator.multinomial at large n, whose sequential
+    binomials over n categories measured slower than the
+    gather path itself at n >= 600. tau2 / IF-SE are then
+    computed via _tau2_se_from_counts, with means/noise
+    repeated row-wise to align with the counts.
+    Returns (tau2_b, se_b), each reshaped (c, n_boot).
+
+    The work is blocked over studies so the transient
+    index/count arrays stay cache-sized (an unblocked call
+    at c=20 studies, n_boot=500, n=1500 materialises
+    several ~120 MB arrays at once). Blocking changes
+    nothing numerically: the generator's output stream is
+    a fixed sequence however it is split into draw calls,
+    so the resamples are the same ones the unblocked call
+    draws, and each study's rows are computed from its own
+    counts exactly as before.
+    """
+    c, n = means.shape
+    tau2_b = np.empty((c, n_boot), dtype=np.float64)
+    se_b = np.empty((c, n_boot), dtype=np.float64)
+    block = max(1, int(2_000_000 // max(1, n_boot * n)))
+    for s in range(0, c, block):
+        e = min(c, s + block)
+        idx = rng.integers(0, n, size=((e - s) * n_boot, n))
+        counts = _counts_from_idx(idx, n)
+        means_rep = np.repeat(means[s:e], n_boot, axis=0)
+        noise_rep = np.repeat(noise[s:e], n_boot, axis=0)
+        t_b, s_b = _tau2_se_from_counts(counts, means_rep,
+                                        noise_rep)
+        tau2_b[s:e] = t_b.reshape(e - s, n_boot)
+        se_b[s:e] = s_b.reshape(e - s, n_boot)
+    return tau2_b, se_b
+
+
 def _gate_read_frames(frames: dict, R: int, rng,
-                      bounds=DEFAULT_BOUNDS) -> list:
+                      bounds=DEFAULT_BOUNDS, boot_fn=None) -> list:
     """Read a chunk of simulated studies with the shipped gate.
 
     ``frames`` maps "real"/"sim" to (means, noise) arrays of
@@ -451,9 +637,11 @@ def _gate_read_frames(frames: dict, R: int, rng,
         if _cut_regime(comps["real"], comps["sim"], {}, {}) \
                 is not None:
             refused[i] = True
+    if boot_fn is None:
+        boot_fn = _bootstrap_frames_fast
     boot, boot_se = {}, {}
     for source in sides:
-        boot[source], boot_se[source] = _bootstrap_frames(
+        boot[source], boot_se[source] = boot_fn(
             rng, frames[source][0], frames[source][1], _GATE_N_BOOT)
     trunc = {s: np.mean(boot[s] <= 0, axis=1) for s in sides}
     valid = (boot["real"] > 0) & (boot["sim"] > 0)
@@ -524,9 +712,10 @@ def _simulated_decisive(rng, n_units: int, R: int, gen: dict,
 
     ``gen`` maps "real"/"sim" to (tau2, sigma2) generation
     parameters — the pilot's fitted components, with the sim
-    side's tau2 set so the population ratio is the conservative
-    ratio. Studies are read in chunks sized to keep the
-    resample arrays in memory.
+    side's tau2 set so the population ratio is the ratio the
+    caller is pricing (a drawn ratio, under assurance).
+    Studies are read in chunks sized to keep the resample
+    arrays in memory.
     """
     counts = {"accept": 0, "refine": 0, "abstain": 0, "refused": 0}
     chunk = max(1, _SIM_CHUNK_ELEMENTS // (_GATE_N_BOOT * n_units))
@@ -545,28 +734,92 @@ def _simulated_decisive(rng, n_units: int, R: int, gen: dict,
             "refine": counts["refine"] / n_sim,
             "decisive": p,
             "mc_se": float(np.sqrt(p * (1.0 - p) / n_sim)),
+            "counts": counts,
             "n_simulated": int(n_sim)}
 
 
+def _assurance_simulation(rng, n_units: int, R: int,
+                          comps: dict, thetas: np.ndarray,
+                          studies_per_draw: int,
+                          bounds=DEFAULT_BOUNDS) -> dict:
+    """Assurance and wrong-verdict probability at one design.
+
+    ``thetas`` are the drawn log ratios (shared across
+    designs — common random numbers per draw index). At each
+    drawn ratio the sim side's tau2 is set so the population
+    ratio is exp(theta_draw) against the fitted real side;
+    both sides' per-draw noise stays at the pilot fit.
+    ``studies_per_draw`` studies are simulated and read with
+    the shipped gate at that population. A simulated verdict
+    is wrong when it is refine and the drawn truth is inside
+    the band, or accept and the drawn truth is outside it.
+
+    Returns the decisive share averaged over draws and
+    studies (the assurance), the wrong-verdict share, the
+    averaged accept/refine shares, and Monte Carlo SEs taken
+    across the per-draw shares (the standard error of the
+    draw-level mean, which prices both simulation levels).
+    """
+    tau2_real = comps["real"]["tau2"]
+    gen_real = (tau2_real, comps["real"]["sigma2_per_draw"])
+    lo_b, hi_b = float(bounds[0]), float(bounds[1])
+    d_shares, w_shares, a_shares, r_shares = [], [], [], []
+    total = 0
+    for theta_draw in thetas:
+        ratio_draw = float(np.exp(theta_draw))
+        gen = {"real": gen_real,
+               "sim": (tau2_real * ratio_draw ** 2,
+                       comps["sim"]["sigma2_per_draw"])}
+        res = _simulated_decisive(rng, n_units, R, gen,
+                                  int(studies_per_draw),
+                                  bounds=bounds)
+        inside = lo_b <= ratio_draw <= hi_b
+        wrong = res["refine"] if inside else res["accept"]
+        d_shares.append(res["decisive"])
+        w_shares.append(wrong)
+        a_shares.append(res["accept"])
+        r_shares.append(res["refine"])
+        total += res["n_simulated"]
+    k = len(thetas)
+
+    def _mean_se(shares):
+        arr = np.asarray(shares, dtype=float)
+        mean = float(np.mean(arr))
+        se = float(np.std(arr, ddof=1) / np.sqrt(k)) if k > 1 \
+            else 0.0
+        return mean, se
+
+    assurance, assurance_se = _mean_se(d_shares)
+    wrong_p, wrong_se = _mean_se(w_shares)
+    return {"assurance": assurance,
+            "assurance_mc_se": assurance_se,
+            "wrong_verdict_probability": wrong_p,
+            "wrong_verdict_probability_mc_se": wrong_se,
+            "accept": float(np.mean(a_shares)),
+            "refine": float(np.mean(r_shares)),
+            "n_simulated": int(total)}
+
+
 # ------------------------------------------------------------------
-# Extrapolation beyond the grid (v0.2.2)
+# Extrapolation beyond the grid (v0.2.2; assurance form v0.3.0)
 #
 # When no grid design reaches the target, the planner reports
-# a rough size that would: the analytic decisive curve at the
-# conservative ratio (the closed form of _decisive_probability,
-# centred at the conservative centre rather than the point
-# read), calibrated to the simulation at the best in-grid
-# design and inverted at the target. The calibration finds
-# the SE at which the analytic curve reproduces the best
-# design's simulated decisive probability; the ratio of that
-# SE to the best design's analytic SE is the factor by which
-# the shipped gate's decisiveness lags (or leads) the
-# analytic curve at this pilot's centre, and it is carried
-# to the target unchanged. The required SE is then priced on
-# an extended ladder of (n, R) under the caller's cost
-# model. Every step is an approximation stacked on the one
-# before, so the result is labelled an extrapolation
-# wherever it appears and is never the recommendation.
+# a rough size that would: the analytic decisive curve
+# averaged over the same drawn ratios the assurance
+# simulation used (the closed form of _decisive_probability
+# at each drawn ratio, averaged), calibrated to the
+# simulation at the best in-grid design and inverted at the
+# target. The calibration finds the SE at which the analytic
+# assurance curve reproduces the best design's simulated
+# assurance; the ratio of that SE to the best design's
+# analytic SE is the factor by which the shipped gate's
+# decisiveness lags (or leads) the analytic curve under
+# this pilot's draw distribution, and it is carried to the
+# target unchanged. The required SE is then priced on an
+# extended ladder of (n, R) under the caller's cost model.
+# Every step is an approximation stacked on the one before,
+# so the result is labelled an extrapolation wherever it
+# appears and is never the recommendation.
 # ------------------------------------------------------------------
 
 _EXTRAPOLATION_R_LADDER = (2, 3, 4, 5, 8, 10, 15, 20, 30, 40,
@@ -574,17 +827,18 @@ _EXTRAPOLATION_R_LADDER = (2, 3, 4, 5, 8, 10, 15, 20, 30, 40,
 _EXTRAPOLATION_N_CAP = 100_000
 
 
-def _analytic_decisive(theta_log: float, se: float,
-                       bounds=DEFAULT_BOUNDS) -> float:
-    """Analytic decisive probability at a centre and an SE."""
-    return _decisive_probability(theta_log, se,
-                                 bounds=bounds)["decisive"]
+def _analytic_assurance(thetas: np.ndarray, se: float,
+                        bounds=DEFAULT_BOUNDS) -> float:
+    """Analytic decisive probability averaged over drawn ratios."""
+    return float(np.mean([
+        _decisive_probability(float(t), se, bounds=bounds)["decisive"]
+        for t in thetas]))
 
 
-def _se_for_decisive(theta_log: float, p: float,
-                     se_ref: float,
-                     bounds=DEFAULT_BOUNDS) -> float | None:
-    """SE at which the analytic decisive curve crosses p.
+def _se_for_assurance(thetas: np.ndarray, p: float,
+                      se_ref: float,
+                      bounds=DEFAULT_BOUNDS) -> float | None:
+    """SE at which the analytic assurance curve crosses p.
 
     Scans a log ladder of SEs around se_ref for the first
     crossing of p from above (on the branch that matters for
@@ -592,28 +846,28 @@ def _se_for_decisive(theta_log: float, p: float,
     grows) and refines the crossing with brentq. None when
     the ladder shows no crossing — the analytic curve's
     decisive probability never falls to p (it bottoms out
-    near 0.10 at very large SEs), or never reaches p (a
-    centre sitting on a band edge reaches only about 0.5
-    however tight the interval).
+    near 0.10 at very large SEs), or never reaches p (draws
+    sitting on a band edge reach only about 0.5 however
+    tight the interval).
     """
     from scipy.optimize import brentq
 
     mults = np.exp(np.linspace(np.log(0.02), np.log(60.0),
                                240))
     ses = se_ref * mults
-    vals = [_analytic_decisive(theta_log, float(s), bounds)
+    vals = [_analytic_assurance(thetas, float(s), bounds)
             for s in ses]
     for i in range(len(ses) - 1):
         if vals[i] >= p > vals[i + 1]:
             return float(brentq(
-                lambda s: _analytic_decisive(theta_log, s,
-                                             bounds) - p,
+                lambda s: _analytic_assurance(thetas, s,
+                                              bounds) - p,
                 ses[i], ses[i + 1], xtol=1e-12))
     return None
 
 
 def _extrapolated_design(comps: dict, best: dict,
-                         theta_cons: float,
+                         thetas: np.ndarray,
                          target: float,
                          cost_per_unit: float,
                          cost_per_draw: float,
@@ -622,11 +876,11 @@ def _extrapolated_design(comps: dict, best: dict,
 
     ``best`` is the best in-grid design dict. Returns the
     extrapolated design dict, or None when the target cannot
-    be priced from this pilot's centre (no analytic crossing
-    at the target, or the size needed passes the ladder
-    cap). The construction is described in the section
-    comment above; the returned dict is marked as an
-    extrapolation in its fields and its basis.
+    be priced from this pilot's draw distribution (no
+    analytic crossing at the target, or the size needed
+    passes the ladder cap). The construction is described in
+    the section comment above; the returned dict is marked
+    as an extrapolation in its fields and its basis.
     """
     se_best = float(best["se_log_ratio"])
     n_simulated = int(best["n_simulated_studies"])
@@ -636,12 +890,11 @@ def _extrapolated_design(comps: dict, best: dict,
     # priced at the half-count 0.5 / n_simulated, the standard
     # continuity read; the calibration below is rough either
     # way and says so.
-    p_read = max(float(best["projected_decisive_probability"]),
+    p_read = max(float(best["assurance"]),
                  0.5 / n_simulated)
-    se_eff = _se_for_decisive(theta_cons, p_read, se_best,
-                              bounds)
-    se_tgt = _se_for_decisive(theta_cons, float(target),
-                              se_best, bounds)
+    se_eff = _se_for_assurance(thetas, p_read, se_best, bounds)
+    se_tgt = _se_for_assurance(thetas, float(target), se_best,
+                               bounds)
     if se_tgt is None:
         return None
     if se_eff is None:
@@ -669,10 +922,10 @@ def _extrapolated_design(comps: dict, best: dict,
         return None
     cost, n_x, r_x = min(candidates)
     basis = (
-        "extrapolation: the analytic decisive curve at the "
-        "conservative ratio, "
+        "extrapolation: the analytic decisive curve averaged "
+        "over the assurance draws, "
         + ("calibrated so it reproduces the best in-grid "
-           "design's simulated decisive probability, "
+           "design's simulated assurance, "
            if calibrated else
            "uncalibrated (the best in-grid design's simulated "
            "read sits below the analytic curve's floor), ")
@@ -687,89 +940,22 @@ def _extrapolated_design(comps: dict, best: dict,
             "basis": basis}
 
 
-def plan_study(df: pd.DataFrame, *,
-               replicate_scope: str | None = None,
-               bounds=DEFAULT_BOUNDS,
-               target_decisive: float = 0.80,
-               cost_per_unit: float = 1.0,
-               cost_per_draw: float = 0.1,
-               n_grid=None, r_grid=None,
-               n_sim: int | None = None, quick: bool = False,
-               level: float = CONSERVATIVE_LEVEL,
-               seed: int = 20261205) -> dict:
-    """Plan a decisive spread-gate study from a pilot table.
+def _pilot_fit(df: pd.DataFrame, replicate_scope):
+    """Fit the planner's components on a pilot (or stage-1) table.
 
-    ``df`` is a pilot in the standard schema (unit_id, source,
-    replicate, value). ``replicate_scope`` must be declared
-    explicitly (enforced contract, no default) and, as in F1,
-    every scope other than ``seed_only`` refuses (A8). The pilot
-    must carry replicates on the sim side (else A5: there is no
-    noise component to trade units against draws with), must have
-    at least the gate's unit floor of units on each side (else
-    A10), and a corrected side whose tau2 truncates at 0 refuses
-    (A1), exactly as in F1.
-
-    Returns a projection document (stage "planner"): the pilot's
-    components, the pilot ratio and its conservative counterpart,
-    and a table of candidate designs (n units per side x R draws
-    per unit) with the projected 90% CI width for the log ratio
-    (analytic, influence-function), two decisive probabilities —
-    the point-based normal approximation at the pilot's ratio
-    (reported for comparison) and the conservative simulated
-    probability (studies simulated from the pilot's fitted
-    components, centred at the conservative ratio, each read
-    with the shipped gate; ``n_sim`` studies per design under
-    ``seed``, Monte Carlo SE reported) — and a simple cost (both
-    sides at the same design; cost = 2 * n * (cost_per_unit +
-    R * cost_per_draw)). The cheapest design reaching
-    ``target_decisive`` ON THE CONSERVATIVE SIMULATED
-    probability is marked as the recommendation. When no grid
-    design reaches the target, there is no recommendation: the
-    document instead carries the best design in the grid (the
-    highest conservative simulated probability, with its Monte
-    Carlo SE) and a rough extrapolated (n x R) that would
-    reach the target, marked as an extrapolation — neither is
-    a recommendation. The conservative centre sits at the
-    one-sided ``level`` (default 0.80). ``n_sim`` defaults to
-    200 per design; ``quick=True`` lowers the default to 50
-    for interactive use (an explicit ``n_sim`` always wins).
-    This is a planning aid: it emits no verdict.
+    Returns (sides, comps, n_items, warnings). Refusals are
+    F1's vocabulary, exactly as plan_study has always applied
+    them: A8 for the scope contract, A5 when the table cannot
+    support the components (an empty side, no replicates on
+    the sim side, no positive spread, a bad schema), A1 when
+    a corrected side's tau2 truncates at 0, A10 when the
+    smaller side is below the gate's unit floor.
     """
     has_config = "config" in df.columns
     has_replicates = "replicate" in df.columns
-    validate_replicate_scope(replicate_scope, has_config=has_config,
+    validate_replicate_scope(replicate_scope,
+                             has_config=has_config,
                              has_replicates=has_replicates)
-    if not (0.0 < float(target_decisive) < 1.0):
-        raise Refusal("A5", "target_decisive must lie strictly "
-                            "between 0 and 1.")
-    if cost_per_unit < 0 or cost_per_draw < 0 \
-            or (cost_per_unit == 0 and cost_per_draw == 0):
-        raise Refusal("A5", "cost_per_unit and cost_per_draw must "
-                            "be non-negative and not both zero.")
-    if not (0.5 < float(level) < 1.0):
-        raise Refusal("A5", "level must lie strictly between "
-                            "0.5 and 1.0; it is the one-sided "
-                            "level of the conservative centre, "
-                            "and at or below 0.5 the centre is "
-                            "the point read itself — the v0.2.0 "
-                            "failure mode.")
-    if n_sim is None:
-        n_sim = QUICK_N_SIM if quick else DEFAULT_N_SIM
-        simulation_mode = "quick" if quick else "full"
-    else:
-        simulation_mode = "full"
-    if int(n_sim) < 20:
-        raise Refusal("A5", "n_sim must be at least 20; a "
-                            "simulated decisive probability from "
-                            "fewer studies carries a Monte Carlo "
-                            "SE too wide to price a design from.")
-    n_grid = sorted({int(n) for n in (n_grid or DEFAULT_N_GRID)})
-    r_grid = sorted({int(r) for r in (r_grid or DEFAULT_R_GRID)})
-    if any(n < 10 for n in n_grid) or any(r < 2 for r in r_grid):
-        raise Refusal("A5", "candidate designs need n_units >= 10 "
-                            "and R >= 2 (a design with R = 1 "
-                            "carries no replicates, so its spread "
-                            "cannot be seed-corrected).")
     scores, n_items = _replicate_scores(df)
     sides, comps = {}, {}
     for source in ("real", "sim"):
@@ -836,53 +1022,86 @@ def plan_study(df: pd.DataFrame, *,
                 "detectable tail weight, and the planner's normal "
                 "approximation is not validated there; treat the "
                 "projections for this pilot as optimistic.")
+    return sides, comps, n_items, warnings
+
+
+def _pilot_log_ratio(sides: dict, comps: dict):
+    """The fitted log ratio and its influence-function SE."""
     ratio = float(np.sqrt(comps["sim"]["tau2"]
                           / comps["real"]["tau2"]))
     theta = float(np.log(ratio))
-    # The pilot's own uncertainty on the log ratio, from the
-    # sides' influence functions at the pilot's actual design —
-    # the basis of the conservative centre.
     se_pilot = 0.5 * float(np.sqrt(
         _point_se_log_tau2(sides["real"]) ** 2
         + _point_se_log_tau2(sides["sim"]) ** 2))
-    theta_cons = _conservative_log_ratio(
-        theta, se_pilot, bounds=bounds,
-        z=float(stats.norm.ppf(float(level))))
-    ratio_cons = float(np.exp(theta_cons))
-    # Simulated population: the real side at its fitted
-    # components; the sim side's tau2 set so the population
-    # ratio is the conservative ratio, its noise the pilot's
-    # fitted sim noise.
-    gen = {"real": (comps["real"]["tau2"],
-                    comps["real"]["sigma2_per_draw"]),
-           "sim": (comps["real"]["tau2"] * ratio_cons ** 2,
-                   comps["sim"]["sigma2_per_draw"])}
-    rng = np.random.default_rng(seed)
+    return ratio, theta, se_pilot
+
+
+def _pilot_block(comps: dict) -> dict:
+    pilot = {}
+    for source in ("real", "sim"):
+        c = comps[source]
+        pilot[source] = {
+            "n_units": c["n_units"], "R_median": c["R_median"],
+            "R_min": c["R_min"], "R_max": c["R_max"],
+            "tau2": c["tau2"],
+            "sigma2_per_draw": c["sigma2_per_draw"],
+            "seed_share": c["seed_share"],
+            "corrected": c["corrected"],
+            "n_imputed_cells": c["n_imputed_cells"],
+        }
+    return pilot
+
+
+def _design_table(comps: dict, theta_point: float,
+                  draw_centre: float, draw_se: float, *,
+                  bounds, target_decisive: float,
+                  cost_per_unit: float, cost_per_draw: float,
+                  n_grid, r_grid, n_draws: int,
+                  studies_per_draw: int, rng) -> dict:
+    """The candidate-design table under the assurance construction.
+
+    Draws the log-ratio draws once (shared across designs —
+    common random numbers per draw index), then prices every
+    design: analytic width, the assurance simulation, and the
+    point-based comparison column. Returns the designs, the
+    recommendation / best / extrapolated blocks, and the
+    simulation runtime.
+    """
+    thetas = float(draw_centre) + float(draw_se) \
+        * rng.standard_normal(int(n_draws))
     designs = []
     sim_seconds = 0.0
     max_n, max_r = n_grid[-1], r_grid[-1]
     for n in n_grid:
         for r in r_grid:
             se = _log_ratio_se(comps, n, r)
-            probs = _decisive_probability(theta, se, bounds=bounds,
+            probs = _decisive_probability(theta_point, se,
+                                          bounds=bounds,
                                           n_units=n)
             cost = 2.0 * n * (float(cost_per_unit)
                               + r * float(cost_per_draw))
             if probs["below_floor_A10"]:
-                sim = {"accept": 0.0, "refine": 0.0, "decisive": 0.0,
-                       "mc_se": 0.0, "n_simulated": 0}
+                sim = {"assurance": 0.0, "assurance_mc_se": 0.0,
+                       "wrong_verdict_probability": 0.0,
+                       "wrong_verdict_probability_mc_se": 0.0,
+                       "accept": 0.0, "refine": 0.0,
+                       "n_simulated": 0}
             else:
                 t0 = time.perf_counter()
-                sim = _simulated_decisive(rng, n, r, gen, int(n_sim),
-                                          bounds=bounds)
+                sim = _assurance_simulation(
+                    rng, n, r, comps, thetas,
+                    int(studies_per_draw), bounds=bounds)
                 sim_seconds += time.perf_counter() - t0
             designs.append({
                 "n_units": int(n), "R": int(r),
                 "se_log_ratio": se,
                 "ci90_width_log": 2.0 * Z90 * se,
-                "projected_decisive_probability": sim["decisive"],
-                "projected_decisive_probability_mc_se":
-                    sim["mc_se"],
+                "assurance": sim["assurance"],
+                "assurance_mc_se": sim["assurance_mc_se"],
+                "wrong_verdict_probability":
+                    sim["wrong_verdict_probability"],
+                "wrong_verdict_probability_mc_se":
+                    sim["wrong_verdict_probability_mc_se"],
                 "projected_accept_probability": sim["accept"],
                 "projected_refine_probability": sim["refine"],
                 "n_simulated_studies": sim["n_simulated"],
@@ -896,7 +1115,7 @@ def plan_study(df: pd.DataFrame, *,
                 "on_grid_edge": bool(n == max_n or r == max_r),
                 "total_cost": float(cost),
                 "reaches_target": bool(
-                    sim["decisive"] >= float(target_decisive)),
+                    sim["assurance"] >= float(target_decisive)),
             })
     reaching = [d for d in designs if d["reaches_target"]]
     recommended = None
@@ -905,78 +1124,242 @@ def plan_study(df: pd.DataFrame, *,
     if reaching:
         best = min(reaching, key=lambda d: (d["total_cost"],
                                             d["n_units"], d["R"]))
-        recommended = {"n_units": best["n_units"], "R": best["R"],
-                       "total_cost": best["total_cost"],
-                       "projected_decisive_probability":
-                           best["projected_decisive_probability"],
-                       "projected_decisive_probability_mc_se":
-                           best["projected_decisive_probability_mc_se"],
-                       "projected_decisive_probability_point_based":
-                           best["projected_decisive_probability_point_based"],
-                       "ci90_width_log": best["ci90_width_log"],
-                       "on_grid_edge": best["on_grid_edge"],
-                       "basis": "conservative simulated projection "
-                                "(see projection_note)"}
+        recommended = {
+            "n_units": best["n_units"], "R": best["R"],
+            "total_cost": best["total_cost"],
+            "assurance": best["assurance"],
+            "assurance_mc_se": best["assurance_mc_se"],
+            "wrong_verdict_probability":
+                best["wrong_verdict_probability"],
+            "projected_decisive_probability_point_based":
+                best["projected_decisive_probability_point_based"],
+            "ci90_width_log": best["ci90_width_log"],
+            "on_grid_edge": best["on_grid_edge"],
+            "basis": "assurance (see projection_note): the "
+                     "cheapest design whose assurance — the "
+                     "decisive probability averaged over the "
+                     "ratios the pilot cannot rule out — "
+                     "reaches the target"}
     else:
         simulated = [d for d in designs
                      if not d["below_floor_A10"]] or designs
         top = max(simulated,
-                  key=lambda d: (
-                      d["projected_decisive_probability"],
-                      -d["total_cost"], -d["n_units"], -d["R"]))
+                  key=lambda d: (d["assurance"],
+                                 -d["total_cost"], -d["n_units"],
+                                 -d["R"]))
         best_design = {
             "n_units": top["n_units"], "R": top["R"],
             "total_cost": top["total_cost"],
-            "projected_decisive_probability":
-                top["projected_decisive_probability"],
-            "projected_decisive_probability_mc_se":
-                top["projected_decisive_probability_mc_se"],
+            "assurance": top["assurance"],
+            "assurance_mc_se": top["assurance_mc_se"],
+            "wrong_verdict_probability":
+                top["wrong_verdict_probability"],
             "projected_accept_probability":
                 top["projected_accept_probability"],
             "projected_refine_probability":
                 top["projected_refine_probability"],
             "ci90_width_log": top["ci90_width_log"],
             "on_grid_edge": top["on_grid_edge"],
-            "basis": "best design in the grid by the "
-                     "conservative simulated decisive "
-                     "probability — not a recommendation: no "
-                     "grid design reached the target"}
+            "basis": "best design in the grid by assurance "
+                     "— not a recommendation: no grid design "
+                     "reached the target"}
         extrapolated = _extrapolated_design(
-            comps, top, theta_cons, float(target_decisive),
+            comps, top, thetas, float(target_decisive),
             float(cost_per_unit), float(cost_per_draw),
             bounds=bounds)
-    pilot = {}
-    for source in ("real", "sim"):
-        c = comps[source]
-        pilot[source] = {
-            "n_units": c["n_units"], "R_median": c["R_median"],
-            "R_min": c["R_min"], "R_max": c["R_max"],
-            "tau2": c["tau2"], "sigma2_per_draw": c["sigma2_per_draw"],
-            "seed_share": c["seed_share"],
-            "corrected": c["corrected"],
-            "n_imputed_cells": c["n_imputed_cells"],
-        }
+    return {"designs": designs,
+            "recommended_design": recommended,
+            "best_design": best_design,
+            "extrapolated_design": extrapolated,
+            "thetas": thetas,
+            "sim_seconds": sim_seconds}
+
+
+def _stage1_design(chosen: dict | None, source: str) -> dict | None:
+    """The two-stage option's stage-1 design from a chosen design."""
+    if chosen is None:
+        return None
+    return {
+        "n_units": int(max(-(-chosen["n_units"] // 2),
+                           FEW_UNITS_FLOOR)),
+        "R": int(chosen["R"]),
+        "source_design": source,
+        "basis": "stage 1 of the two-stage option: half the "
+                 f"{source} design's units per side (rounded "
+                 "up, at least the gate's unit floor) at its "
+                 "R. Collect stage 1, re-plan with plan_stage2 "
+                 "on the stage-1 data, and read the final "
+                 "verdict on all data with the shipped gate."}
+
+
+def _check_plan_args(target_decisive, cost_per_unit,
+                     cost_per_draw, n_draws, studies_per_draw,
+                     n_grid, r_grid):
+    if not (0.0 < float(target_decisive) < 1.0):
+        raise Refusal("A5", "target_decisive must lie strictly "
+                            "between 0 and 1.")
+    if cost_per_unit < 0 or cost_per_draw < 0 \
+            or (cost_per_unit == 0 and cost_per_draw == 0):
+        raise Refusal("A5", "cost_per_unit and cost_per_draw must "
+                            "be non-negative and not both zero.")
+    if int(n_draws) < 2:
+        raise Refusal("A5", "n_draws must be at least 2; the "
+                            "assurance Monte Carlo SE is taken "
+                            "across draws, and one draw is the "
+                            "single-centre construction the "
+                            "assurance average replaces.")
+    if int(studies_per_draw) < 5:
+        raise Refusal("A5", "n_sim (studies per draw) must be "
+                            "at least 5; a per-draw decisive "
+                            "share from fewer studies is too "
+                            "coarse to average.")
+    if any(n < 10 for n in n_grid) or any(r < 2 for r in r_grid):
+        raise Refusal("A5", "candidate designs need n_units >= 10 "
+                            "and R >= 2 (a design with R = 1 "
+                            "carries no replicates, so its spread "
+                            "cannot be seed-corrected).")
+
+
+def _resolve_sim_shape(n_draws, n_sim, quick):
+    """(n_draws, studies_per_draw, mode) from the caller's shape."""
+    if n_draws is None:
+        n_draws = QUICK_N_DRAWS if quick else DEFAULT_N_DRAWS
+    if n_sim is None:
+        n_sim = QUICK_STUDIES_PER_DRAW if quick \
+            else DEFAULT_STUDIES_PER_DRAW
+    mode = "quick" if (quick and n_draws == QUICK_N_DRAWS
+                       and n_sim == QUICK_STUDIES_PER_DRAW) \
+        else "full"
+    return int(n_draws), int(n_sim), mode
+
+
+#: The refit plan_stage2 applies by default. Which variant
+#: ships is a validation outcome under the rule frozen in
+#: tests/recovery/RESULTS.md (planner rebuild validation,
+#: v0.3.0): full refit unless its realised wrong-verdict
+#: rate breaches the wrong-verdict bar where the one-stage
+#: pipeline's does not, or in two or more regimes — then
+#: nuisance-only, and if that also breaches, the fixed
+#: split. The v0.3.0 validation's outcome is recorded in
+#: VALIDATION.md.
+DEFAULT_REFIT = "full"
+
+
+def plan_study(df: pd.DataFrame, *,
+               replicate_scope: str | None = None,
+               bounds=DEFAULT_BOUNDS,
+               target_decisive: float = 0.80,
+               cost_per_unit: float = 1.0,
+               cost_per_draw: float = 0.1,
+               n_grid=None, r_grid=None,
+               n_draws: int | None = None,
+               n_sim: int | None = None, quick: bool = False,
+               seed: int = 20261205,
+               draw_centre: float | None = None) -> dict:
+    """Plan a decisive spread-gate study from a pilot table.
+
+    ``df`` is a pilot in the standard schema (unit_id, source,
+    replicate, value). ``replicate_scope`` must be declared
+    explicitly (enforced contract, no default) and, as in F1,
+    every scope other than ``seed_only`` refuses (A8). The pilot
+    must carry replicates on the sim side (else A5: there is no
+    noise component to trade units against draws with), must have
+    at least the gate's unit floor of units on each side (else
+    A10), and a corrected side whose tau2 truncates at 0 refuses
+    (A1), exactly as in F1.
+
+    Returns a projection document (stage "planner"): the pilot's
+    components and ratio, and a table of candidate designs
+    (n units per side x R draws per unit) with the projected 90%
+    CI width for the log ratio (analytic, influence-function),
+    the ASSURANCE — the decisive probability averaged over the
+    ratios the pilot cannot rule out: the log ratio is drawn
+    from Normal(pilot estimate, pilot IF SE^2), ``n_draws``
+    draws shared across designs, and at each draw ``n_sim``
+    studies are simulated from the pilot's fitted components
+    and read with the shipped gate — the wrong-verdict
+    probability under the same averaging, and a simple cost
+    (both sides at the same design; cost = 2 * n *
+    (cost_per_unit + R * cost_per_draw)). A point-based
+    normal-approximation decisive probability is reported per
+    design as a labelled comparison column; it never chooses
+    the recommendation. The cheapest design whose assurance
+    reaches ``target_decisive`` is marked as the
+    recommendation. When no grid design reaches the target,
+    there is no recommendation: the document instead carries
+    the best design in the grid (the highest assurance, with
+    its Monte Carlo SE) and a rough extrapolated (n x R) that
+    would reach the target, marked as an extrapolation —
+    neither is a recommendation. The document also carries a
+    stage-1 design for the two-stage option (see
+    plan_stage2). Defaults are ``n_draws`` = 25 draws with
+    ``n_sim`` = 8 studies per draw (200 studies per design);
+    ``quick=True`` lowers the defaults to 10 x 5 for
+    interactive use (explicit values always win). ``draw_centre``
+    overrides the centre of the draw distribution — a
+    diagnostic hook used by the validation harness, not a
+    planning input. This is a planning aid: it emits no
+    verdict.
+    """
+    n_grid = sorted({int(n) for n in (n_grid or DEFAULT_N_GRID)})
+    r_grid = sorted({int(r) for r in (r_grid or DEFAULT_R_GRID)})
+    n_draws, n_sim, simulation_mode = _resolve_sim_shape(
+        n_draws, n_sim, quick)
+    _check_plan_args(target_decisive, cost_per_unit,
+                     cost_per_draw, n_draws, n_sim, n_grid, r_grid)
+    sides, comps, n_items, warnings = _pilot_fit(
+        df, replicate_scope)
+    ratio, theta, se_pilot = _pilot_log_ratio(sides, comps)
+    centre = theta if draw_centre is None else float(draw_centre)
+    rng = np.random.default_rng(seed)
+    table = _design_table(
+        comps, theta, centre, se_pilot, bounds=bounds,
+        target_decisive=float(target_decisive),
+        cost_per_unit=float(cost_per_unit),
+        cost_per_draw=float(cost_per_draw),
+        n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
+        studies_per_draw=n_sim, rng=rng)
+    recommended = table["recommended_design"]
+    chosen = recommended if recommended is not None \
+        else table["best_design"]
     out = {
         "tool": "spreadgate",
         "stage": "planner",
         "replicate_scope": str(replicate_scope),
         "bounds": [float(bounds[0]), float(bounds[1])],
-        "pilot": pilot,
+        "pilot": _pilot_block(comps),
         "pilot_ratio": ratio,
         "pilot_log_ratio": theta,
         "pilot_log_ratio_se": se_pilot,
-        "conservative": {
-            "level_one_sided": float(level),
-            "log_ratio": theta_cons,
-            "ratio": ratio_cons,
-            "definition": "the end of the pilot's interval for "
-                          "the log ratio (pilot estimate +- "
-                          "z * influence-function SE, z at the "
-                          "stated one-sided level) closest to "
-                          "the nearest equivalence-band edge; "
-                          "the simulated decisive projections "
-                          "are centred here, not at the pilot's "
-                          "point ratio"},
+        "assurance": {
+            "n_draws": int(n_draws),
+            "studies_per_draw": int(n_sim),
+            "draw_centre_log_ratio": centre,
+            "draw_centre": ("pilot estimate"
+                            if draw_centre is None else
+                            "caller-supplied (diagnostic)"),
+            "definition": "the true log ratio is drawn from "
+                          "Normal(draw centre, pilot "
+                          "influence-function SE^2); at each "
+                          "draw, studies are simulated from "
+                          "the pilot's fitted variance "
+                          "components (the sim side's tau2 set "
+                          "so the population ratio is the "
+                          "drawn ratio, its noise the pilot's "
+                          "fitted noise) and read with the "
+                          "shipped gate; assurance is the "
+                          "decisive share averaged over draws "
+                          "and studies, and the wrong-verdict "
+                          "probability is the share of "
+                          "simulated verdicts wrong for their "
+                          "drawn truth (refine with the truth "
+                          "inside the bounds, accept with it "
+                          "outside). Draws are shared across "
+                          "designs (common random numbers). "
+                          "Variance components are held at "
+                          "the pilot fit: component uncertainty "
+                          "beyond what the ratio's SE already "
+                          "aggregates is not averaged."},
         "pilot_n_items": n_items,
         "target_decisive_probability": float(target_decisive),
         "cost_model": {
@@ -988,26 +1371,31 @@ def plan_study(df: pd.DataFrame, *,
                     "per draw) price a unit at ten draws; set them "
                     "to your own costs before comparing designs."},
         "simulation": {
-            "n_sim_per_design": int(n_sim),
+            "n_draws": int(n_draws),
+            "studies_per_draw": int(n_sim),
+            "studies_per_design": int(n_draws * n_sim),
             "mode": simulation_mode,
             "seed": int(seed),
             "gate_n_boot": _GATE_N_BOOT,
-            "runtime_seconds": float(sim_seconds),
-            "basis": "per design, n_sim studies simulated from "
-                     "the pilot's fitted components, centred "
-                     "at the conservative ratio, generated at "
-                     "the unit level (unit means and noise "
-                     "terms) and read with the shipped gate "
-                     "(bootstrap interval, boundary rule, cut "
-                     "regimes, A9/A10 screens, directional "
-                     "decision); designs below the gate's unit "
-                     "floor are not simulated — their decisive "
-                     "probability is 0 by construction"},
-        "designs": designs,
+            "runtime_seconds": float(table["sim_seconds"]),
+            "basis": "per design, n_draws drawn ratios x "
+                     "n_sim studies simulated from the pilot's "
+                     "fitted components, generated at the unit "
+                     "level (unit means and noise terms) and "
+                     "read with the shipped gate (bootstrap "
+                     "interval, boundary rule, cut regimes, "
+                     "A9/A10 screens, directional decision); "
+                     "designs below the gate's unit floor are "
+                     "not simulated — their assurance is 0 by "
+                     "construction"},
+        "designs": table["designs"],
         "recommendation_status": ("recommended"
                                   if recommended is not None
                                   else "no_recommendation"),
         "recommended_design": recommended,
+        "stage1_design": _stage1_design(
+            chosen,
+            "recommended" if recommended is not None else "best"),
         "warnings": warnings,
         "projection_note": PROJECTION_NOTE,
         "what_this_is_not": "not a verdict: the planner gates "
@@ -1021,9 +1409,184 @@ def plan_study(df: pd.DataFrame, *,
         # no-recommendation status. They exist only in this
         # branch — an extrapolated design never appears next
         # to a recommendation.
-        out["best_design"] = best_design
-        out["extrapolated_design"] = extrapolated
+        out["best_design"] = table["best_design"]
+        out["extrapolated_design"] = table["extrapolated_design"]
     return _round(out)
+
+
+def plan_stage2(stage1_df: pd.DataFrame, *,
+                replicate_scope: str | None = None,
+                original_plan: dict | None = None,
+                refit: str = DEFAULT_REFIT,
+                bounds=DEFAULT_BOUNDS,
+                target_decisive: float = 0.80,
+                cost_per_unit: float = 1.0,
+                cost_per_draw: float = 0.1,
+                n_grid=None, r_grid=None,
+                n_draws: int | None = None,
+                n_sim: int | None = None, quick: bool = False,
+                seed: int = 20261206) -> dict:
+    """Size stage 2 of a two-stage study from the stage-1 data.
+
+    ``stage1_df`` is the collected stage-1 table (standard
+    schema; collected at the stage-1 design plan_study
+    returned). The re-plan refits on it and returns a
+    stage-2 design: the additional units per side to collect
+    (at the re-plan's chosen R) so the combined study reaches
+    the re-plan's recommended — or, if none reaches the
+    target, best — total design. The final verdict uses all
+    data (stage 1 + stage 2) with the shipped gate
+    (build_f1_report); this function emits no verdict.
+
+    ``refit`` selects what the re-plan takes from the
+    stage-1 data:
+
+    - "full": everything — variance components, and the
+      assurance draw centre and SE from the stage-1 fit;
+    - "nuisance": the variance components from the stage-1
+      fit, but the draw centre and SE are the ORIGINAL
+      pilot's (taken from ``original_plan``, the plan_study
+      document the stage-1 design came from — required);
+    - "none": no refit at all — stage 2 is the remainder of
+      the original plan's recommended (or best) design
+      (``original_plan`` required), and no simulation runs.
+
+    Which refit ships as the default is a validation outcome
+    under the rule frozen in tests/recovery/RESULTS.md
+    (v0.3.0); DEFAULT_REFIT records it, and VALIDATION.md
+    reports the measured wrong-verdict rates behind it.
+    Refusals on the stage-1 table are the planner's usual
+    A8/A5/A1/A10.
+    """
+    if refit not in ("full", "nuisance", "none"):
+        raise Refusal("A5", "refit must be 'full', 'nuisance' "
+                            "or 'none'.")
+    sides, comps, n_items, warnings = _pilot_fit(
+        stage1_df, replicate_scope)
+    ratio1, theta1, se1 = _pilot_log_ratio(sides, comps)
+    stage1_n = min(comps["real"]["n_units"],
+                   comps["sim"]["n_units"])
+    base = {
+        "tool": "spreadgate",
+        "stage": "planner_stage2",
+        "replicate_scope": str(replicate_scope),
+        "bounds": [float(bounds[0]), float(bounds[1])],
+        "refit": refit,
+        "stage1": _pilot_block(comps),
+        "stage1_ratio": ratio1,
+        "stage1_log_ratio": theta1,
+        "stage1_log_ratio_se": se1,
+        "stage1_units_per_side": int(stage1_n),
+        "stage1_n_items": n_items,
+        "warnings": warnings,
+        "what_this_is_not": "not a verdict: the final verdict "
+                            "uses all data (stage 1 + stage 2) "
+                            "with the shipped gate — run "
+                            "build_f1_report on the combined "
+                            "table.",
+    }
+    if refit == "none":
+        if original_plan is None:
+            raise Refusal("A5", "refit='none' sizes stage 2 as "
+                                "the remainder of the original "
+                                "plan's design; pass "
+                                "original_plan (the plan_study "
+                                "document).")
+        total = original_plan.get("recommended_design") \
+            or original_plan.get("best_design")
+        if total is None:
+            raise Refusal("A5", "the original plan carries no "
+                                "recommended or best design to "
+                                "take the remainder of.")
+        additional = max(0, int(total["n_units"]) - stage1_n)
+        base.update({
+            "designs": [],
+            "recommendation_status":
+                original_plan.get("recommendation_status"),
+            "stage2_additional_design": {
+                "additional_units_per_side": int(additional),
+                "R": int(total["R"]),
+                "total_units_per_side": int(stage1_n + additional),
+                "basis": "fixed split: stage 2 is the remainder "
+                         "of the original plan's "
+                         f"{'recommended' if original_plan.get('recommended_design') else 'best'} "
+                         "design; nothing was refit on the "
+                         "stage-1 data and no simulation ran"},
+            "projection_note": PROJECTION_NOTE})
+        return _round(base)
+    if refit == "nuisance":
+        if original_plan is None:
+            raise Refusal("A5", "refit='nuisance' takes the "
+                                "draw centre and SE from the "
+                                "original pilot; pass "
+                                "original_plan (the plan_study "
+                                "document the stage-1 design "
+                                "came from).")
+        centre = float(original_plan["pilot_log_ratio"])
+        draw_se = float(original_plan["pilot_log_ratio_se"])
+        centre_label = "original pilot estimate (nuisance-only " \
+                       "refit: components from the stage-1 data)"
+    else:
+        centre, draw_se = theta1, se1
+        centre_label = "stage-1 fit (full refit)"
+    n_grid = sorted({int(n) for n in (n_grid or DEFAULT_N_GRID)})
+    r_grid = sorted({int(r) for r in (r_grid or DEFAULT_R_GRID)})
+    n_draws, n_sim, simulation_mode = _resolve_sim_shape(
+        n_draws, n_sim, quick)
+    _check_plan_args(target_decisive, cost_per_unit,
+                     cost_per_draw, n_draws, n_sim, n_grid, r_grid)
+    rng = np.random.default_rng(seed)
+    table = _design_table(
+        comps, theta1, centre, draw_se, bounds=bounds,
+        target_decisive=float(target_decisive),
+        cost_per_unit=float(cost_per_unit),
+        cost_per_draw=float(cost_per_draw),
+        n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
+        studies_per_draw=n_sim, rng=rng)
+    recommended = table["recommended_design"]
+    chosen = recommended if recommended is not None \
+        else table["best_design"]
+    additional = max(0, int(chosen["n_units"]) - stage1_n) \
+        if chosen is not None else 0
+    base.update({
+        "target_decisive_probability": float(target_decisive),
+        "assurance": {
+            "n_draws": int(n_draws),
+            "studies_per_draw": int(n_sim),
+            "draw_centre_log_ratio": centre,
+            "draw_centre": centre_label,
+            "definition": "as in plan_study, with the "
+                          "components and centre the refit "
+                          "mode selects (see the refit field)"},
+        "simulation": {
+            "n_draws": int(n_draws),
+            "studies_per_draw": int(n_sim),
+            "studies_per_design": int(n_draws * n_sim),
+            "mode": simulation_mode,
+            "seed": int(seed),
+            "gate_n_boot": _GATE_N_BOOT,
+            "runtime_seconds": float(table["sim_seconds"])},
+        "designs": table["designs"],
+        "recommendation_status": ("recommended"
+                                  if recommended is not None
+                                  else "no_recommendation"),
+        "recommended_design": recommended,
+        "stage2_additional_design": {
+            "additional_units_per_side": int(additional),
+            "R": int(chosen["R"]) if chosen is not None else None,
+            "total_units_per_side": int(stage1_n + additional),
+            "basis": "the re-plan's "
+                     f"{'recommended' if recommended is not None else 'best'} "
+                     "total design minus the stage-1 units "
+                     "already collected; collect the additional "
+                     "units per side at this R and read the "
+                     "final verdict on all data with the "
+                     "shipped gate"},
+        "projection_note": PROJECTION_NOTE})
+    if recommended is None:
+        base["best_design"] = table["best_design"]
+        base["extrapolated_design"] = table["extrapolated_design"]
+    return _round(base)
 
 
 def render_planner_markdown(plan: dict) -> str:
@@ -1035,7 +1598,7 @@ def render_planner_markdown(plan: dict) -> str:
     def f(x):
         return str(x)
 
-    cons = plan["conservative"]
+    asu = plan["assurance"]
     sim = plan["simulation"]
     lines = [
         "# spreadgate study planner",
@@ -1043,9 +1606,10 @@ def render_planner_markdown(plan: dict) -> str:
         "## Pilot",
         f"pilot spread ratio (sim/real): {f(plan['pilot_ratio'])}",
         f"pilot log-ratio SE: {f(plan['pilot_log_ratio_se'])}",
-        f"conservative ratio (one-sided level "
-        f"{f(cons['level_one_sided'])}, the interval end nearest "
-        f"the band edge): {f(cons['ratio'])}",
+        f"assurance: {f(asu['n_draws'])} drawn ratios x "
+        f"{f(asu['studies_per_draw'])} studies per design, "
+        f"draw centre {asu['draw_centre']} (log ratio "
+        f"{f(asu['draw_centre_log_ratio'])})",
         f"replicate scope: {plan['replicate_scope']}",
         f"equivalence bounds: [{f(plan['bounds'][0])}, "
         f"{f(plan['bounds'][1])}]",
@@ -1060,27 +1624,28 @@ def render_planner_markdown(plan: dict) -> str:
     lines += [
         "",
         "## Recommended design",
-        f"target decisive probability: "
+        f"target decisive probability (assurance): "
         f"{f(plan['target_decisive_probability'])}",
     ]
     rec = plan["recommended_design"]
     if rec is None:
         lines.append(
             "no design in the grid reaches the target decisive "
-            "probability on the conservative simulated "
-            "projection, so there is no recommendation; the "
-            "best design in the grid and a rough extrapolated "
-            "size follow, and neither is a recommendation.")
+            "probability on the assurance projection, so there "
+            "is no recommendation; the best design in the grid "
+            "and a rough extrapolated size follow, and neither "
+            "is a recommendation.")
         bd = plan["best_design"]
         lines += [
             f"best design in the grid (not a recommendation): "
             f"n_units {f(bd['n_units'])} per side x R "
             f"{f(bd['R'])} draws per unit",
-            f"its projected decisive probability (conservative, "
-            f"simulated): "
-            f"{f(bd['projected_decisive_probability'])} "
-            f"(Monte Carlo SE "
-            f"{f(bd['projected_decisive_probability_mc_se'])})",
+            f"its assurance (decisive probability averaged "
+            f"over the pilot's uncertainty): "
+            f"{f(bd['assurance'])} "
+            f"(Monte Carlo SE {f(bd['assurance_mc_se'])})",
+            f"its wrong-verdict probability: "
+            f"{f(bd['wrong_verdict_probability'])}",
             f"its projected 90% CI width (log ratio): "
             f"{f(bd['ci90_width_log'])}",
             f"its total cost: {f(bd['total_cost'])}",
@@ -1096,9 +1661,9 @@ def render_planner_markdown(plan: dict) -> str:
             lines.append(
                 "extrapolated design: none — the target cannot "
                 "be priced by extrapolation from this pilot's "
-                "conservative centre (the size needed passes "
-                "the extrapolation ladder's cap, or the centre "
-                "sits where no interval reaches the target); a "
+                "draw distribution (the size needed passes "
+                "the extrapolation ladder's cap, or the draws "
+                "sit where no interval reaches the target); a "
                 "bigger pilot is the lever.")
         else:
             lines += [
@@ -1113,11 +1678,11 @@ def render_planner_markdown(plan: dict) -> str:
         lines += [
             f"collect n_units {f(rec['n_units'])} per side x R "
             f"{f(rec['R'])} draws per unit",
-            f"projected decisive probability (conservative, "
-            f"simulated): "
-            f"{f(rec['projected_decisive_probability'])} "
-            f"(Monte Carlo SE "
-            f"{f(rec['projected_decisive_probability_mc_se'])})",
+            f"assurance (decisive probability averaged over "
+            f"the pilot's uncertainty): {f(rec['assurance'])} "
+            f"(Monte Carlo SE {f(rec['assurance_mc_se'])})",
+            f"wrong-verdict probability: "
+            f"{f(rec['wrong_verdict_probability'])}",
             f"projected decisive probability (point-based, for "
             f"comparison): "
             f"{f(rec['projected_decisive_probability_point_based'])}",
@@ -1132,12 +1697,22 @@ def render_planner_markdown(plan: dict) -> str:
                 "the grid, not the cost model, bounded this "
                 "choice; pass wider n_grid / r_grid to look "
                 "beyond it.")
+    s1 = plan.get("stage1_design")
+    if s1 is not None:
+        lines.append(
+            f"two-stage option: stage 1 = n_units "
+            f"{f(s1['n_units'])} per side x R {f(s1['R'])} "
+            f"draws per unit, then re-plan with plan_stage2 "
+            f"on the stage-1 data; the final verdict uses all "
+            f"data with the shipped gate.")
     lines += [
         f"cost model: {f(plan['cost_model']['cost_per_unit'])} per "
         f"unit, {f(plan['cost_model']['cost_per_draw'])} per draw "
         "(both sides at the same design)",
-        f"simulation: {f(sim['n_sim_per_design'])} studies per "
-        f"design, seed {f(sim['seed'])}, gate bootstrap "
+        f"simulation: {f(sim['n_draws'])} draws x "
+        f"{f(sim['studies_per_draw'])} studies = "
+        f"{f(sim['studies_per_design'])} studies per design, "
+        f"seed {f(sim['seed'])}, gate bootstrap "
         f"{f(sim['gate_n_boot'])}, runtime "
         f"{f(sim['runtime_seconds'])} seconds, mode "
         f"{f(sim['mode'])}",
@@ -1146,12 +1721,12 @@ def render_planner_markdown(plan: dict) -> str:
     ]
     for d in plan["designs"]:
         lines.append(
-            f"n_units {f(d['n_units'])}, R {f(d['R'])}: projected "
-            f"decisive probability "
-            f"{f(d['projected_decisive_probability'])} (accept "
-            f"{f(d['projected_accept_probability'])}, refine "
-            f"{f(d['projected_refine_probability'])}, Monte Carlo "
-            f"SE {f(d['projected_decisive_probability_mc_se'])}, "
+            f"n_units {f(d['n_units'])}, R {f(d['R'])}: assurance "
+            f"{f(d['assurance'])} (Monte Carlo SE "
+            f"{f(d['assurance_mc_se'])}, wrong-verdict "
+            f"probability {f(d['wrong_verdict_probability'])}, "
+            f"accept {f(d['projected_accept_probability'])}, "
+            f"refine {f(d['projected_refine_probability'])}, "
             f"point-based "
             f"{f(d['projected_decisive_probability_point_based'])}), "
             f"90% CI width (log) {f(d['ci90_width_log'])}, cost "

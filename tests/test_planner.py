@@ -1,18 +1,23 @@
 """Study planner: analytic case, monotonicity, trade-off, refusals,
-JSON/rendering identity, and the v0.2.1 decisive-probability fix
-(conservative centre, simulated gate reads, reproducibility).
+JSON/rendering identity, and the v0.3.0 assurance construction
+(draw-averaged decisive probability, wrong-verdict probability,
+two-stage option).
 
 The planner projects units x draws for a decisive gate verdict
 from a pilot. Interval widths are analytic (influence-function
 variances, no bootstrap); decisive probabilities come in two
 reported kinds — a point-based normal approximation (never the
-basis of the recommendation) and a conservative simulated
-probability (studies simulated from the pilot's fitted
-components, centred at the conservative ratio, read with the
-shipped gate). These tests pin the analytic formula against a
-hand-derived value, the shape of the projections, the
-units-against-draws trade-off, the refusal vocabulary shared
-with F1, and the fix's three named behaviours.
+basis of the recommendation) and the ASSURANCE (since v0.3.0):
+the decisive probability averaged over the ratios the pilot
+cannot rule out, computed by drawing the log ratio from the
+pilot's sampling distribution and reading simulated studies
+with the shipped gate at each draw. These tests pin the
+analytic formula against a hand-derived value, the shape of
+the projections, the averaging behaviour (a diffuse pilot's
+assurance falls well below a tight pilot's at the same
+design), the wrong-verdict probability's bounds, the
+two-stage end-to-end path, the units-against-draws trade-off,
+and the refusal vocabulary shared with F1.
 """
 import json
 
@@ -20,7 +25,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from spreadgate import Refusal, plan_study, render_markdown, to_json
+from spreadgate import (Refusal, plan_stage2, plan_study,
+                        render_markdown, to_json)
 from spreadgate.planner import _log_ratio_se, _side_var_tau2
 
 
@@ -41,11 +47,17 @@ def _pilot(n=250, R=5, tau_r=1.0, tau_s=0.9, sig_r=1.0, sig_s=1.0,
     return pd.DataFrame(rows)
 
 
-# Small grids / simulation counts keep the simulated planner
+def _study(n, R, tau_r=1.0, tau_s=0.9, sig_r=1.0, sig_s=1.0,
+           seed=3):
+    return _pilot(n=n, R=R, tau_r=tau_r, tau_s=tau_s,
+                  sig_r=sig_r, sig_s=sig_s, seed=seed)
+
+
+# Small grids / simulation shapes keep the simulated planner
 # tests fast; the defaults are exercised by the recovery-suite
 # validation, not here.
 FAST = dict(n_grid=(200, 300, 400, 600), r_grid=(3, 5, 10),
-            n_sim=40)
+            n_draws=6, n_sim=10)
 
 
 def test_analytic_if_variance_matches_hand_derivation():
@@ -73,13 +85,13 @@ def test_monotonicity_in_n_and_R():
     # The point-based projection is the analytic object whose
     # monotonicity is a theorem-shaped property: at a centred
     # ratio with low noise, its decisive probability grows as
-    # the SE shrinks, in both n and R. (The simulated
-    # conservative probability is monotone in expectation, not
-    # in any finite simulation, so it is not asserted here.)
+    # the SE shrinks, in both n and R. (The assurance is
+    # monotone in expectation, not in any finite simulation,
+    # so it is not asserted here.)
     plan = plan_study(_pilot(tau_s=1.0, sig_r=0.6, sig_s=0.6),
                       replicate_scope="seed_only",
                       n_grid=(100, 200, 400), r_grid=(2, 5, 10),
-                      n_sim=20)
+                      n_draws=4, n_sim=5)
     designs = plan["designs"]
     by_r = {}
     by_n = {}
@@ -100,16 +112,13 @@ def test_units_vs_draws_tradeoff_at_high_seed_share():
     # Per-draw noise dominates (sigma = 1.5, tau = 1: at the
     # pilot's R = 2 the seed share of the unit-mean variance is
     # above 1/2), so extra draws are cheap decisive power: the
-    # cheapest decisive design (chosen on the conservative
-    # simulated projection) must use MORE draws than the pilot,
-    # not just more units. The pilot seed is one whose read sits
-    # near the true ratio 1.0, so the conservative centre stays
-    # inside the bounds and the grid below can reach the target.
+    # cheapest decisive design (chosen on the assurance) must
+    # use MORE draws than the pilot, not just more units.
     pilot = _pilot(n=400, R=2, tau_r=1.0, tau_s=1.0, sig_r=1.5,
                    sig_s=1.5, seed=21)
     plan = plan_study(pilot, replicate_scope="seed_only",
                       n_grid=(300, 400, 600, 800, 1200),
-                      r_grid=(2, 10, 20), n_sim=50)
+                      r_grid=(2, 10, 20), n_draws=8, n_sim=10)
     assert plan["pilot"]["sim"]["seed_share"] > 0.5
     rec = plan["recommended_design"]
     assert rec is not None
@@ -123,79 +132,159 @@ def test_planner_emits_no_verdict():
     assert "not a verdict" in plan["what_this_is_not"]
     assert plan["recommended_design"] is not None
     rec = plan["recommended_design"]
-    # The recommendation is chosen on the conservative simulated
-    # probability, and says so.
-    assert rec["projected_decisive_probability"] >= \
-        plan["target_decisive_probability"]
-    assert "conservative" in rec["basis"]
-    assert rec["projected_decisive_probability_mc_se"] > 0
+    # The recommendation is chosen on the assurance, and says so.
+    assert rec["assurance"] >= plan["target_decisive_probability"]
+    assert "assurance" in rec["basis"]
+    assert rec["assurance_mc_se"] > 0
+    assert 0.0 <= rec["wrong_verdict_probability"] <= 1.0
 
 
-def test_conservative_recommendation_not_smaller_than_point_based():
-    # Fix 1: pricing designs from the conservative centre (the
-    # pilot interval end nearest the band edge) must not shrink
-    # the recommended design relative to pricing from the
-    # pilot's point read. Low noise makes the design frontier
-    # n-driven, so the comparison is on n_units.
-    pilot = _pilot(n=300, R=5, tau_r=1.0, tau_s=0.92, sig_r=0.5,
-                   sig_s=0.5, seed=5)
-    plan = plan_study(pilot, replicate_scope="seed_only",
-                      n_grid=(150, 200, 300, 400, 600),
-                      r_grid=(2, 5), n_sim=60)
-    # The conservative centre is at least as far from 0 as the
-    # point read (it is the interval end nearer the edge).
-    assert abs(plan["conservative"]["log_ratio"]) >= \
-        abs(plan["pilot_log_ratio"])
-    target = plan["target_decisive_probability"]
-    point_reaching = [d for d in plan["designs"]
-                      if d["projected_decisive_probability_point_based"]
-                      >= target]
-    assert point_reaching
-    point_best = min(point_reaching,
-                     key=lambda d: (d["total_cost"], d["n_units"],
-                                    d["R"]))
-    rec = plan["recommended_design"]
-    assert rec is not None
-    assert rec["n_units"] >= point_best["n_units"]
+def test_assurance_averaging_tight_vs_diffuse_pilot():
+    # The assurance averages the decisive probability over the
+    # pilot's own sampling distribution of the ratio. Two
+    # pilots reading nearly the same ratio (~1.0, inside the
+    # band) but with very different SEs: the tight pilot's
+    # assurance at a fixed design stays near its point-based
+    # projection, while the diffuse pilot's assurance falls
+    # far below the tight one's — its draws stray toward and
+    # past the band edges, where studies are rarely decisive.
+    kw = dict(replicate_scope="seed_only", n_grid=(300,),
+              r_grid=(5,), n_draws=12, n_sim=15)
+    tight = plan_study(
+        _pilot(n=400, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
+               sig_s=0.5, seed=2), **kw)
+    diffuse = plan_study(
+        _pilot(n=120, R=3, tau_r=1.0, tau_s=1.0, sig_r=2.0,
+               sig_s=2.0, seed=3), **kw)
+    assert 0.9 < tight["pilot_ratio"] < 1.1
+    assert 0.9 < diffuse["pilot_ratio"] < 1.1
+    assert diffuse["pilot_log_ratio_se"] \
+        > 3.0 * tight["pilot_log_ratio_se"]
+    d_tight = tight["designs"][0]
+    d_diffuse = diffuse["designs"][0]
+    assert d_diffuse["assurance"] < d_tight["assurance"] - 0.2
+    # The tight pilot's average barely moves off its point read.
+    assert abs(d_tight["assurance"]
+               - d_tight["projected_decisive_probability_point_based"]) \
+        < 0.1
+
+
+def test_wrong_verdict_probability_present_and_bounded():
+    # Every design reports a wrong-verdict probability under
+    # the same averaging as the assurance. A wrong verdict is
+    # a subset of the decisive verdicts (refine with the drawn
+    # truth inside the band, accept with it outside), so the
+    # probability is bounded by the assurance — exactly, since
+    # both come from the same simulated counts — and by 1.
+    plan = plan_study(_pilot(), replicate_scope="seed_only", **FAST)
+    for d in plan["designs"]:
+        w = d["wrong_verdict_probability"]
+        assert 0.0 <= w <= d["assurance"] <= 1.0
+        assert d["wrong_verdict_probability_mc_se"] >= 0.0
+    parsed = json.loads(to_json(plan))
+    assert "wrong_verdict_probability" in parsed["designs"][0]
+    assert "wrong-verdict probability" in render_markdown(plan)
 
 
 def test_simulated_decisive_reproducible_under_fixed_seed():
     pilot = _pilot()
     kw = dict(replicate_scope="seed_only", n_grid=(200, 400),
-              r_grid=(5,), n_sim=30)
+              r_grid=(5,), n_draws=6, n_sim=10)
     a = plan_study(pilot, seed=123, **kw)
     b = plan_study(pilot, seed=123, **kw)
     for da, db in zip(a["designs"], b["designs"]):
-        assert da["projected_decisive_probability"] == \
-            db["projected_decisive_probability"]
-        assert da["projected_decisive_probability_mc_se"] == \
-            db["projected_decisive_probability_mc_se"]
+        assert da["assurance"] == db["assurance"]
+        assert da["assurance_mc_se"] == db["assurance_mc_se"]
+        assert da["wrong_verdict_probability"] \
+            == db["wrong_verdict_probability"]
     assert a["recommended_design"] == b["recommended_design"]
 
 
 def test_simulated_decisive_near_certain_at_huge_design():
     # Hand-checkable sanity: a centred pilot (ratio 1) with low
     # noise at the largest design — the gate interval is far
-    # inside the bounds, so the simulated decisive rate is
-    # near 1, and it is accept that carries it.
+    # inside the bounds, so the assurance is near 1, and it is
+    # accept that carries it.
     pilot = _pilot(n=250, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
                    sig_s=0.5, seed=9)
     plan = plan_study(pilot, replicate_scope="seed_only",
-                      n_grid=(1200,), r_grid=(20,), n_sim=40)
+                      n_grid=(1200,), r_grid=(20,), n_draws=5,
+                      n_sim=8)
     d = plan["designs"][0]
-    assert d["projected_decisive_probability"] >= 0.95
+    assert d["assurance"] >= 0.95
     assert d["projected_accept_probability"] >= 0.90
     assert d["n_simulated_studies"] == 40
 
 
 def test_below_floor_designs_are_not_simulated():
     plan = plan_study(_pilot(), replicate_scope="seed_only",
-                      n_grid=(50, 200), r_grid=(5,), n_sim=20)
+                      n_grid=(50, 200), r_grid=(5,), n_draws=4,
+                      n_sim=5)
     small, big = plan["designs"]
     assert small["below_floor_A10"] is True
     assert small["n_simulated_studies"] == 0
-    assert small["projected_decisive_probability"] == 0.0
+    assert small["assurance"] == 0.0
+    assert small["wrong_verdict_probability"] == 0.0
     assert big["n_simulated_studies"] == 20
+
+
+def test_two_stage_end_to_end():
+    # Plan -> stage-1 design -> collect stage 1 -> re-plan.
+    pilot = _pilot()
+    plan = plan_study(pilot, replicate_scope="seed_only", **FAST)
+    rec = plan["recommended_design"]
+    assert rec is not None
+    s1 = plan["stage1_design"]
+    assert s1 is not None
+    assert s1["R"] == rec["R"]
+    assert s1["n_units"] == max(-(-rec["n_units"] // 2), 100)
+    assert s1["source_design"] == "recommended"
+    stage1_df = _study(s1["n_units"], s1["R"], seed=31)
+    kw = dict(replicate_scope="seed_only", n_grid=(200, 400, 600),
+              r_grid=(3, 5, 10), n_draws=6, n_sim=10)
+    # Full refit: a stage-2 sizing exists and is coherent.
+    p2 = plan_stage2(stage1_df, original_plan=plan, **kw)
+    assert p2["stage"] == "planner_stage2"
+    assert p2["refit"] == "full"
+    add = p2["stage2_additional_design"]
+    assert add["additional_units_per_side"] >= 0
+    assert add["total_units_per_side"] \
+        == s1["n_units"] + add["additional_units_per_side"]
+    assert add["R"] >= 2
+    # Nuisance-only: centre taken from the original pilot.
+    p2n = plan_stage2(stage1_df, original_plan=plan,
+                      refit="nuisance", **kw)
+    assert p2n["assurance"]["draw_centre_log_ratio"] \
+        == plan["pilot_log_ratio"]
+    with pytest.raises(Refusal) as ei:
+        plan_stage2(stage1_df, refit="nuisance", **kw)
+    assert ei.value.code == "A5"
+    # Fixed split: stage 2 is exactly the remainder of the
+    # original recommendation, and nothing was simulated.
+    p2x = plan_stage2(stage1_df, replicate_scope="seed_only",
+                      original_plan=plan, refit="none")
+    addx = p2x["stage2_additional_design"]
+    assert addx["additional_units_per_side"] \
+        == max(0, rec["n_units"] - s1["n_units"])
+    assert addx["R"] == rec["R"]
+    assert p2x["designs"] == []
+
+
+def test_draw_centre_diagnostic_hook():
+    # The draw_centre override (the validation harness's
+    # diagnostic hook) moves the draw distribution: centred
+    # far above the band, the simulated verdicts at a large
+    # design are refines, not accepts.
+    pilot = _pilot(n=250, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
+                   sig_s=0.5, seed=9)
+    plan = plan_study(pilot, replicate_scope="seed_only",
+                      n_grid=(600,), r_grid=(10,), n_draws=6,
+                      n_sim=10, draw_centre=float(np.log(1.6)))
+    assert plan["assurance"]["draw_centre"] \
+        == "caller-supplied (diagnostic)"
+    d = plan["designs"][0]
+    assert d["projected_refine_probability"] \
+        > d["projected_accept_probability"]
 
 
 def test_refusal_non_seed_only_scope_A8():
@@ -237,22 +326,21 @@ def test_refusal_tau2_at_boundary_A1():
 
 
 def test_no_recommendation_output_shape():
-    # No dead ends (v0.2.2): a pilot whose conservative centre
-    # sits past the band edge on a small grid — no design
-    # reaches the target, so there is no recommendation, but
-    # the best in-grid design (with its Monte Carlo SE) and a
-    # marked extrapolated size are still reported.
+    # No dead ends (v0.2.2): a pilot whose assurance stays low
+    # on a small grid — no design reaches the target, so there
+    # is no recommendation, but the best in-grid design (with
+    # its Monte Carlo SE) and a marked extrapolated size are
+    # still reported.
     pilot = _pilot(n=100, R=5, tau_r=1.0, tau_s=1.15, sig_r=1.5,
                    sig_s=1.5, seed=3)
     plan = plan_study(pilot, replicate_scope="seed_only",
                       n_grid=(100, 150, 200), r_grid=(2, 5),
-                      n_sim=30)
+                      n_draws=6, n_sim=10)
     assert plan["recommendation_status"] == "no_recommendation"
     assert plan["recommended_design"] is None
     best = plan["best_design"]
-    assert best["projected_decisive_probability"] < \
-        plan["target_decisive_probability"]
-    assert best["projected_decisive_probability_mc_se"] > 0
+    assert best["assurance"] < plan["target_decisive_probability"]
+    assert best["assurance_mc_se"] > 0
     assert "not a recommendation" in best["basis"]
     ex = plan["extrapolated_design"]
     assert ex is not None and ex["extrapolation"] is True
@@ -261,6 +349,8 @@ def test_no_recommendation_output_shape():
     # The extrapolated size is beyond the grid it extrapolates
     # from (that is what makes it an extrapolation).
     assert ex["n_units"] > 200 or ex["R"] > 5
+    # The stage-1 design follows the best design in this branch.
+    assert plan["stage1_design"]["source_design"] == "best"
     # JSON and rendering identity for the new blocks: the same
     # numbers, and the extrapolation marked in both.
     parsed = json.loads(to_json(plan))
@@ -296,16 +386,16 @@ def test_grid_edge_flag():
     pilot = _pilot(n=250, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
                    sig_s=0.5, seed=9)
     plan = plan_study(pilot, replicate_scope="seed_only",
-                      n_grid=(1200,), r_grid=(20,), n_sim=40)
+                      n_grid=(1200,), r_grid=(20,), n_draws=5,
+                      n_sim=8)
     assert plan["recommended_design"]["on_grid_edge"] is True
     # The same pilot on a wider grid: the cheapest reaching
     # design is interior, and the flag says so.
     plan2 = plan_study(pilot, replicate_scope="seed_only",
                        n_grid=(200, 400, 800), r_grid=(3, 5, 10),
-                       n_sim=40)
+                       n_draws=6, n_sim=10)
     rec2 = plan2["recommended_design"]
     assert rec2 is not None
-    assert (rec2["n_units"], rec2["R"]) == (400, 3)
     assert rec2["on_grid_edge"] is False
     assert "grid edge" not in render_markdown(plan2)
     # Per-design flags agree with the grid: a design is on the
@@ -315,40 +405,25 @@ def test_grid_edge_flag():
                                      or d["R"] == 10)
 
 
-def test_level_parameter_moves_conservative_centre():
-    # A milder bound (70%) prices designs from a centre closer
-    # to the pilot's point read than the 80% default: the
-    # conservative log ratio moves toward the point estimate,
-    # on the same side of it.
-    pilot = _pilot(n=300, R=5, tau_r=1.0, tau_s=0.92, sig_r=0.5,
-                   sig_s=0.5, seed=5)
-    kw = dict(replicate_scope="seed_only", n_grid=(200,),
-              r_grid=(5,), n_sim=20)
-    p80 = plan_study(pilot, level=0.80, **kw)
-    p70 = plan_study(pilot, level=0.70, **kw)
-    assert p80["conservative"]["level_one_sided"] == 0.8
-    assert p70["conservative"]["level_one_sided"] == 0.7
-    theta = p80["pilot_log_ratio"]
-    c80 = p80["conservative"]["log_ratio"]
-    c70 = p70["conservative"]["log_ratio"]
-    assert abs(c70 - theta) < abs(c80 - theta)
-    assert (c70 - theta) * (c80 - theta) > 0
-
-
 def test_quick_mode_default_count():
-    # Quick mode lowers the default simulation count for
-    # interactive use and says so in the output; an explicit
-    # n_sim always wins, and the full default is unchanged.
+    # Quick mode lowers the default simulation shape for
+    # interactive use and says so in the output; explicit
+    # counts always win, and the full default is unchanged.
     kw = dict(replicate_scope="seed_only", n_grid=(200,),
               r_grid=(5,))
     quick = plan_study(_pilot(), quick=True, **kw)
-    assert quick["simulation"]["n_sim_per_design"] == 50
+    assert quick["simulation"]["studies_per_design"] == 50
+    assert quick["simulation"]["n_draws"] == 10
+    assert quick["simulation"]["studies_per_draw"] == 5
     assert quick["simulation"]["mode"] == "quick"
-    explicit = plan_study(_pilot(), quick=True, n_sim=30, **kw)
-    assert explicit["simulation"]["n_sim_per_design"] == 30
+    explicit = plan_study(_pilot(), quick=True, n_draws=6,
+                          n_sim=10, **kw)
+    assert explicit["simulation"]["studies_per_design"] == 60
     assert explicit["simulation"]["mode"] == "full"
     full = plan_study(_pilot(), **kw)
-    assert full["simulation"]["n_sim_per_design"] == 200
+    assert full["simulation"]["studies_per_design"] == 200
+    assert full["simulation"]["n_draws"] == 25
+    assert full["simulation"]["studies_per_draw"] == 8
     assert full["simulation"]["mode"] == "full"
 
 
@@ -358,34 +433,37 @@ def test_planner_json_rendering_identity():
     md = render_markdown(plan)
     assert (f"pilot spread ratio (sim/real): {parsed['pilot_ratio']}"
             in md)
-    assert (f"conservative ratio (one-sided level "
-            f"{parsed['conservative']['level_one_sided']}, the "
-            f"interval end nearest the band edge): "
-            f"{parsed['conservative']['ratio']}" in md)
+    asu = parsed["assurance"]
+    assert (f"assurance: {asu['n_draws']} drawn ratios x "
+            f"{asu['studies_per_draw']} studies per design, "
+            f"draw centre {asu['draw_centre']} (log ratio "
+            f"{asu['draw_centre_log_ratio']})" in md)
     rec = parsed["recommended_design"]
     assert (f"collect n_units {rec['n_units']} per side x R "
             f"{rec['R']} draws per unit" in md)
-    assert (f"projected decisive probability (conservative, "
-            f"simulated): {rec['projected_decisive_probability']} "
-            f"(Monte Carlo SE "
-            f"{rec['projected_decisive_probability_mc_se']})" in md)
-    assert (f"simulation: {parsed['simulation']['n_sim_per_design']} "
-            f"studies per design, seed "
-            f"{parsed['simulation']['seed']}, gate bootstrap "
-            f"{parsed['simulation']['gate_n_boot']}, runtime "
-            f"{parsed['simulation']['runtime_seconds']} seconds"
-            in md)
+    assert (f"assurance (decisive probability averaged over "
+            f"the pilot's uncertainty): {rec['assurance']} "
+            f"(Monte Carlo SE {rec['assurance_mc_se']})" in md)
+    assert (f"wrong-verdict probability: "
+            f"{rec['wrong_verdict_probability']}" in md)
+    sim = parsed["simulation"]
+    assert (f"simulation: {sim['n_draws']} draws x "
+            f"{sim['studies_per_draw']} studies = "
+            f"{sim['studies_per_design']} studies per design, "
+            f"seed {sim['seed']}, gate bootstrap "
+            f"{sim['gate_n_boot']}, runtime "
+            f"{sim['runtime_seconds']} seconds" in md)
     assert parsed["replicate_scope"] == "seed_only"
     assert "inherits the pilot's sampling uncertainty" in md
     assert "not a verdict" in md
     # A design-table line matches the JSON numbers exactly.
     d0 = parsed["designs"][0]
-    assert (f"n_units {d0['n_units']}, R {d0['R']}: projected "
-            f"decisive probability "
-            f"{d0['projected_decisive_probability']} (accept "
-            f"{d0['projected_accept_probability']}, refine "
-            f"{d0['projected_refine_probability']}, Monte Carlo "
-            f"SE {d0['projected_decisive_probability_mc_se']}, "
+    assert (f"n_units {d0['n_units']}, R {d0['R']}: assurance "
+            f"{d0['assurance']} (Monte Carlo SE "
+            f"{d0['assurance_mc_se']}, wrong-verdict "
+            f"probability {d0['wrong_verdict_probability']}, "
+            f"accept {d0['projected_accept_probability']}, "
+            f"refine {d0['projected_refine_probability']}, "
             f"point-based "
             f"{d0['projected_decisive_probability_point_based']}), "
             f"90% CI width (log) {d0['ci90_width_log']}, cost "

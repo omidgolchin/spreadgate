@@ -102,50 +102,57 @@ planner section below covers the note):
 ## Pilot
 pilot spread ratio (sim/real): 1.024284
 pilot log-ratio SE: 0.07108
-conservative ratio (one-sided level 0.8, the interval end nearest the band edge): 1.08743
+assurance: 25 drawn ratios x 8 studies per design, draw centre pilot estimate (log ratio 0.023994)
 replicate scope: seed_only
 equivalence bounds: [0.8, 1.25]
 real: n_units 250, R median 5.0, tau2 0.872225, per-draw noise variance 0.593143, seed share 0.119724
 sim: n_units 250, R median 5.0, tau2 0.915103, per-draw noise variance 0.577742, seed share 0.112112
 
 ## Recommended design
-target decisive probability: 0.8
-collect n_units 400 per side x R 8 draws per unit
-projected decisive probability (conservative, simulated): 0.81 (Monte Carlo SE 0.02774)
-projected decisive probability (point-based, for comparison): 0.978749
-projected 90% CI width (log ratio): 0.176813
-total cost: 1440.0
+target decisive probability (assurance): 0.8
+collect n_units 300 per side x R 10 draws per unit
+assurance (decisive probability averaged over the pilot's uncertainty): 0.83 (Monte Carlo SE 0.035998)
+wrong-verdict probability: 0.005
+projected decisive probability (point-based, for comparison): 0.938578
+projected 90% CI width (log ratio): 0.20101
+total cost: 1200.0
+two-stage option: stage 1 = n_units 150 per side x R 10 draws per unit, then re-plan with plan_stage2 on the stage-1 data; the final verdict uses all data with the shipped gate.
 cost model: 1.0 per unit, 0.1 per draw (both sides at the same design)
-simulation: 200 studies per design, seed 20261205, gate bootstrap 500, runtime 532.858368 seconds, mode full
+simulation: 25 draws x 8 studies = 200 studies per design, seed 20261205, gate bootstrap 500, runtime 1499.603329 seconds, mode full
 
 ## Candidate designs
 [90 designs elided]
 ```
 
+(The runtime above is what that run printed on a shared
+machine; every call prints its own — see the planner
+section for the range to expect.)
+
 The same call on the `replicates.csv` pilot (spread ratio
-0.77, conservative ratio 0.83 — just inside the band, so a
-decisive verdict needs a very tight interval) reaches no
-design in the grid and says so, with the best design and an
-extrapolation instead of a recommendation:
+0.77 — just inside the band, so a decisive verdict needs a
+very tight interval) reaches no design in the grid and says
+so, with the best design and an extrapolation instead of a
+recommendation:
 
 ```
 ## Pilot
 pilot spread ratio (sim/real): 0.766555
 pilot log-ratio SE: 0.090916
-conservative ratio (one-sided level 0.8, the interval end nearest the band edge): 0.827512
+assurance: 25 drawn ratios x 8 studies per design, draw centre pilot estimate (log ratio -0.265848)
 [...]
 
 ## Recommended design
-target decisive probability: 0.8
-no design in the grid reaches the target decisive probability on the conservative simulated projection, so there is no recommendation; the best design in the grid and a rough extrapolated size follow, and neither is a recommendation.
-best design in the grid (not a recommendation): n_units 2400 per side x R 15 draws per unit
-its projected decisive probability (conservative, simulated): 0.5 (Monte Carlo SE 0.035355)
-its projected 90% CI width (log ratio): 0.071782
-its total cost: 12000.0
+target decisive probability (assurance): 0.8
+no design in the grid reaches the target decisive probability on the assurance projection, so there is no recommendation; the best design in the grid and a rough extrapolated size follow, and neither is a recommendation.
+best design in the grid (not a recommendation): n_units 2400 per side x R 30 draws per unit
+its assurance (decisive probability averaged over the pilot's uncertainty): 0.655 (Monte Carlo SE 0.071909)
+its wrong-verdict probability: 0.005
+its projected 90% CI width (log ratio): 0.068494
+its total cost: 19200.0
 note: the best design sits on the grid edge (the largest n_units or R in the grid) — the grid, not the cost model, bounded this choice; pass wider n_grid / r_grid to look beyond it.
-extrapolated design (extrapolation, not a recommendation): n_units 6427 per side x R 8 draws per unit
-extrapolated total cost: 23137.2
-extrapolation basis: extrapolation: the analytic decisive curve at the conservative ratio, calibrated so it reproduces the best in-grid design's simulated decisive probability, inverted at the target decisive probability and priced on an extended ladder under the cost model. Rough by construction — an extrapolation, not a recommendation.
+extrapolated design (extrapolation, not a recommendation): n_units 11464 per side x R 8 draws per unit
+extrapolated total cost: 41270.4
+extrapolation basis: extrapolation: the analytic decisive curve averaged over the assurance draws, calibrated so it reproduces the best in-grid design's simulated assurance, inverted at the target decisive probability and priced on an extended ladder under the cost model. Rough by construction — an extrapolation, not a recommendation.
 ```
 
 ## Input
@@ -198,88 +205,113 @@ same way F1 estimates them) and projects, for a grid of designs,
 the 90% interval width and the probability that the gate's
 interval lands entirely inside the bounds (accept) or entirely
 outside on one side (refine). The interval widths are analytic
-(influence-function variances). The decisive probabilities come
-in two kinds. The point-based one is a normal approximation
-centred at the pilot's estimated ratio — reported for
-comparison only. The conservative one is simulated: studies
-are drawn from the pilot's fitted components, centred not at
-the pilot's point ratio but at a conservative ratio (the end of
-the pilot's interval for the log ratio closest to the nearest
-bound, at a one-sided level of 0.80 by default — the `level`
-argument), and each simulated study is
-read with the shipped gate itself, so the number prices the
-pilot's own sampling error and the gate's actual width. The
-cheapest design at your target decisive probability (default
-0.80, under a simple per-unit / per-draw cost model you can
-set) is chosen on the conservative simulated probability and
-marked as the recommendation; each simulated probability
-carries its Monte Carlo SE. When no design in the grid
-reaches the target, the planner does not go silent: it
-returns the best design in the grid (with its Monte Carlo SE)
-and a rough extrapolated (n × R) that would reach the
-target, marked as an extrapolation in the JSON and the
-rendering — the status stays "no recommendation", and
-neither the best design nor the extrapolation is one. A
-recommended or best design that sits on the grid edge (the
-largest n or R in the grid) is flagged as such. The
-simulation is the slow part:
-at the default grid (90 designs) and simulation count (200
-studies per design) a call takes roughly 500 seconds on the
-validation machine, and the output prints the runtime of
-every call — `quick=True` drops the default simulation
-count to 50 for interactive use (the Monte Carlo SEs widen
-accordingly and are printed), or lower `n_sim` / shrink the
-grids yourself. Designs trade units against draws: when seed noise is
-a large share of the pilot's spread, extra draws buy more
-than extra units.
+(influence-function variances). The decisive probability that
+chooses the recommendation is ASSURANCE: it is not priced at
+the pilot's estimated ratio, nor at any single cautious value
+of it. The true log ratio is drawn from the pilot's sampling
+distribution (normal, centred at the pilot's estimate, with the
+pilot's influence-function SE — the ratios the pilot cannot
+rule out); at each drawn ratio, studies are simulated from the
+pilot's fitted components and read with the shipped gate
+itself, and assurance is the decisive share averaged over the
+draws. Each design also reports a wrong-verdict probability
+under the same averaging — the chance that the gate's verdict
+is wrong for the drawn truth (refine when the truth is inside
+the bounds, accept when it is outside) — printed next to the
+assurance in the JSON and the rendering. A point-based normal
+approximation centred at the pilot's point ratio is reported
+as a comparison column only; it never chooses the
+recommendation. The cheapest design whose assurance reaches
+your target (default 0.80, under a simple per-unit / per-draw
+cost model you can set) is marked as the recommendation; each
+assurance carries its Monte Carlo SE, and the draws are shared
+across designs so designs are compared on the same drawn
+ratios. When no design in the grid reaches the target, the
+planner does not go silent: it returns the best design in the
+grid (with its Monte Carlo SE) and a rough extrapolated
+(n × R) that would reach the target, marked as an
+extrapolation in the JSON and the rendering — the status
+stays "no recommendation", and neither the best design nor
+the extrapolation is one. A recommended or best design that
+sits on the grid edge (the largest n or R in the grid) is
+flagged as such.
 
-Four honest labels, from the planner's validations (in
-VALIDATION.md). First, the v0.2.0 planner's decisive
-probabilities — a normal approximation centred at the pilot's
-point ratio — were optimistic in both regimes checked
-(realised 0.68 and 0.57 against projections of 0.80 and
-0.81); that projection is the point-based column now, and it
-never chooses the recommendation. Second, the fixed
-planner's decisive bar (realised rate at least 0.75 at the
-recommended design, M = 1000) passed in the one regime where
-it recommended a design (realised 0.978) — a pass that shows
-the recommendation was safe, not that the projection is
-well calibrated: the conservative centre (0.73) sat below
-the band, so the design was sized for a refine, the truth
-(0.90) delivered accepts instead, and the realised rate
-overshot the 0.80 target by 0.18 (VALIDATION.md has the
-full statement). In three of
-four regimes — pilots of 100–200 units per side — no design
-in the default grid reached the 0.80 target on the
-conservative projection, and the planner recommended
-nothing: from a pilot that size, promising a decisive
-verdict is often more than the data can price, and the
-planner says so instead of sizing down. (Since v0.2.2 that
-answer comes with the best in-grid design and the marked
-extrapolation described above.) Third, the
-projected interval widths were accurate from uniform-R
-pilots (within 5–9% of the realised mean width) and
-overstated by 18% from the one mixed-R pilot checked —
-outside the 12% bar, in the conservative direction (the
-planner promises a wider interval than the study gets).
-Fourth, the v0.2.2 validation (three regimes × two
-conservative levels, bars frozen and pushed before the
-run): the decisive bar FAILED in every regime where a
-design was recommended, at both the 0.80 and the 0.70
-level — realised 0.06 and 0.07 where the pilot had read
-−2.8 SEs past the far side of the band (the conservative
-centre sat far below the band, where the smallest design
-prices as decisive-by-refine, and studies at the truth
-mostly abstained), and 0.64 and 0.43 where the pilot read
-−1.2 SEs the other way. The 0.70 level fell short wherever
-0.80 did, so the pre-written decision rule kept the
-default at 0.80. Read a recommended design as the cheapest
-design the projection prices as decisive — a floor to plan
-around, not a promise: where the pilot's read may be far
-from the truth, the realised decisive rate can fall well
-short of the target. Where the planner declined (the
-near-edge regime), the realised rates at the best designs
-(0.32, 0.12) confirmed the decline.
+Two-stage planning: `plan_study` also returns a stage-1
+design — the recommended (or best) design's R, with half its
+units per side. Collect stage 1, then call `plan_stage2` on
+the stage-1 data: it refits on that data and sizes stage 2
+(additional units at the re-plan's design), and the final
+verdict uses all the data with the shipped gate. The shipped
+default refit is the full refit — components and ratio both
+from the stage-1 data (`refit="full"`); `refit="nuisance"`
+refits the components only and keeps the original pilot's
+ratio as the centre, and `refit="none"` skips refitting
+entirely (stage 2 is simply the remainder of the original
+design).
+
+The simulation is the slow part: at the default grid (90
+designs) and simulation shape (25 drawn ratios × 8 studies =
+200 studies per design) a full-mode call takes on the order
+of 500 seconds on an unloaded machine and longer under load —
+the pasted run above printed about 1500 seconds on a shared
+machine — and the output prints the runtime of every call.
+`quick=True` drops the default simulation shape to 10 draws
+× 5 studies = 50 studies per design for interactive use (the
+Monte Carlo SEs widen accordingly and are printed), or set
+`n_draws` / `n_sim` / shrink the grids yourself. Designs
+trade units against draws: when seed noise is a large share
+of the pilot's spread, extra draws buy more than extra units.
+
+The honest labels, from the planner's validations (in
+VALIDATION.md). Three earlier pricing rules failed their
+validations in the same way: a decisive probability priced at
+ONE pilot-derived ratio overstates the realised decisive rate
+exactly when the pilot is a few SEs off. The v0.2.0 point
+projection was optimistic in both regimes checked (realised
+0.68 and 0.57 against projections of 0.80 and 0.81). The
+v0.2.1 conservative centre passed its bar in the one regime
+where it recommended — a pass that showed the recommendation
+was safe, not that the projection was calibrated (the centre
+sat below the band, the design was sized for a refine, the
+truth delivered accepts, and the realised rate overshot the
+0.80 target by 0.18). The v0.2.2 round (three regimes × two
+conservative levels) failed the decisive bar in every regime
+where a design was recommended, at both levels — realised
+0.06 where the pilot had read −2.8 SEs past the far side of
+the band, 0.64 and 0.43 where it read −1.2 SEs the other way.
+Assurance is the replacement, and the v0.3.0 validation read
+the whole pipeline over fresh pilot draws (M = 200 per
+regime × pipeline, six regimes, bars frozen and pushed
+before the run): the decisive bar — realised decisive rate at
+least the mean reported assurance minus 5 points, per judged
+cell — PASSED in balanced (0.843 realised against 0.842
+reported), high_seed_share (0.871 against 0.843) and mixed_r
+(0.961 against 0.838), and FAILED in opposite_side (0.568
+against 0.834; a mixed-R pilot of 120 units) and pilot_error
+(0.702 against 0.838; a pilot of 100 units). Read the
+assurance figure as calibrated for balanced, high-seed-share
+and mixed-R pilots, and as optimistic for small, noisy pilots
+and pilots whose read sits across the band from the truth —
+in those regimes a recommendation can be too small (v0.2.1's
+overshot the other way, so too big is also possible; neither
+"floor" nor "promise" alone is the right label). The
+wrong-verdict bar (at most 0.08) passed in every cell —
+realised rates at most 0.005 in the judged cells — and the
+two-stage full-refit pipeline decided more often than the
+one-stage pipeline in every judged regime without inflating
+wrong verdicts, which is why the full refit is the shipped
+default. near_edge recommended in only 48 of 200 pilots and
+is reported unjudged: at a truth near the band edge the
+planner usually declines, and that reluctance is the correct
+behaviour. Projected widths: one-stage widths were within 5%
+of the realised mean width in all six v0.3.0 regimes; across
+all rounds, widths from uniform-R pilots are usually within
+about 5–9%, but they can miss in both directions — a
+uniform-R width in v0.2.2 was 13.3% too narrow, mixed-R
+pilots have overstated widths by about 18–19%, and two
+two-stage cells in v0.3.0 missed the 12% width bar (15.7%
+and 23.3%, realised wider than projected at the combined
+design).
 The planner emits no verdict of its own, and it refuses
 where F1 would (an undeclared or non-`seed_only` scope, a
 pilot with no sim replicates, a pilot below 100 units per

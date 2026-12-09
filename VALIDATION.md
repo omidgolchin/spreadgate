@@ -128,6 +128,16 @@ and in its own output: treat projected decisive probabilities
 as upper bounds. Full record: tests/recovery/RESULTS.md and
 planner_validation_results.json.
 
+One correction, added in v0.3.0: the 5–9% figure above
+covers only the two v0.2.0 uniform-R regimes. The v0.2.2
+run later measured a uniform-R width 13.3% too narrow
+(near_edge at level 0.70 — the first anti-conservative
+miss, outside the 12% bar), and the mixed-R pilots
+overstated widths by about 18–19% (conservative
+direction). The standing claim is therefore narrower:
+projected widths are usually within about 5–9% from
+uniform-R pilots but can miss in both directions.
+
 ## Study planner fix validation (v0.2.1, M = 1000)
 
 Design, the conservative level (80% one-sided) and bars were
@@ -161,7 +171,10 @@ projected width (0.133) overstated the realised mean width
 (0.108) by 18.4% — outside the 12% bar, in the conservative
 direction. Widths therefore stand as: validated from
 uniform-R pilots (the v0.2.0 regimes), conservative from a
-mixed-R pilot by the amount measured here. The three
+mixed-R pilot by the amount measured here. (corrected in
+v0.3.0 — a uniform-R pilot in v0.2.2 also produced a
+width 13.3% too narrow; see the v0.2.2 section below and
+the correction in the v0.2.0 section.) The three
 no-recommendation regimes are reported as outcomes, not
 smoothed over: from pilots of 100–200 units per side, the
 conservative simulated projection often cannot promise a
@@ -217,13 +230,26 @@ passes everywhere it recommends.
 | pilot_error | 0.80 | 0.982 (1.15) | 0.881 | n = 1200, R = 5 (recommended) | 0.800 (0.028) | 0.643 (0.015) | 643 / 0 | −0.157 | pass 8.8% |
 | pilot_error | 0.70 | 0.982 (1.15) | 0.918 | n = 400, R = 15 (recommended) | 0.830 (0.027) | 0.432 (0.016) | 429 / 3 | −0.368 | pass 5.2% |
 
+Wrong-verdict rates, stated explicitly: all six
+regime × level truths sit inside the band, so every
+refine verdict was a wrong verdict. The rates (refines
+per 1000 fresh studies, recovered from
+planner_validation_results_v022.json) are: opposite_side
+19 at level 0.80 and 24 at level 0.70; near_edge 2 at
+0.80 and 23 at 0.70; pilot_error 0 at 0.80 and 3 at
+0.70. The table's refine column is this count — the
+accept / refine splits in the table (39/19, 41/24,
+318/2, 101/23, 643/0, 429/3) are the same numbers.
+
 The decisive bar **failed in every regime × level where
 the planner recommended a design** (four of four). In
 opposite_side the drawn pilot read −2.8 SEs from the
 truth, the conservative centres sat far below the band,
-and the smallest grid design priced as decisive-by-refine
-at those centres while studies at the truth mostly
-abstained: the conservative centre insures against a
+and the cheapest design the projection priced as
+decisive-by-refine at those centres — n = 100, R = 4,
+not the smallest grid design (100 x 2 and 100 x 3 were
+in the grid and cost less) — while studies at the truth
+mostly abstained: the conservative centre insures against a
 pilot reading flatteringly toward the near edge, not
 against a pilot reading far past the far side. In
 pilot_error the pilot read −1.2 SEs the other way and the
@@ -247,9 +273,181 @@ label, carried in the README and the planner's own
 output: a recommended design is the cheapest the
 projection prices as decisive, and in this validation
 that projection was optimistic in every recommending
-regime — treat the recommendation as a floor to plan
-around, not a promise. Full record: tests/recovery/
+regime — a recommendation can be too big or too small:
+v0.2.1 overshot (realised decisive rate 0.978 at a 0.80
+target, on the largest grid design), and v0.2.2
+undershot in every recommending regime, so neither
+"floor" nor "promise" alone is the right label. Full
+record: tests/recovery/
 RESULTS.md and planner_validation_results_v022.json.
+
+## Study planner rebuild validation (v0.3.0, M = 200)
+
+The planner was rebuilt rather than patched again:
+the single-centre projections (point-based in v0.2.0,
+conservative-centre in v0.2.1/0.2.2) are replaced by
+ASSURANCE — for each design, the true log ratio is
+drawn from the pilot's sampling distribution (normal,
+centred at the pilot's estimated log ratio with its
+influence-function SE), studies are simulated at each
+drawn ratio from the pilot's fitted variance
+components and read with the shipped gate, and the
+decisive probability is averaged over draws. Each
+design also reports a wrong-verdict probability under
+the same averaging. A two-stage option ships alongside:
+plan_study returns a stage-1 design (the recommended
+design's R, half its units per side, at least the gate
+floor), plan_stage2 refits on stage-1 data and sizes
+stage 2, and the final verdict reads all the data with
+the shipped gate. Design, bars and decision rules were
+frozen in tests/recovery/RESULTS.md, committed on
+their own and pushed to GitHub on their own before the
+run (GitHub bars commit 0516ccb6). Validation settings:
+grid n in (100, 250, 600, 1500), R in (4, 10); 12
+assurance draws x 20 studies per design; planner gate
+bootstrap 500; realised studies read with the shipped
+F1 gate at n_boot = 1000; M = 200 fresh pilots per
+regime x pipeline, run once, nothing re-tuned. Bars:
+decisive — realised decisive rate at least the mean
+reported assurance minus 5 points, per judged cell
+(judged = at least 50 of 200 pilots recommended);
+wrong-verdict — realised rate at most 0.08 over all
+200; width — mean realised width within 12% of the
+mean projected width.
+
+| regime | pipeline | recommended / 200 | mean reported assurance | realised decisive (± SE) | decisive bar | wrong-verdict (bar 0.08) | width diff (bar 12%) |
+|---|---|---|---|---|---|---|---|
+| balanced | one-stage | 108 | 0.842 | 0.843 (0.035) | pass | 0.000 pass | 1.1% pass |
+| balanced | two-stage | 108 | 0.842 | 0.972 (0.016) | pass | 0.000 pass | 9.6% pass |
+| high_seed_share | one-stage | 62 | 0.843 | 0.871 (0.043) | pass | 0.000 pass | 0.5% pass |
+| high_seed_share | two-stage | 62 | 0.843 | 0.968 (0.022) | pass | 0.000 pass | 3.9% pass |
+| mixed_r | one-stage | 103 | 0.838 | 0.961 (0.019) | pass | 0.000 pass | 4.0% pass |
+| mixed_r | two-stage | 103 | 0.838 | 0.961 (0.019) | pass | 0.000 pass | 2.9% pass |
+| near_edge | one-stage | 48 | 0.832 | 0.083 (0.040) | not judged (< 50) | 0.000 pass | 0.2% pass |
+| near_edge | two-stage | 48 | 0.832 | 0.208 (0.059) | not judged (< 50) | 0.010 pass | 15.7% FAIL |
+| opposite_side | one-stage | 95 | 0.834 | 0.568 (0.051) | FAIL (bar 0.784) | 0.005 pass | 4.6% pass |
+| opposite_side | two-stage | 95 | 0.834 | 0.642 (0.049) | FAIL (bar 0.784) | 0.005 pass | 23.3% FAIL |
+| pilot_error | one-stage | 84 | 0.838 | 0.702 (0.050) | FAIL (bar 0.788) | 0.000 pass | 0.1% pass |
+| pilot_error | two-stage | 84 | 0.838 | 0.857 (0.038) | pass | 0.000 pass | 6.8% pass |
+
+The decisive bar failed in 2 of the 5 judged one-stage
+cells — opposite_side (0.568 against a 0.784 bar) and
+pilot_error (0.702 against 0.788) — fewer than half,
+so the pre-written widths-only experimental fallback
+does NOT trigger: the planner ships with assurance,
+and the failing regimes are named here, in the README
+and in the planner's own output. Assurance was
+calibrated in balanced, high_seed_share and mixed_r
+(realised at or above the reported figure); it remains
+optimistic where the pilot is small and its ratio
+estimate sits across the band from the truth
+(opposite_side: a mixed-R pilot of 120 units, truth
+0.85) and for small noisy pilots (pilot_error: 100
+units, truth 1.15). near_edge recommended in only 48
+of 200 pilots — below the judged floor — and realised
+0.083 among those: at a truth 0.024 in log from the
+band edge the planner usually declines, which is the
+correct behaviour, and the cell is reported unjudged
+rather than counted for or against the bars. The
+wrong-verdict bar passed in every cell (highest rate
+0.010, near_edge two-stage, against the 0.08 bar).
+The two-stage variant rule, applied as frozen: the
+full refit's wrong-verdict rate breached the bar in
+no judged regime, so the FULL REFIT ships as
+plan_stage2's default; the nuisance-only and
+fixed-split variants were not run, as the rule runs
+them only on a breach. The centre-retention criterion
+required assurance to fail the decisive bar in at
+least half of the judged one-stage cells before any
+conservative-centre machinery could return; it failed
+in 2 of 5, so the conservative centre and the level
+parameter stay dropped, and the conservative-centred
+diagnostic was not run. The width bar failed in two
+two-stage cells (near_edge 15.7%, opposite_side
+23.3%): the two-stage realised width is read at the
+combined stage-1 + stage-2 design against the
+one-stage plan's projected width, and in those
+regimes the re-plan's combined width ran wider than
+projected; all six one-stage widths passed (at most
+4.6%). The two-stage pipeline decided more often than
+one-stage in every judged regime without inflating
+wrong verdicts. Full record: tests/recovery/
+RESULTS.md and planner_validation_results_v030.json.
+
+## Study planner rebuild validation (v0.3.0, M = 200)
+
+The planner was rebuilt: the decisive probability is no
+longer priced at a single pilot-derived ratio (point or
+conservative centre — the v0.2.0–v0.2.2 failure). Each
+design now reports ASSURANCE: the probability of a
+decisive verdict averaged over the ratios the pilot
+cannot rule out (draws from Normal(pilot log ratio,
+pilot SE²); studies simulated at each draw and read with
+the shipped gate), plus a per-design wrong-verdict
+probability under the same averaging. The estimand is
+the whole pipeline over pilot draws: per regime ×
+pipeline (one-stage, two-stage full refit), M = 200
+fresh pilots → plan → run the recommended study from the
+true population → read with the shipped gate. Design,
+bars and decision rules were frozen in the suite
+RESULTS.md, committed on their own and pushed to GitHub
+on their own before any replication ran (GitHub bars
+commit 0516ccb6). Bars: per judged cell (≥ 50 of 200
+replications recommending), realised decisive rate at
+least the mean reported assurance minus 5 points;
+wrong-verdict rate at most 0.08 in every cell; mean
+realised width within 12% of the mean projected width.
+Pre-written fallback: widths-only, marked experimental,
+if the decisive bar fails in at least half of the judged
+one-stage cells.
+
+| regime (truth) | pipeline | recommended / 200 | mean assurance | realised decisive (± SE) | decisive bar | wrong rate (bar 0.08) | width (bar 12%) |
+|---|---|---|---|---|---|---|---|
+| balanced (0.90) | one-stage | 108 | 0.842 | 0.843 (0.035) | PASS | 0.000 pass | 1.1% pass |
+| balanced | two-stage | 108 | 0.842 | 0.972 (0.016) | PASS | 0.000 pass | 9.6% pass |
+| high_seed_share (1.10) | one-stage | 62 | 0.843 | 0.871 (0.043) | PASS | 0.000 pass | 0.5% pass |
+| high_seed_share | two-stage | 62 | 0.843 | 0.968 (0.022) | PASS | 0.000 pass | 3.9% pass |
+| mixed_r (0.90) | one-stage | 103 | 0.838 | 0.961 (0.019) | PASS | 0.000 pass | 4.0% pass |
+| mixed_r | two-stage | 103 | 0.838 | 0.961 (0.019) | PASS | 0.000 pass | 2.9% pass |
+| near_edge (1.22) | one-stage | 48 | 0.832 | 0.083 (0.040) | not judged (< 50 recommended) | 0.000 pass | 0.2% pass |
+| near_edge | two-stage | 48 | 0.832 | 0.208 (0.059) | not judged | 0.010 pass | **15.7% FAIL** |
+| opposite_side (0.85) | one-stage | 95 | 0.834 | 0.568 (0.051) | **FAIL** (bar 0.784) | 0.005 pass | 4.6% pass |
+| opposite_side | two-stage | 95 | 0.834 | 0.642 (0.049) | **FAIL** (bar 0.784) | 0.005 pass | **23.3% FAIL** |
+| pilot_error (1.15) | one-stage | 84 | 0.838 | 0.702 (0.050) | **FAIL** (bar 0.788) | 0.000 pass | 0.1% pass |
+| pilot_error | two-stage | 84 | 0.838 | 0.857 (0.038) | PASS | 0.000 pass | 6.8% pass |
+
+Every failed bar, named: the decisive bar failed in
+opposite_side (both pipelines: realised 0.568 and 0.642
+against a 0.784 bar) and in pilot_error one-stage (0.702
+against 0.788); the width bar failed in near_edge
+two-stage (15.7%) and opposite_side two-stage (23.3%).
+No other bar failed: the wrong-verdict bar passed in
+every cell (highest rate 0.010), and one-stage widths
+were within 5% in all six regimes.
+
+Frozen rules, applied as written. The decisive bar
+failed in 2 of 5 judged one-stage cells — fewer than
+half — so the widths-only experimental fallback does
+**not** trigger: the planner ships with assurance, and
+opposite_side and pilot_error are named as the regimes
+where its assurance ran optimistic, in the README, here,
+and in the planner's own output note. The two-stage
+full-refit variant breached the wrong-verdict bar in no
+judged regime (and never exceeded the one-stage rate in
+the same regime), so two-stage ships as the **full
+refit**; the nuisance-only and fixed-split variants were
+not run, per the rule. The conservative-centre machinery
+stays dropped: restoring any of it required assurance to
+fail the decisive bar in at least half of the judged
+one-stage cells, and it failed in 2 of 5, so the
+diagnostic variant was not run either. near_edge is
+reported unjudged, not counted for or against the bars:
+at a truth 0.024 in log from the band edge the planner
+recommended in only 48 of 200 pilots, and studies at the
+recommended designs decided rarely (0.083 one-stage) —
+the reluctance is the correct behaviour there. Full
+record: tests/recovery/RESULTS.md and
+planner_validation_results_v030.json.
 
 ## F3 interval validation
 

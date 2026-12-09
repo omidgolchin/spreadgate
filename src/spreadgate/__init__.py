@@ -6,10 +6,11 @@ recalibration curve (rectified variance) for paired one-draw data;
 the honest one-draw mode; the directional spread equivalence gate;
 F1, the seed-corrected spread estimator for replicate data,
 with its enforced replicate contract; and the study planner
-(``plan_study``), which projects units x draws for a decisive
-verdict from a pilot: analytic influence-function interval
-widths, and decisive probabilities simulated through the
-shipped gate from a conservative centre.
+(``plan_study`` / ``plan_stage2``), which projects units x
+draws for a decisive verdict from a pilot: analytic
+influence-function interval widths, and assurance — the
+decisive probability simulated through the shipped gate and
+averaged over the ratios the pilot cannot rule out.
 """
 from .contract import (
            ALLOWED_SCOPES,
@@ -21,7 +22,7 @@ from .core import aggregate, paired_frame, per_item_spread
 from .f1 import crossed_seed_screen, f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve, rectified_variance
 from .gate import DEFAULT_BOUNDS, decide_gate, spread_gate
-from .planner import plan_study, render_planner_markdown
+from .planner import plan_stage2, plan_study, render_planner_markdown
 from .report import (
            build_f1_report,
            build_report,
@@ -30,7 +31,7 @@ from .report import (
            to_json,
 )
 
-__version__ = "0.2.2"
+__version__ = "0.3.0"
 __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
            "aggregate", "paired_frame", "per_item_spread",
@@ -38,6 +39,6 @@ __all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "affine_rescaling",
            "recalibration_curve", "rectified_variance", "DEFAULT_BOUNDS",
            "decide_gate", "spread_gate",
-           "plan_study", "render_planner_markdown",
+           "plan_study", "plan_stage2", "render_planner_markdown",
            "build_f1_report", "build_report", "render_markdown",
            "report", "to_json"]

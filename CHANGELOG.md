@@ -3,6 +3,78 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.3.0] - 2026-12-09
+
+### Changed
+- Study planner rebuilt: the decisive probability is no
+  longer priced at a single pilot-derived ratio (the
+  point projection of v0.2.0, the conservative centre of
+  v0.2.1/v0.2.2 — each validated as optimistic exactly
+  when the pilot was a few SEs off). Each design now
+  reports ASSURANCE: the probability of a decisive
+  verdict averaged over the ratios the pilot cannot rule
+  out — draws from the pilot's sampling distribution of
+  the log ratio, with studies simulated at each draw and
+  read with the shipped gate. The recommendation is the
+  cheapest design whose assurance reaches the target.
+  The conservative-centre and `level` machinery is
+  removed; the point-based normal projection remains as
+  a labelled comparison column and never chooses the
+  recommendation. Simulation draws are shared across
+  designs (common random numbers), so designs are
+  compared on the same drawn ratios.
+- Study planner: every design now also reports a
+  WRONG-VERDICT probability under the same averaging —
+  the chance the gate's verdict is wrong for the drawn
+  truth (refine when the truth is inside the bounds,
+  accept when it is outside) — in the JSON and the
+  rendering, next to the assurance.
+- Labels corrected (from the 0.2.2 check, independent of
+  the validation outcome): the projected widths are no
+  longer described as "validated within 5–9%" (a
+  uniform-R width in v0.2.2 was 13.3% too narrow; mixed-R
+  pilots overstated widths by about 18–19%); the
+  v0.2.2 opposite_side design is no longer called the
+  smallest grid design; and a recommendation is described
+  as able to be too big or too small, not a "floor".
+  VALIDATION.md now states the 0.2.2 wrong-verdict rates.
+
+### Added
+- Study planner: a two-stage option. `plan_study` returns
+  a stage-1 design (the recommended — or best — design's
+  R, with half its units per side); after stage 1,
+  `plan_stage2` refits on the stage-1 data and sizes
+  stage 2, and the final verdict uses all data with the
+  shipped gate. The shipped default refit is the FULL
+  refit (ratio included), per the frozen v0.3.0 rule:
+  its realised wrong-verdict rate breached the bar in no
+  judged regime. `refit="nuisance"` (components only,
+  centre from the original pilot) and `refit="none"`
+  (fixed split, no refit) remain available.
+
+### Validation
+- Planner rebuild validation (design, bars and decision
+  rules frozen in tests/recovery/RESULTS.md, committed
+  on their own and pushed to GitHub on their own before
+  the run — GitHub bars commit 0516ccb6; the whole
+  pipeline over fresh pilot draws, M = 200 per regime ×
+  pipeline, six regimes): the decisive bar (realised
+  decisive rate at least the mean reported assurance
+  minus 5 points, per judged cell) PASSED in balanced,
+  high_seed_share and mixed_r and FAILED in
+  opposite_side (realised 0.568 one-stage against a
+  0.784 bar) and pilot_error one-stage (0.702 against
+  0.788) — 2 of 5 judged one-stage cells, fewer than
+  half, so the pre-written widths-only experimental
+  fallback does not trigger and the failing regimes are
+  named in every label. The wrong-verdict bar (at most
+  0.08) passed in every cell (highest 0.010). The width
+  bar failed in two two-stage cells (near_edge 15.7%,
+  opposite_side 23.3%); one-stage widths were within 5%
+  in all six regimes. near_edge recommended in only 48
+  of 200 pilots and is reported unjudged. Full record in
+  VALIDATION.md and tests/recovery/RESULTS.md.
+
 ## [0.2.2] - 2026-12-08
 
 ### Added
