@@ -31,6 +31,9 @@ Homepage = "https://github.com/omidgolchin/spreadgate"
 Repository = "https://github.com/omidgolchin/spreadgate"
 Issues = "https://github.com/omidgolchin/spreadgate/issues"
 
+[project.scripts]
+spreadgate = "spreadgate.cli:main"
+
 [project.optional-dependencies]
 test = ["pytest"]
 dev = ["pytest", "ruff", "pre-commit"]
