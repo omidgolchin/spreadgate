@@ -3,6 +3,64 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.4.0] - 2026-12-09
+
+A documentation, CLI and presentation round. No estimator,
+interval or gate rule changed; the validation record is
+unchanged.
+
+### Added
+- Documentation site (MkDocs Material + mkdocstrings):
+  getting started, concepts in plain words (including every
+  refusal code and how to fix it), five how-to guides, an API
+  reference generated from docstrings, the validation record
+  and this changelog included verbatim, a CLI reference, an
+  FAQ, a page for AI agents, and `docs/llms.txt`. Every public
+  function now carries a full docstring (parameters, returns,
+  refusals, runnable examples — the examples run as doctests).
+- CLI: a `spreadgate` console entry point (argparse, stdlib
+  only) — `check`, `gate --band LO HI`, `plan --pilot
+  [--quick]`; CSV/Parquet long format with `unit`/`draw`
+  aliases and `--real-file`; `--json` on all commands;
+  documented exit codes (0 success — abstain and
+  descriptive_only are answers; 2 usage/input errors, naming
+  the column at fault; 3 refusals, with their code). 16 new
+  tests.
+- README rewritten as a front page: pitch, the problem, what
+  the package answers, a verified quickstart (runs in about
+  two seconds), a gate figure generated from the bundled
+  example, when not to use it (with the full refusal table),
+  and a per-function status table.
+- Packaging/hygiene: complete pyproject metadata (project
+  URLs incl. Documentation, docs/cli optional extras),
+  CODE_OF_CONDUCT.md, SECURITY.md, a PR template,
+  `examples/planner_example.py`.
+
+### Changed
+- The study planner's recommendation is now marked
+  **experimental** everywhere it is summarized (README,
+  VALIDATION.md, planner output: a `recommendation_label`
+  field and a status line in the rendering). This is a
+  labelling correction per the v0.3.0 validation record, not
+  a behaviour change: the full planner shipped in 0.3.0 but
+  failed 2 of the 5 judged setups (opposite_side in both
+  pipelines, pilot_error one-stage), and near_edge was
+  unjudged (48 of the 200 pilots produced a recommendation,
+  below the 50 floor) with a realised decisive rate of 8%
+  against a reported 83%. The projected interval widths are
+  the more reliable output.
+- Corrections to the record's prose (data tables untouched):
+  the two two-stage width misses in the v0.3.0 validation were
+  NARROWER than projected, not wider; two-stage decided at
+  least as often as one-stage — more often in four regimes,
+  TIED in mixed_r — not more often everywhere; the bundled
+  0.77 example ratio is just OUTSIDE the default band, not
+  inside; mixed_r's assurance ran ~12 points too cautious and
+  is no longer described as calibrated. VALIDATION.md also
+  gains a process note: the planner code reached GitHub after
+  the 0.3.0 results commit, and from v0.4.0 the standing rule
+  is to push code before any validation run.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed
