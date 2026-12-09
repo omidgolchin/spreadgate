@@ -1,0 +1,54 @@
+site_name: spreadgate
+site_description: >-
+  Does a simulated population reproduce how much real units differ?
+  Seed-corrected spread, an equivalence gate on spread, and a
+  recalibration curve for simulated populations.
+site_url: https://omidgolchin.github.io/spreadgate/
+repo_url: https://github.com/omidgolchin/spreadgate
+repo_name: omidgolchin/spreadgate
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: ["."]
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Concepts in plain words: concepts.md
+  - How-to guides:
+      - Checking an LLM digital-twin survey: how-to/llm-digital-twin-survey.md
+      - Agent-based / stochastic simulation output: how-to/simulation-output.md
+      - Mixed numbers of draws per unit: how-to/mixed-draws.md
+      - Planning a study: how-to/planning-a-study.md
+      - Choosing a band: how-to/choosing-a-band.md
+  - API reference: api.md
+  - Validation: validation.md
+  - CLI reference: cli.md
+  - FAQ: faq.md
+  - For AI agents: for-ai-agents.md
+  - Changelog: changelog.md

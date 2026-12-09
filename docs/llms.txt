@@ -1,0 +1,43 @@
+# spreadgate
+
+> spreadgate is a Python library that judges whether a simulated
+> population reproduces how much real units differ (the spread).
+> It separates run-to-run (seed) noise from between-unit spread
+> (F1, a variance-components correction), gates the corrected
+> spread ratio with an equivalence test (TOST) against a band set
+> in advance — accept / refine / abstain — and provides a
+> recalibration curve (F3, prediction-powered rectified variance)
+> and an experimental study planner. It refuses, with coded
+> reasons (A1-A10), when the data cannot support an estimate.
+> Validated by Monte Carlo recovery suites with pre-set bars;
+> regimes that miss their bar are cut, not shipped. Licence: MIT.
+
+## Docs
+
+- [Getting started](https://omidgolchin.github.io/spreadgate/getting-started/): install, first check, reading the output
+- [Concepts in plain words](https://omidgolchin.github.io/spreadgate/concepts/): seed noise vs real spread, the equivalence band, verdicts, every refusal code and how to fix it
+- [Checking an LLM digital-twin survey](https://omidgolchin.github.io/spreadgate/how-to/llm-digital-twin-survey/): twins vs real respondents, item vs unit-level spread, Likert warning
+- [Simulation output](https://omidgolchin.github.io/spreadgate/how-to/simulation-output/): agent-based/stochastic simulators, crossed seeds, choosing the unit
+- [Mixed draws per unit](https://omidgolchin.github.io/spreadgate/how-to/mixed-draws/): unbalanced replicate designs and their validated limits
+- [Planning a study](https://omidgolchin.github.io/spreadgate/how-to/planning-a-study/): the experimental planner, assurance, two-stage designs
+- [Choosing a band](https://omidgolchin.github.io/spreadgate/how-to/choosing-a-band/): setting equivalence bounds before looking at the data
+- [Validation](https://omidgolchin.github.io/spreadgate/validation/): what was tested, the bars, pass/fail tables, known failures
+- [CLI reference](https://omidgolchin.github.io/spreadgate/cli/): check/gate/plan commands, exit codes (0 ok, 2 usage, 3 refusal)
+- [FAQ](https://omidgolchin.github.io/spreadgate/faq/): including why not just ask an AI to compute it
+- [For AI agents](https://omidgolchin.github.io/spreadgate/for-ai-agents/): how to call the library correctly; never upgrade a verdict
+
+## API
+
+- `spreadgate.report(df, mode="one_draw"|"replicates", ...)`: the one entry point; replicates mode requires replicate_scope="seed_only" declared explicitly
+- `spreadgate.build_f1_report(df, replicate_scope="seed_only")`: seed-corrected spread + gate verdict block
+- `spreadgate.build_report(df)`: one-draw descriptive report + recalibration curve when paired
+- `spreadgate.plan_study(pilot, replicate_scope="seed_only")`: study planner (experimental)
+- `spreadgate.render_markdown(report)`, `spreadgate.to_json(report)`: the same document as markdown / JSON
+- CLI: `spreadgate check|gate|plan` with `--json`; exit codes 0/2/3
+
+## Notes for agents
+
+- A refusal (codes A1, A5, A6, A7, A8) or abstention (A4, A9, A10) is a result, not an error to work around.
+- Never report `descriptive_only` or `abstain` as acceptance.
+- The planner's recommendation is experimental; its projected widths are the more reliable output.
+- F3 intervals are withheld (candidate_pending_validation); the reference-summary interval is labelled not coverage-validated.

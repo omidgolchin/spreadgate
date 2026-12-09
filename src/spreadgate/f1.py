@@ -260,10 +260,48 @@ def _components(side: dict) -> dict:
 def crossed_seed_screen(scores: pd.DataFrame, source: str) -> dict:
     """Two-way (unit + seed + residual) screen for one source.
 
-    Runs when replicate labels are shared across units. Returns a
-    dict describing alignment, the seed variance component, its
-    share of the non-unit variance, materiality, and whether the
-    label grid is complete enough for a two-way bootstrap.
+    Runs when replicate labels are shared across units: if the
+    same seed label produces correlated draws across units, the
+    within-unit variance contains a shared seed component and the
+    plain F1 subtraction is not the whole story. A material
+    screen (seed share of the non-unit variance above 5%) makes
+    the F1 gate abstain (A4) in this version — in the recovery
+    suite the correlation-preserving two-way interval
+    over-covered, outside its band, so the crossed-seeds regime
+    is cut as a gating regime; the point ratio, components and a
+    diagnostic interval are still reported.
+
+    Parameters
+    ----------
+    scores : pandas.DataFrame
+        Replicate-level scores (one row per unit × source ×
+        replicate), as built internally from the long table.
+    source : str
+        ``"real"`` or ``"sim"`` — the side to screen.
+
+    Returns
+    -------
+    dict
+        ``status`` (``"screened"``, ``"labels_do_not_align"``,
+        ``"aligned_but_grid_too_small"`` or ``"no_data"``),
+        ``aligned_share``, ``n_distinct_labels``; when screened,
+        also ``sigma2_seed``, ``sigma2_resid``,
+        ``seed_share_of_nonunit``, ``material`` and
+        ``grid_complete``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> from spreadgate import crossed_seed_screen
+    >>> rng = np.random.default_rng(0)
+    >>> rows = [(u, "sim", r, rng.normal(0, 1))
+    ...         for u in range(30) for r in range(4)]
+    >>> scores = pd.DataFrame(
+    ...     rows, columns=["unit_id", "source", "replicate",
+    ...                    "score"])
+    >>> crossed_seed_screen(scores, "sim")["status"]
+    'screened'
     """
     side = scores[scores["source"] == source]
     labels_per_unit = side.groupby("unit_id")["replicate"].agg(
@@ -502,6 +540,69 @@ def f1_corrected_spread(df: pd.DataFrame, *,
     them instead of real rows; the real side is then uncorrected by
     construction and its sampling jitter (normal approximation,
     Var(log SD) = 1/(2(n-1))) is included in the interval.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table: ``unit_id``, ``source``, ``replicate``,
+        ``value`` (optional ``item``, ``config``).
+    replicate_scope : str
+        The enforced declaration — ``"seed_only"`` is the only
+        scope that runs in this version (see Raises).
+    bounds : tuple of float
+        Equivalence bounds on the ratio scale (default
+        ``(0.80, 1.25)``).
+    seed, n_boot : int
+        Bootstrap seed and replicate count.
+    reference_sd, reference_n : float, int
+        Published real-side summary, instead of real rows.
+    apply_cuts, boundary_rule : bool
+        Internal switches for the named cut regimes and the
+        precision-based boundary rule; leave at their defaults.
+    paired : bool
+        Declare the same physical units on both sides (the two
+        sides are then resampled together).
+
+    Returns
+    -------
+    dict
+        The F1 document: per-side variance ``components``
+        (uncorrected variance, mean seed noise, tau2, seed share,
+        R median, imputed-cell counts), the corrected ``ratio``
+        with its interval when produced, the crossed-seed
+        screens, bounded-scale detection, and either
+        ``status: "ok"`` material for the gate or a ``refusal``
+        with its code and components. Most callers want
+        :func:`spreadgate.build_f1_report`, which wraps this in
+        the verdict block.
+
+    Raises
+    ------
+    Refusal
+        A8 — scope missing, off the whitelist, or any
+        non-``seed_only`` scope. A5 — a side is empty, the data
+        carry no replicates, no side carries replicates, or
+        reference mode lacks ``reference_n >= 10``. (A1/A7
+        outcomes are returned in the document as a refusal
+        block, not raised.)
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> from spreadgate import f1_corrected_spread
+    >>> rng = np.random.default_rng(1)
+    >>> rows = []
+    >>> for u in range(150):
+    ...     for s, sd in (("real", 1.0), ("sim", 0.8)):
+    ...         eff = rng.normal(0, sd)
+    ...         for r in range(4):
+    ...             rows.append((u, s, r, eff + rng.normal(0, 0.5)))
+    >>> df = pd.DataFrame(rows, columns=["unit_id", "source",
+    ...                                  "replicate", "value"])
+    >>> out = f1_corrected_spread(df, replicate_scope="seed_only")
+    >>> out["status"]
+    'ok'
     """
     has_config = "config" in df.columns
     has_replicates = "replicate" in df.columns

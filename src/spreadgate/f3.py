@@ -182,8 +182,56 @@ def rectified_variance(y_cal: np.ndarray, f_cal: np.ndarray,
                        f_full: np.ndarray) -> dict:
     """Rectified real variance from a paired calibration sample.
 
-    Returns dict with the (possibly negative) variance, the rectified
-    mean, and the tuned weights. Never truncated.
+    A prediction-powered (PPI++-style) estimate of the real
+    variance: the sim values on the full sample carry the shape,
+    and a small paired calibration sample (real and sim values for
+    the same units) rectifies the bias. The real mean and second
+    moment are rectified jointly — each with its own weight
+    (lambda1, lambda2), power-tuned jointly on the influence
+    function of the variance itself. Returns the (possibly
+    negative) variance, the rectified mean, and the tuned
+    weights. Never truncated.
+
+    Parameters
+    ----------
+    y_cal : numpy.ndarray
+        Real values for the calibration units.
+    f_cal : numpy.ndarray
+        Sim values for the same calibration units (paired with
+        ``y_cal``).
+    f_full : numpy.ndarray
+        Sim values for the full simulated sample (the calibration
+        units are a subset of it).
+
+    Returns
+    -------
+    dict
+        ``rectified_variance`` (the headline estimate),
+        ``rectified_variance_plugin``, ``rectified_mean``, the
+        tuned ``lambda1`` / ``lambda2``, the cross-fit folds, the
+        Wald variance components, and the candidate interval with
+        its ``interval_status`` — ``"candidate_pending_validation"``
+        in this version: no F3 interval construction has passed
+        coverage validation, so ``interval`` is None and the
+        candidate is reported for diagnosis only.
+
+    Raises
+    ------
+    Refusal
+        A5 if the calibration sample is too small to cross-fit
+        (fewer than 6 units) or to tune weights (a tuning half
+        under 3 units).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from spreadgate import rectified_variance
+    >>> rng = np.random.default_rng(0)
+    >>> f_full = rng.normal(0, 0.8, 2000)
+    >>> y_cal = f_full[:100] / 0.8 + rng.normal(0, 0.1, 100)
+    >>> out = rectified_variance(y_cal, f_full[:100], f_full)
+    >>> round(out["rectified_variance"], 1)  # true Var(y) = 1.01
+    1.0
 
     Construction: 2-fold CROSS-FITTING (v0.1.1 phase 2, the remedy
     prescribed when the single-fit Wald candidate under-covered at
@@ -459,6 +507,52 @@ def recalibration_curve(paired: pd.DataFrame,
     (F3_INTERVALS_VALIDATED); otherwise the interval field is
     null and the curve is point estimates + precision only.
     No monotonicity is asserted.
+
+    Parameters
+    ----------
+    paired : pandas.DataFrame
+        The paired unit frame from :func:`spreadgate.paired_frame`
+        (columns ``y_real``, ``y_sim``), one row per unit.
+    n_grid : list of int, optional
+        Calibration sizes to evaluate (default
+        ``[10, 25, 50, 100, 200, 400]``, truncated to sizes below
+        the paired sample size).
+    n_repeats : int
+        Single calibration draws per size (default 200).
+    n_boot, n_inner_repeats : int
+        Outer-bootstrap settings, used only if intervals are ever
+        validated on.
+    seed : int
+        Random seed.
+
+    Returns
+    -------
+    dict
+        ``points`` (one per calibration size: the rectified
+        variance point estimate, repeat SD — also
+        finite-population corrected — IQR, the corrected spread
+        ratio, and the interval field with its status),
+        ``headline`` (the full-sample rectified variance),
+        ``n_paired`` and both sides' uncorrected SDs.
+
+    Raises
+    ------
+    Refusal
+        A6 if fewer than 10 paired units are available.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> from spreadgate import recalibration_curve
+    >>> rng = np.random.default_rng(0)
+    >>> y = rng.normal(0, 1.0, 300)
+    >>> paired = pd.DataFrame({"y_real": y,
+    ...                        "y_sim": 0.8 * y + rng.normal(0, 0.1, 300)})
+    >>> curve = recalibration_curve(paired, n_grid=[25, 50],
+    ...                             n_repeats=20)
+    >>> [p["n_calibration"] for p in curve["points"]]
+    [25, 50]
     """
     y = paired["y_real"].to_numpy(float)
     f = paired["y_sim"].to_numpy(float)
@@ -563,6 +657,35 @@ def affine_rescaling(paired: pd.DataFrame,
     well below 1 is expected whenever the per-unit coupling is
     imperfect. It is NOT a verdict on spread fidelity and must not be
     read as one.
+
+    Parameters
+    ----------
+    paired : pandas.DataFrame
+        The paired unit frame from :func:`spreadgate.paired_frame`
+        (columns ``y_real``, ``y_sim``).
+    seed : int
+        Random seed for the cross-fit split.
+
+    Returns
+    -------
+    dict
+        ``crossfitted_rescaled_spread_ratio``, the full-fit
+        ``slope_full_fit``, ``correlation_sim_real``, the
+        ``raw_spread_ratio``, and a ``measures`` / ``note`` pair
+        stating what the estimand is and is not.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> from spreadgate import affine_rescaling
+    >>> rng = np.random.default_rng(0)
+    >>> y = rng.normal(0, 1.0, 200)
+    >>> paired = pd.DataFrame({"y_real": y,
+    ...                        "y_sim": 0.9 * y + rng.normal(0, 0.4, 200)})
+    >>> out = affine_rescaling(paired)
+    >>> out["estimand"]
+    'affine_rescaling_transportability'
     """
     y = paired["y_real"].to_numpy(float)
     f = paired["y_sim"].to_numpy(float)

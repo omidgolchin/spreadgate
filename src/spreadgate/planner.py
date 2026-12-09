@@ -1466,6 +1466,60 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
     reports the measured wrong-verdict rates behind it.
     Refusals on the stage-1 table are the planner's usual
     A8/A5/A1/A10.
+
+    **Status: experimental** — the planner's recommendation
+    carries the same label as :func:`plan_study`'s (see its
+    docstring and VALIDATION.md).
+
+    Parameters
+    ----------
+    stage1_df : pandas.DataFrame
+        The collected stage-1 table (standard schema).
+    replicate_scope : str
+        The enforced declaration; ``"seed_only"`` only.
+    original_plan : dict
+        The :func:`plan_study` document the stage-1 design came
+        from. Required for ``refit="nuisance"`` (its pilot ratio
+        is the draw centre) and ``refit="none"`` (stage 2 is the
+        remainder of its design).
+    refit : str
+        ``"full"`` (default; components and ratio from the
+        stage-1 data), ``"nuisance"`` (components only) or
+        ``"none"`` (fixed split, no simulation).
+    bounds, target_decisive, cost_per_unit, cost_per_draw,
+    n_grid, r_grid, n_draws, n_sim, quick, seed
+        As in :func:`plan_study`.
+
+    Returns
+    -------
+    dict
+        The stage-2 planner document (stage
+        ``"planner_stage2"``): the stage-1 block and ratio, the
+        refit mode, the design table, the recommendation (with
+        ``recommendation_label: "experimental"``) and the
+        ``stage2_additional_design`` — the additional units per
+        side to collect at the chosen R so the combined study
+        reaches the re-plan's total design.
+
+    Raises
+    ------
+    Refusal
+        A5 — an unknown ``refit``, or ``original_plan`` missing
+        where the refit mode requires it. A8/A1/A10 as in
+        :func:`plan_study`, on the stage-1 table.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> pilot = pd.read_csv("examples/data/pilot.csv")
+    >>> plan = sg.plan_study(pilot, replicate_scope="seed_only",
+    ...                      quick=True, n_grid=(200, 400),
+    ...                      r_grid=(5, 10))
+    >>> stage2 = sg.plan_stage2(pilot, replicate_scope="seed_only",
+    ...                         original_plan=plan, refit="none")
+    >>> stage2["stage2_additional_design"]["R"]
+    5
     """
     if refit not in ("full", "nuisance", "none"):
         raise Refusal("A5", "refit must be 'full', 'nuisance' "
@@ -1603,7 +1657,32 @@ def render_planner_markdown(plan: dict) -> str:
     """Render a planner document as short markdown.
 
     Every number printed is exactly the (rounded) number in the
-    JSON document, as with the report rendering.
+    JSON document, as with the report rendering. The rendering
+    carries the experimental status line and the full
+    ``projection_note`` with the planner's validation labels.
+
+    Parameters
+    ----------
+    plan : dict
+        A planner document from :func:`plan_study`.
+
+    Returns
+    -------
+    str
+        The markdown rendering: pilot block, recommended-design
+        section, the candidate-design table, the projection
+        note, and warnings.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> pilot = pd.read_csv("examples/data/pilot.csv")
+    >>> plan = sg.plan_study(pilot, replicate_scope="seed_only",
+    ...                      quick=True, n_grid=(100, 200, 400),
+    ...                      r_grid=(5, 10))
+    >>> sg.render_planner_markdown(plan).splitlines()[0]
+    '# spreadgate study planner'
     """
     def f(x):
         return str(x)

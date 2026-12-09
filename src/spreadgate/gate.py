@@ -56,10 +56,47 @@ def decide_gate(ratio: float, ci90_log, *, bounds=DEFAULT_BOUNDS,
                 abstain_payload: dict | None = None) -> dict:
     """The directional gating table, applied to a precomputed interval.
 
-    ``ci90_log`` is the 90% interval for the log spread ratio.
-    ``abstain_payload`` is merged into abstain results (computed
-    abstentions are never bare: the caller supplies its interval /
-    projection material). Returns verdict, reason, gating_mode.
+    A verdict is legitimate only when the known bias works against
+    it: both sides corrected → the full gate (accept / refine /
+    abstain); exactly one side corrected → only the bias-robust
+    far-bound refine survives and accept always abstains; neither
+    side corrected → ``descriptive_only``, the gate never fires.
+
+    Parameters
+    ----------
+    ratio : float
+        The spread ratio (sim/real) the interval belongs to.
+    ci90_log : sequence of float
+        The 90% interval for the log spread ratio, ``[lo, hi]``.
+    bounds : tuple of float
+        Equivalence bounds on the ratio scale (default
+        ``(0.80, 1.25)``).
+    real_corrected, sim_corrected : bool
+        Whether each side's spread carries a seed-noise
+        correction. An uncorrected sim side biases the ratio up;
+        an uncorrected real side biases it down.
+    bias_directions : dict, optional
+        Precomputed bias-direction labels; derived from the
+        correction flags when omitted.
+    abstain_payload : dict, optional
+        Merged into abstain results — computed abstentions are
+        never bare: the caller supplies its interval / projection
+        material.
+
+    Returns
+    -------
+    dict
+        ``verdict`` (``"accept"``, ``"refine"``, ``"abstain"`` or
+        ``"descriptive_only"``), ``reason`` and ``gating_mode``.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from spreadgate import decide_gate
+    >>> out = decide_gate(0.72, [np.log(0.66), np.log(0.79)],
+    ...                   real_corrected=True, sim_corrected=True)
+    >>> out["verdict"]
+    'refine'
     """
     lo, hi = float(ci90_log[0]), float(ci90_log[1])
     log_lo_b, log_hi_b = np.log(bounds[0]), np.log(bounds[1])
@@ -130,9 +167,56 @@ def spread_gate(y_real, y_sim, *, real_corrected: bool = False,
                 seed: int = 20261205) -> dict:
     """Gate the spread ratio SD(sim)/SD(real).
 
-    Returns a dict with the ratio, its 90% bootstrap CI on the log
-    scale, the verdict word, the gating mode, bias directions, and —
-    for abstentions — computed resolution projections.
+    Computes the ratio of the two sides' standard deviations and
+    a percentile bootstrap 90% interval for its log, then applies
+    the directional gating table (:func:`decide_gate`). This is
+    the gate on *uncorrected* unit values; the seed-corrected
+    gate is F1 (see :func:`spreadgate.build_f1_report`).
+
+    Parameters
+    ----------
+    y_real, y_sim : array-like of float
+        Unit-level values for the real and simulated sides (one
+        value per unit).
+    real_corrected, sim_corrected : bool
+        Whether each side's spread was seed-corrected outside
+        this function. In the report layer these flags are the
+        caller's assertion and are labelled caller-asserted.
+    bounds : tuple of float
+        Equivalence bounds on the ratio scale (default
+        ``(0.80, 1.25)``).
+    paired : bool
+        Resample the two sides with the same unit indices (same
+        physical units on both sides).
+    n_boot : int
+        Bootstrap replicates for the interval.
+    seed : int
+        Random seed for the bootstrap.
+
+    Returns
+    -------
+    dict
+        The ratio, its 90% bootstrap CI on the log and ratio
+        scales, the verdict word, the gating mode, bias
+        directions, both SDs and unit counts — and, for
+        abstentions, projected interval widths at 2× and 4× the
+        unit count.
+
+    Raises
+    ------
+    Refusal
+        A5 if a side has fewer than 3 units, contains non-finite
+        values, or has zero spread.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from spreadgate import spread_gate
+    >>> rng = np.random.default_rng(0)
+    >>> out = spread_gate(rng.normal(0, 1, 300),
+    ...                   rng.normal(0, 0.7, 300))
+    >>> out["verdict"]  # neither side corrected: descriptive only
+    'descriptive_only'
     """
     y_real = np.asarray(y_real, float)
     y_sim = np.asarray(y_sim, float)

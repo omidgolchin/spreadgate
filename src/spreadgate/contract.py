@@ -9,7 +9,37 @@ import re
 
 
 class Refusal(Exception):
-    """Raised when the tool refuses to produce an estimate."""
+    """Raised when the tool refuses to produce an estimate.
+
+    A refusal is a computed result, not a library error: the data
+    cannot support the estimate under the package's validated
+    rules. Every refusal carries a machine-readable ``code`` and a
+    human-readable ``reason`` that says what to do instead.
+
+    Attributes
+    ----------
+    code : str
+        The refusal code: one of A1, A5, A6, A7, A8 (A4, A9 and
+        A10 are computed abstentions inside a report, not raised
+        refusals).
+    reason : str
+        Why the package refused, and what to declare or change.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> df = pd.DataFrame({
+    ...     "unit_id": [1, 1, 2, 2],
+    ...     "source": ["real", "sim", "real", "sim"],
+    ...     "replicate": [1, 1, 1, 1],
+    ...     "value": [1.0, 0.9, 2.0, 1.7]})
+    >>> try:
+    ...     sg.build_f1_report(df)  # no replicate_scope declared
+    ... except sg.Refusal as r:
+    ...     print(r.code)
+    A8
+    """
 
     def __init__(self, code: str, reason: str):
         self.code = code
@@ -61,6 +91,39 @@ def validate_replicate_scope(replicate_scope: str, *, has_config: bool,
     the same A8 message, not the 'no replicates' A5. The
     config-pooling code in f1.py remains but is unreachable from
     the public API in this version.
+
+    Parameters
+    ----------
+    replicate_scope : str
+        The caller's declaration: ``"seed_only"`` (replicates are
+        repeated draws under a single configuration) or
+        ``"seed+<dimension>"`` (e.g. ``"seed+prompt"``).
+    has_config : bool
+        Whether the input table carries a ``config`` column.
+    has_replicates : bool
+        Whether the input table carries a ``replicate`` column.
+
+    Returns
+    -------
+    dict
+        ``{"replicate_scope": ..., "has_config": ...,
+        "config_required": False}`` for an accepted declaration.
+
+    Raises
+    ------
+    Refusal
+        A8 if the declaration is missing, off the whitelist, or a
+        non-``seed_only`` scope (not validated in this version);
+        A5 if a scope was declared but the data carry no
+        replicates.
+
+    Examples
+    --------
+    >>> from spreadgate.contract import validate_replicate_scope
+    >>> out = validate_replicate_scope(
+    ...     "seed_only", has_config=False, has_replicates=True)
+    >>> out["replicate_scope"], out["config_required"]
+    ('seed_only', False)
     """
     if replicate_scope is None or str(replicate_scope).strip() == "":
         raise Refusal("A8", "replicate_scope must be declared "

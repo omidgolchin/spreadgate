@@ -20,8 +20,45 @@ SOURCES = ("real", "sim")
 def aggregate(df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate a long table to unit-level sufficient statistics.
 
-    Columns of the result: unit_id, source, unit_value, n_rows,
-    within_var, n_items.
+    This is the package's single aggregation step: every
+    resampling procedure operates on the aggregated frame, never
+    on the raw long table.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table with columns ``unit_id``, ``source`` (``"real"``
+        or ``"sim"``) and ``value``; optional ``replicate``,
+        ``item`` and ``config`` columns are carried by the callers
+        that use them.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per (unit, source): ``unit_id``, ``source``,
+        ``unit_value`` (the unit's mean across its rows),
+        ``n_rows``, ``within_var`` (variance across the unit's
+        rows) and ``n_items``.
+
+    Raises
+    ------
+    Refusal
+        A5 if the input is not a DataFrame, a required column is
+        missing, ``value`` contains missing or non-numeric
+        entries, ``source`` holds values other than
+        ``"real"``/``"sim"``, or ``unit_id`` contains missing
+        entries. Nothing is dropped silently.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from spreadgate import aggregate
+    >>> df = pd.DataFrame({
+    ...     "unit_id": [1, 1, 2, 2],
+    ...     "source": ["real", "sim", "real", "sim"],
+    ...     "value": [1.0, 0.9, 2.0, 1.7]})
+    >>> aggregate(df)["unit_value"].tolist()
+    [1.0, 0.9, 2.0, 1.7]
     """
     if not isinstance(df, pd.DataFrame):
         raise Refusal("A5", "input must be a pandas DataFrame.")
@@ -57,8 +94,38 @@ def aggregate(df: pd.DataFrame) -> pd.DataFrame:
 def paired_frame(agg: pd.DataFrame) -> pd.DataFrame:
     """Build the paired unit frame (one row per unit, real + sim values).
 
-    Pairing failures are refusal A6: zero overlap, duplicated unit rows,
-    or partial overlap (a unit present on only one side).
+    Parameters
+    ----------
+    agg : pandas.DataFrame
+        The aggregated frame from :func:`aggregate`.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per unit with ``unit_id``, ``y_real`` and
+        ``y_sim``, sorted by ``unit_id``.
+
+    Raises
+    ------
+    Refusal
+        A6 on any pairing failure: zero overlap between the real
+        and sim unit ids, duplicated units on one side, or
+        partial overlap (a unit present on only one side). Paired
+        recalibration requires exactly the same units on both
+        sides.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from spreadgate import aggregate, paired_frame
+    >>> df = pd.DataFrame({
+    ...     "unit_id": [1, 1, 2, 2],
+    ...     "source": ["real", "sim", "real", "sim"],
+    ...     "value": [1.0, 0.9, 2.0, 1.7]})
+    >>> paired_frame(aggregate(df))
+       unit_id  y_real  y_sim
+    0        1     1.0    0.9
+    1        2     2.0    1.7
     """
     real = agg[agg["source"] == "real"][["unit_id", "unit_value"]]
     sim = agg[agg["source"] == "sim"][["unit_id", "unit_value"]]
@@ -95,6 +162,40 @@ def per_item_spread(df: pd.DataFrame) -> dict:
     into a unit score cancels item-level noise. For each item, a unit's
     item value is the mean of its rows for that item and source, and the
     item's spread is the SD of those values across units.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table with an ``item`` column (plus ``unit_id``,
+        ``source``, ``value``).
+
+    Returns
+    -------
+    dict
+        ``n_items``, ``median_ratio``, ``q25_ratio``, ``q75_ratio``
+        and the per-item rows (``item``, ``sd_real``, ``sd_sim``,
+        ``ratio``).
+
+    Raises
+    ------
+    Refusal
+        A5 if there is no ``item`` column, ``value`` contains
+        missing or non-numeric entries, or no item has a
+        computable spread ratio.
+
+    Examples
+    --------
+    >>> import pandas as pd
+    >>> from spreadgate import per_item_spread
+    >>> df = pd.DataFrame({
+    ...     "unit_id": [1, 1, 2, 2, 3, 3] * 2,
+    ...     "source": ["real", "sim"] * 6,
+    ...     "item": ["a"] * 6 + ["b"] * 6,
+    ...     "value": [1.0, 0.9, 2.0, 1.7, 3.0, 2.6,
+    ...               0.5, 0.4, 1.5, 1.2, 2.5, 2.1]})
+    >>> out = per_item_spread(df)
+    >>> out["n_items"], round(out["median_ratio"], 3)
+    (2, 0.85)
     """
     if "item" not in df.columns:
         raise Refusal("A5", "per-item spread requires an item column.")

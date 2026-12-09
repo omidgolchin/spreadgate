@@ -1,6 +1,7 @@
 __pycache__/
 *.egg-info/
 .pytest_cache/
+site/
 demos/twin2k/data/
 notes-internal/
 build/

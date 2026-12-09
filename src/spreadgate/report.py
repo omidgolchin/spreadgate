@@ -137,6 +137,62 @@ def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
     the same A9/A10 guards as the F1 report apply, and an "accept"
     verdict is withheld: accept requires a package-computed
     correction (see build_f1_report), not an asserted one.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table: ``unit_id``, ``source``, ``value`` (optional
+        ``item``). One draw per unit; replicate columns are not
+        used in this mode.
+    bounds : tuple of float
+        Equivalence bounds on the ratio scale (default
+        ``(0.80, 1.25)``).
+    real_corrected, sim_corrected : bool
+        Caller-asserted correction flags (see above).
+    run_curve : bool
+        Also compute the F3 recalibration curve when the units
+        are paired (same ``unit_id`` on both sides). Unpaired
+        data skip the curve with a note, not a refusal.
+    seed, n_boot : int
+        Bootstrap seed and replicate count.
+
+    Returns
+    -------
+    dict
+        The report document (stage ``"one_draw"``): an inseparable
+        ``verdict_block`` (verdict, ratio, interval, bounds,
+        correction status and basis, scope, gate level,
+        conditionality line), the ``gate`` detail, corrected and
+        uncorrected ``spreads``, unit counts, per-item spread when
+        an ``item`` column is present, and — when paired and
+        ``run_curve`` — the ``f3_recalibration_curve`` with its
+        validation caveat and the separate affine-rescaling
+        estimand. With neither side corrected the verdict is
+        ``descriptive_only``: the gate never fires on one-draw
+        data. Serialize with :func:`to_json`, render with
+        :func:`render_markdown`.
+
+    Raises
+    ------
+    Refusal
+        A5 on degenerate input (missing columns, missing or
+        non-numeric values, a side with fewer than 3 units or
+        zero spread).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> rng = np.random.default_rng(0)
+    >>> rows = [(u, s, rng.normal(0, sd))
+    ...         for u in range(200)
+    ...         for s, sd in (("real", 1.0), ("sim", 0.75))]
+    >>> df = pd.DataFrame(rows, columns=["unit_id", "source",
+    ...                                  "value"])
+    >>> rep = sg.build_report(df, run_curve=False)
+    >>> rep["verdict_block"]["verdict"]
+    'descriptive_only'
     """
     agg = aggregate(df)
     y_real = side_values(agg, "real")
@@ -226,6 +282,67 @@ def build_f1_report(df: pd.DataFrame, *,
     Corrected and uncorrected spreads are reported side by side; when
     F1 refuses (A1 / a named cut regime), the verdict block carries
     the refusal and its components, and no ratio.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table: ``unit_id``, ``source``, ``replicate``,
+        ``value`` (optional ``item``, ``config``).
+    replicate_scope : str
+        The enforced declaration. ``"seed_only"`` is the only
+        scope that runs in this version; every other declaration
+        refuses (A8) with what to declare instead.
+    bounds : tuple of float
+        Equivalence bounds on the ratio scale (default
+        ``(0.80, 1.25)``).
+    seed, n_boot : int
+        Bootstrap seed and replicate count.
+    reference_sd, reference_n : float, int
+        Reference-summary mode: the real side as a published SD
+        and its n, instead of real rows. The interval in this
+        mode is labelled not coverage-validated in the output.
+    paired : bool
+        Declare the same physical units on both sides.
+
+    Returns
+    -------
+    dict
+        The report document (stage ``"f1"``): the inseparable
+        ``verdict_block``, the ``gate`` outcome (``accept`` /
+        ``refine`` / ``abstain`` / ``refused`` with its reason and
+        gating mode), the full ``f1`` document (components,
+        interval, screens), corrected and uncorrected spreads
+        side by side, and per-item spread when an ``item``
+        column is present. Abstentions are computed: they carry
+        the interval, the bias directions and projected widths
+        at larger unit counts.
+
+    Raises
+    ------
+    Refusal
+        A8 — scope missing or not ``seed_only``. A5 — degenerate
+        input or no replicates anywhere. (A1/A7 outcomes return
+        as a ``refused`` verdict block inside the document, not
+        an exception.)
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> rng = np.random.default_rng(7)
+    >>> rows = []
+    >>> for u in range(400):
+    ...     re_ = rng.normal(0, 1.0)
+    ...     se_ = rng.normal(0, 0.7)
+    ...     for r in range(5):
+    ...         rows.append((u, "real", r, re_ + rng.normal(0, 0.8)))
+    ...         rows.append((u, "sim", r, se_ + rng.normal(0, 0.8)))
+    >>> df = pd.DataFrame(rows, columns=["unit_id", "source",
+    ...                                  "replicate", "value"])
+    >>> rep = sg.build_f1_report(df, replicate_scope="seed_only")
+    >>> rep["verdict_block"]["verdict"]
+    'refine'
     """
     f1 = f1_corrected_spread(
         df, replicate_scope=replicate_scope, bounds=bounds, seed=seed,
@@ -396,6 +513,45 @@ def report(df: pd.DataFrame, *, mode: str = "one_draw",
 
     build_report and build_f1_report remain available as the
     mode-specific names.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        Long table: ``unit_id``, ``source``, ``value``, plus
+        ``replicate`` for the replicates mode (optional ``item``,
+        ``config``).
+    mode : str
+        ``"one_draw"`` or ``"replicates"``.
+    **kwargs
+        Forwarded to :func:`build_report` or
+        :func:`build_f1_report` according to ``mode``.
+
+    Returns
+    -------
+    dict
+        The report document of the selected mode.
+
+    Raises
+    ------
+    Refusal
+        A5 for an unknown ``mode``; otherwise whatever the
+        selected builder raises (A8/A5, see
+        :func:`build_f1_report` and :func:`build_report`).
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> rng = np.random.default_rng(0)
+    >>> rows = [(u, s, rng.normal(0, sd))
+    ...         for u in range(200)
+    ...         for s, sd in (("real", 1.0), ("sim", 0.75))]
+    >>> df = pd.DataFrame(rows, columns=["unit_id", "source",
+    ...                                  "value"])
+    >>> sg.report(df, mode="one_draw",
+    ...           run_curve=False)["verdict_block"]["verdict"]
+    'descriptive_only'
     """
     if mode == "one_draw":
         return build_report(df, **kwargs)
@@ -411,6 +567,27 @@ def to_json(report: dict) -> str:
     The JSON document and the markdown rendering carry the same
     numbers: every float was rounded to 6 decimals when the report
     was built, and the rendering prints exactly those values.
+
+    Parameters
+    ----------
+    report : dict
+        A report or planner document from :func:`report`,
+        :func:`build_report`, :func:`build_f1_report`,
+        :func:`spreadgate.plan_study` or
+        :func:`spreadgate.plan_stage2`.
+
+    Returns
+    -------
+    str
+        The JSON document (keys sorted, 2-space indent).
+
+    Examples
+    --------
+    >>> import json
+    >>> import spreadgate as sg
+    >>> doc = json.loads(sg.to_json({"verdict": "abstain"}))
+    >>> doc["verdict"]
+    'abstain'
     """
     return json.dumps(report, indent=2, sort_keys=True)
 
@@ -510,6 +687,35 @@ def render_markdown(report: dict) -> str:
     correction status and basis, declared replicate scope, gate
     level, and the conditionality line. The numbers printed are
     exactly the (rounded) numbers in the JSON document.
+
+    Parameters
+    ----------
+    report : dict
+        A report document from :func:`report`, :func:`build_report`
+        or :func:`build_f1_report` (planner documents render via
+        :func:`spreadgate.render_planner_markdown`, which this
+        function also dispatches to).
+
+    Returns
+    -------
+    str
+        The markdown rendering.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import spreadgate as sg
+    >>> rng = np.random.default_rng(0)
+    >>> rows = [(u, s, rng.normal(0, sd))
+    ...         for u in range(200)
+    ...         for s, sd in (("real", 1.0), ("sim", 0.75))]
+    >>> df = pd.DataFrame(rows, columns=["unit_id", "source",
+    ...                                  "value"])
+    >>> text = sg.render_markdown(sg.build_report(
+    ...     df, run_curve=False))
+    >>> text.splitlines()[0]
+    '# spreadgate report'
     """
     if report.get("stage") == "f1":
         return _render_f1_markdown(report)
