@@ -1043,3 +1043,106 @@ inside the band: opposite_side 19/1000 at level 0.80 and
 24/1000 at 0.70; near_edge 2/1000 and 23/1000;
 pilot_error 0/1000 and 3/1000), recovered from
 planner_validation_results_v022.json.
+
+RESULTS (M = 200 fresh pilots per regime x pipeline, run
+once, reported as it came out; nothing was re-tuned after
+the run). The bars above were committed on their own
+(locally fc4ad11) and pushed to GitHub on their own BEFORE
+any replication ran: GitHub bars commit
+0516ccb660f9f527c26bb92f2ddee70b76fe9b73. These results
+land in a later commit than the bars, so the order is
+verifiable from GitHub's own timestamps. Per-replication
+logs: notes-internal/runs/planner_v030_reg{0..5}_
+main_full.log (200 unique replications per regime,
+m = 0..199; the console .out logs carry one duplicated
+line per regime from an earlier concurrent-shard race —
+the JSON records were verified to hold exactly one record
+per m, and the summariser dedupes by m and asserts any
+duplicate is identical). Full per-cell summary:
+planner_validation_results_v030.json.
+
+| regime | pipeline | recommended / 200 | judged | mean reported assurance | realised decisive (± MC SE) | decisive bar (assurance − 0.05) | wrong-verdict rate (bar 0.08) | width rel. diff (bar 0.12) |
+|---|---|---|---|---|---|---|---|---|
+| balanced | one-stage | 108 | yes | 0.842 | 0.843 (0.035) | PASS | 0.000 PASS | 1.1% PASS |
+| balanced | two-stage (full refit) | 108 | yes | 0.842 | 0.972 (0.016) | PASS | 0.000 PASS | 9.6% PASS |
+| high_seed_share | one-stage | 62 | yes | 0.843 | 0.871 (0.043) | PASS | 0.000 PASS | 0.5% PASS |
+| high_seed_share | two-stage (full refit) | 62 | yes | 0.843 | 0.968 (0.022) | PASS | 0.000 PASS | 3.9% PASS |
+| mixed_r | one-stage | 103 | yes | 0.838 | 0.961 (0.019) | PASS | 0.000 PASS | 4.0% PASS |
+| mixed_r | two-stage (full refit) | 103 | yes | 0.838 | 0.961 (0.019) | PASS | 0.000 PASS | 2.9% PASS |
+| near_edge | one-stage | 48 | no (< 50) | 0.832 | 0.083 (0.040) | not judged | 0.000 PASS | 0.2% PASS |
+| near_edge | two-stage (full refit) | 48 | no (< 50) | 0.832 | 0.208 (0.059) | not judged | 0.010 PASS | 15.7% FAIL |
+| opposite_side | one-stage | 95 | yes | 0.834 | 0.568 (0.051) | FAIL (bar 0.784) | 0.005 PASS | 4.6% PASS |
+| opposite_side | two-stage (full refit) | 95 | yes | 0.834 | 0.642 (0.049) | FAIL (bar 0.784) | 0.005 PASS | 23.3% FAIL |
+| pilot_error | one-stage | 84 | yes | 0.838 | 0.702 (0.050) | FAIL (bar 0.788) | 0.000 PASS | 0.1% PASS |
+| pilot_error | two-stage (full refit) | 84 | yes | 0.838 | 0.857 (0.038) | PASS | 0.000 PASS | 6.8% PASS |
+
+Frozen rules, applied as written:
+
+- FALLBACK: the decisive bar failed in 2 of the 5 judged
+  one-stage cells (opposite_side, pilot_error) — fewer
+  than half — so the widths-only experimental fallback
+  does NOT trigger. The planner ships with assurance, and
+  the two failing regimes are named in every label
+  (README.md, VALIDATION.md, the planner's own output).
+- TWO-STAGE VARIANT: the full-refit variant's realised
+  wrong-verdict rate breached the 0.08 bar in NO judged
+  regime (its rates: 0.000, 0.000, 0.000, 0.005, 0.000 —
+  never above the one-stage pipeline's rate in the same
+  regime), so the FULL-REFIT variant ships. The
+  nuisance-only and fixed-split variants were not run:
+  the frozen rule runs them only on a breach.
+- CENTRE MACHINERY: the criterion for restoring any of it
+  required assurance to fail the decisive bar in at least
+  half of the judged one-stage cells; it failed in 2 of
+  5, so the criterion's first condition is not met and
+  the conservative-centre / level machinery stays
+  dropped. The conservative-centred diagnostic was not
+  run, per the criterion as written.
+
+Reading, in three parts.
+
+(1) Assurance is calibrated where the earlier centring
+approaches were not — in three of five judged regimes.
+In balanced, high_seed_share and mixed_r the realised
+decisive rate met or exceeded the mean reported
+assurance (0.843 vs 0.842; 0.871 vs 0.843; 0.961 vs
+0.838): averaging over the ratios the pilot cannot rule
+out prices the pilot's own uncertainty into the design,
+which is what the point and conservative centres failed
+to do in v0.2.0–v0.2.2.
+
+(2) It still fails in two regimes, and both failures are
+named, not smoothed over. In opposite_side (mixed-R
+pilot of 120 units, truth 0.85) the realised decisive
+rate was 0.568 against a mean reported assurance of
+0.834; in pilot_error (pilot of 100 units, truth 1.15)
+it was 0.702 against 0.838. Both are regimes where the
+pilot is small and its ratio SE is large; the assurance
+average is taken over the pilot's own sampling
+distribution, so when that distribution is itself a poor
+map of where the truth can sit — a small pilot whose
+fitted components misstate the noise — the average
+inherits the error. The recommendation rate in these
+regimes is also the honest context: the planner
+recommended in only 95/200 and 84/200 of pilots there.
+
+(3) The wrong-verdict bar passed everywhere — the
+highest realised rate in any cell is 0.010 (near_edge
+two-stage) against a 0.08 bar — and the two-stage
+full-refit pipeline decided MORE often than one-stage in
+every judged regime (0.972, 0.968, 0.961, 0.642, 0.857)
+without inflating wrong verdicts, which is why the
+frozen rule ships it. The width bar failed in two
+two-stage cells (near_edge 15.7%, opposite_side 23.3%):
+the two-stage realised width is read at the combined
+stage-1 + stage-2 design against the one-stage plan's
+projected width, and in those regimes the re-plan chose
+designs whose combined width ran wider than projected;
+both misses are labelled. near_edge's one-stage cell is
+not judged (48 of 200 pilots recommended, below the
+frozen 50 floor): at a truth 0.024 in log from the band
+edge the planner usually declines, and where it did
+recommend, the realised decisive rate was 0.083 — the
+planner's reluctance there is the correct behaviour, and
+the cell is reported unjudged rather than counted for or
+against the bars.

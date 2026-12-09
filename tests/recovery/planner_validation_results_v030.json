@@ -1,0 +1,229 @@
+{
+  "M_per_cell": 200,
+  "variants": {
+    "main_full": {
+      "balanced": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 108,
+          "recommendation_rate": 0.54,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8417052222222222,
+          "realised_decisive_rate": 0.8425925925925926,
+          "realised_decisive_rate_se": 0.03504366528858251,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.13584130645271839,
+          "mean_projected_width": 0.1343214074074074,
+          "width_rel_diff": 0.01131538951718264,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 108,
+          "recommendation_rate": 0.54,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8417052222222222,
+          "realised_decisive_rate": 0.9722222222222222,
+          "realised_decisive_rate_se": 0.015813195626480866,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.12141701099976417,
+          "mean_projected_width": 0.1343214074074074,
+          "width_rel_diff": 0.0960710333275706,
+          "width_bar_pass": true
+        }
+      },
+      "high_seed_share": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 62,
+          "recommendation_rate": 0.31,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.843414016129032,
+          "realised_decisive_rate": 0.8709677419354839,
+          "realised_decisive_rate_se": 0.04257496887716709,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.1321852144445238,
+          "mean_projected_width": 0.13278495161290324,
+          "width_rel_diff": 0.004516604939751015,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 62,
+          "recommendation_rate": 0.31,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.843414016129032,
+          "realised_decisive_rate": 0.967741935483871,
+          "realised_decisive_rate_se": 0.022438978827104907,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.13800456758160976,
+          "mean_projected_width": 0.13278495161290324,
+          "width_rel_diff": 0.039308791435364004,
+          "width_bar_pass": true
+        }
+      },
+      "mixed_r": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 103,
+          "recommendation_rate": 0.515,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8384708834951455,
+          "realised_decisive_rate": 0.9611650485436893,
+          "realised_decisive_rate_se": 0.019036703945374867,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.11758585441922695,
+          "mean_projected_width": 0.1224744563106796,
+          "width_rel_diff": 0.03991527734609241,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 103,
+          "recommendation_rate": 0.515,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8384708834951455,
+          "realised_decisive_rate": 0.9611650485436893,
+          "realised_decisive_rate_se": 0.019036703945374867,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.11894598946552357,
+          "mean_projected_width": 0.1224744563106796,
+          "width_rel_diff": 0.02880981840168707,
+          "width_bar_pass": true
+        }
+      },
+      "near_edge": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 48,
+          "recommendation_rate": 0.24,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8323784791666666,
+          "realised_decisive_rate": 0.08333333333333333,
+          "realised_decisive_rate_se": 0.03989279615651409,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.11483412543360765,
+          "mean_projected_width": 0.11509239583333335,
+          "width_rel_diff": 0.0022440266175335014,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 48,
+          "recommendation_rate": 0.24,
+          "judged": false,
+          "wrong_verdict_rate": 0.01,
+          "wrong_verdict_rate_se": 0.007035623639735145,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8323784791666666,
+          "realised_decisive_rate": 0.20833333333333334,
+          "realised_decisive_rate_se": 0.05861785769491018,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.09705230989510087,
+          "mean_projected_width": 0.11509239583333335,
+          "width_rel_diff": 0.15674437748569015,
+          "width_bar_pass": false
+        }
+      },
+      "opposite_side": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 95,
+          "recommendation_rate": 0.475,
+          "judged": true,
+          "wrong_verdict_rate": 0.005,
+          "wrong_verdict_rate_se": 0.004987484335815001,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8340350631578948,
+          "realised_decisive_rate": 0.5684210526315789,
+          "realised_decisive_rate_se": 0.05081634212449322,
+          "decisive_bar_pass": false,
+          "mean_realised_width": 0.13181740505543688,
+          "mean_projected_width": 0.13819474736842105,
+          "width_rel_diff": 0.046147501510911,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 95,
+          "recommendation_rate": 0.475,
+          "judged": true,
+          "wrong_verdict_rate": 0.005,
+          "wrong_verdict_rate_se": 0.004987484335815001,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8340350631578948,
+          "realised_decisive_rate": 0.6421052631578947,
+          "realised_decisive_rate_se": 0.049183447598902134,
+          "decisive_bar_pass": false,
+          "mean_realised_width": 0.10604721713537964,
+          "mean_projected_width": 0.13819474736842105,
+          "width_rel_diff": 0.23262483448330729,
+          "width_bar_pass": false
+        }
+      },
+      "pilot_error": {
+        "onestage": {
+          "M": 200,
+          "n_recommended": 84,
+          "recommendation_rate": 0.42,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8376984047619048,
+          "realised_decisive_rate": 0.7023809523809523,
+          "realised_decisive_rate_se": 0.04988581606235273,
+          "decisive_bar_pass": false,
+          "mean_realised_width": 0.12715381853858249,
+          "mean_projected_width": 0.12698559523809524,
+          "width_rel_diff": 0.001324743173994076,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 200,
+          "n_recommended": 84,
+          "recommendation_rate": 0.42,
+          "judged": true,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8376984047619048,
+          "realised_decisive_rate": 0.8571428571428571,
+          "realised_decisive_rate_se": 0.03818017741606063,
+          "decisive_bar_pass": true,
+          "mean_realised_width": 0.1183632455309721,
+          "mean_projected_width": 0.12698559523809524,
+          "width_rel_diff": 0.0679002188473143,
+          "width_bar_pass": true
+        }
+      }
+    }
+  },
+  "fallback": {
+    "rule": "widths-only experimental if the decisive bar fails in at least half of the judged one-stage cells",
+    "judged_onestage_cells": 5,
+    "failed_onestage_cells": 2,
+    "fallback_triggered": false
+  }
+}
