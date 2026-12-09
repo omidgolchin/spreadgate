@@ -17,6 +17,7 @@ keywords = ["spread", "variance", "equivalence-testing", "tost",
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -28,8 +29,10 @@ dependencies = ["numpy", "pandas", "scipy"]
 
 [project.urls]
 Homepage = "https://github.com/omidgolchin/spreadgate"
+Documentation = "https://omidgolchin.github.io/spreadgate/"
 Repository = "https://github.com/omidgolchin/spreadgate"
 Issues = "https://github.com/omidgolchin/spreadgate/issues"
+Changelog = "https://github.com/omidgolchin/spreadgate/blob/main/CHANGELOG.md"
 
 [project.scripts]
 spreadgate = "spreadgate.cli:main"
@@ -37,6 +40,8 @@ spreadgate = "spreadgate.cli:main"
 [project.optional-dependencies]
 test = ["pytest"]
 dev = ["pytest", "ruff", "pre-commit"]
+docs = ["mkdocs-material", "mkdocstrings[python]"]
+cli = ["pyarrow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

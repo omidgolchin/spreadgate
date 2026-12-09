@@ -41,6 +41,26 @@ python run_recovery.py --regimes balanced_normal --M 200
 It is reproducible (fixed seeds per regime) and is run manually
 or via the workflow's manual trigger, not in per-push CI.
 
+## Documentation
+
+```
+pip install -e ".[docs]"
+mkdocs build --strict   # must pass with no warnings
+```
+
+The docs live in `docs/`; the validation and changelog pages
+include `VALIDATION.md` / `CHANGELOG.md` verbatim — edit those
+files, not the pages. Docstring examples on public functions
+run as doctests: `pytest --doctest-modules src/spreadgate/`.
+
+## CLI
+
+The `spreadgate` command (`src/spreadgate/cli.py`) is a thin
+argparse wrapper over the same builders the Python API uses —
+no separate logic. Exit codes are part of its contract
+(0 success, 2 usage/input error, 3 refusal) and are covered by
+`tests/test_cli.py`; keep them stable.
+
 ## Style
 
 Ruff (configuration in `pyproject.toml`) via pre-commit. Public
