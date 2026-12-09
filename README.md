@@ -129,10 +129,10 @@ machine; every call prints its own — see the planner
 section for the range to expect.)
 
 The same call on the `replicates.csv` pilot (spread ratio
-0.77 — just inside the band, so a decisive verdict needs a
-very tight interval) reaches no design in the grid and says
-so, with the best design and an extrapolation instead of a
-recommendation:
+0.77 — just outside the band, below the 0.80 lower bound,
+so a decisive verdict needs a very tight interval) reaches
+no design in the grid and says so, with the best design and
+an extrapolation instead of a recommendation:
 
 ```
 ## Pilot
@@ -182,7 +182,7 @@ refuses and reports the counts.
 | One draw per unit, same units on both sides (paired) | `report(df, mode="one_draw")` | Descriptive spread ratio + the F3 recalibration curve |
 | One draw per unit, different units (unpaired) | `report(df, mode="one_draw")` | Descriptive spread ratio; the curve is skipped with a note (it needs pairing) |
 | Replicate draws per unit (seeds / reruns) | `report(df, mode="replicates", replicate_scope=...)` | F1: seed-corrected spread + the gate |
-| A pilot with replicates, and the question is how much data a decisive verdict needs | `plan_study(pilot, replicate_scope="seed_only")` | A table of units × draws designs with projected interval widths and decisive probabilities, and the cheapest design at your target |
+| A pilot with replicates, and the question is how much data a decisive verdict needs | `plan_study(pilot, replicate_scope="seed_only")` | A table of units × draws designs with projected interval widths and decisive probabilities, and the cheapest design at your target (the recommendation is experimental — see the planner section) |
 | Real side exists only as a published SD and n | `build_f1_report(df_sim, replicate_scope=..., reference_sd=..., reference_n=...)` | F1 against the reference summary; the interval is labelled not coverage-validated |
 
 Any replicate-using path requires an explicit `replicate_scope`
@@ -196,6 +196,12 @@ configuration, or run each configuration separately. The declared
 scope is printed inside the verdict block.
 
 ## Planning the size of a study
+
+**Experimental.** The planner shipped in full, but its
+recommendation failed 2 of the 5 judged setups in its own
+validation (see "Planner status, plainly" below); treat the
+recommendation as experimental and the projected interval
+widths as the more reliable output.
 
 A pilot with replicates can also answer the design question:
 how many units, and how many draws per unit, does a decisive
@@ -289,29 +295,49 @@ reported), high_seed_share (0.871 against 0.843) and mixed_r
 (0.961 against 0.838), and FAILED in opposite_side (0.568
 against 0.834; a mixed-R pilot of 120 units) and pilot_error
 (0.702 against 0.838; a pilot of 100 units). Read the
-assurance figure as calibrated for balanced, high-seed-share
-and mixed-R pilots, and as optimistic for small, noisy pilots
+assurance figure as calibrated for balanced pilots (0.843
+realised against 0.842 reported) and close for
+high-seed-share pilots (0.871 against 0.843). In mixed-R
+pilots it passed the bar but ran about 12 points too
+cautious (0.961 realised against 0.838 reported): the bar
+only requires the realised rate to land no more than 5
+points below the reported figure, so a 12-point overshoot
+passes it without being calibrated — there the planner
+understates the decisive rate and oversizes the design.
+Read the figure as optimistic for small, noisy pilots
 and pilots whose read sits across the band from the truth —
 in those regimes a recommendation can be too small (v0.2.1's
 overshot the other way, so too big is also possible; neither
 "floor" nor "promise" alone is the right label). The
 wrong-verdict bar (at most 0.08) passed in every cell —
 realised rates at most 0.005 in the judged cells — and the
-two-stage full-refit pipeline decided more often than the
-one-stage pipeline in every judged regime without inflating
-wrong verdicts, which is why the full refit is the shipped
-default. near_edge recommended in only 48 of 200 pilots and
-is reported unjudged: at a truth near the band edge the
-planner usually declines, and that reluctance is the correct
-behaviour. Projected widths: one-stage widths were within 5%
-of the realised mean width in all six v0.3.0 regimes; across
-all rounds, widths from uniform-R pilots are usually within
-about 5–9%, but they can miss in both directions — a
-uniform-R width in v0.2.2 was 13.3% too narrow, mixed-R
-pilots have overstated widths by about 18–19%, and two
-two-stage cells in v0.3.0 missed the 12% width bar (15.7%
-and 23.3%, realised wider than projected at the combined
-design).
+two-stage full-refit pipeline decided at least as often as
+the one-stage pipeline in every judged regime — more often
+in four of them, tied in mixed-R (0.961 under both
+pipelines) — without inflating wrong verdicts, which is
+why the full refit is the shipped default. near_edge
+recommended in only 48 of 200 pilots and is reported
+unjudged: at a truth near the band edge the planner usually
+declines, and that reluctance is the correct behaviour.
+
+Planner status, plainly: the full planner shipped, but it
+FAILED 2 of the 5 judged setups in the v0.3.0 validation
+(opposite_side under both pipelines, pilot_error
+one-stage), and near_edge was not judged at all — it
+recommended in only 48 of 200 pilots, below the 50-pilot
+floor, and where it did recommend, the studies reached a
+verdict only 8% of the time against a reported assurance of
+83%. The planner's recommendation is therefore
+**experimental**; the projected interval widths are the
+more reliable output. Projected widths: one-stage widths
+were within 5% of the realised mean width in all six
+v0.3.0 regimes; across all rounds, widths from uniform-R
+pilots are usually within about 5–9%, but they can miss in
+both directions — a uniform-R width in v0.2.2 was 13.3% too
+narrow, mixed-R pilots have overstated widths by about
+18–19%, and two two-stage cells in v0.3.0 missed the 12%
+width bar (15.7% and 23.3%, realised narrower than
+projected at the combined design).
 The planner emits no verdict of its own, and it refuses
 where F1 would (an undeclared or non-`seed_only` scope, a
 pilot with no sim replicates, a pilot below 100 units per

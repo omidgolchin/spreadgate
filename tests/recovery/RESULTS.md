@@ -1101,15 +1101,21 @@ Frozen rules, applied as written:
 
 Reading, in three parts.
 
-(1) Assurance is calibrated where the earlier centring
-approaches were not — in three of five judged regimes.
-In balanced, high_seed_share and mixed_r the realised
-decisive rate met or exceeded the mean reported
-assurance (0.843 vs 0.842; 0.871 vs 0.843; 0.961 vs
-0.838): averaging over the ratios the pilot cannot rule
-out prices the pilot's own uncertainty into the design,
-which is what the point and conservative centres failed
-to do in v0.2.0–v0.2.2.
+(1) Assurance met its decisive bar in three of five
+judged regimes, and was calibrated in one of them
+(corrected in v0.4.0: this paragraph originally called
+all three calibrated). In balanced the realised
+decisive rate matched the mean reported assurance
+(0.843 vs 0.842) and in high_seed_share it was close
+(0.871 vs 0.843). In mixed_r the realised rate also
+exceeded the reported figure (0.961 vs 0.838) — but by
+about 12 points, which is too cautious to call
+calibrated: the bar only requires realised >= reported
+- 5, so a 12-point overshoot passes it while
+overstating the design's cost. Averaging over the
+ratios the pilot cannot rule out prices the pilot's own
+uncertainty into the design, which is what the point
+and conservative centres failed to do in v0.2.0–v0.2.2.
 
 (2) It still fails in two regimes, and both failures are
 named, not smoothed over. In opposite_side (mixed-R
@@ -1129,16 +1135,23 @@ recommended in only 95/200 and 84/200 of pilots there.
 (3) The wrong-verdict bar passed everywhere — the
 highest realised rate in any cell is 0.010 (near_edge
 two-stage) against a 0.08 bar — and the two-stage
-full-refit pipeline decided MORE often than one-stage in
-every judged regime (0.972, 0.968, 0.961, 0.642, 0.857)
-without inflating wrong verdicts, which is why the
-frozen rule ships it. The width bar failed in two
+full-refit pipeline decided at least as often as
+one-stage in every judged regime: more often in four
+(0.972, 0.968, 0.642, 0.857 against one-stage 0.843,
+0.871, 0.568, 0.702) and tied in mixed_r (0.961 under
+both pipelines) — without inflating wrong verdicts,
+which is why the frozen rule ships it (corrected in
+v0.4.0: this paragraph originally said "more often in
+every judged regime"). The width bar failed in two
 two-stage cells (near_edge 15.7%, opposite_side 23.3%):
 the two-stage realised width is read at the combined
 stage-1 + stage-2 design against the one-stage plan's
 projected width, and in those regimes the re-plan chose
-designs whose combined width ran wider than projected;
-both misses are labelled. near_edge's one-stage cell is
+designs whose combined width ran NARROWER than
+projected (realised 0.097 vs 0.115 projected; 0.106 vs
+0.138) — both misses are in the narrower direction
+(corrected in v0.4.0: this paragraph originally said
+"wider"). near_edge's one-stage cell is
 not judged (48 of 200 pilots recommended, below the
 frozen 50 floor): at a truth 0.024 in log from the band
 edge the planner usually declines, and where it did

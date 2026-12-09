@@ -337,8 +337,14 @@ so the pre-written widths-only experimental fallback
 does NOT trigger: the planner ships with assurance,
 and the failing regimes are named here, in the README
 and in the planner's own output. Assurance was
-calibrated in balanced, high_seed_share and mixed_r
-(realised at or above the reported figure); it remains
+calibrated in balanced (0.843 realised against 0.842
+reported) and close in high_seed_share (0.871 against
+0.843). In mixed_r it passed the bar but ran about 12
+points too cautious (0.961 realised against 0.838
+reported): the bar only requires the realised rate to
+land no more than 5 points below the reported figure,
+so passing it is not calibration, and mixed_r is not
+counted as calibrated here. Assurance remains
 optimistic where the pilot is small and its ratio
 estimate sits across the band from the truth
 (opposite_side: a mixed-R pilot of 120 units, truth
@@ -367,12 +373,27 @@ two-stage cells (near_edge 15.7%, opposite_side
 23.3%): the two-stage realised width is read at the
 combined stage-1 + stage-2 design against the
 one-stage plan's projected width, and in those
-regimes the re-plan's combined width ran wider than
-projected; all six one-stage widths passed (at most
-4.6%). The two-stage pipeline decided more often than
-one-stage in every judged regime without inflating
-wrong verdicts. Full record: tests/recovery/
-RESULTS.md and planner_validation_results_v030.json.
+regimes the re-plan's combined width ran narrower than
+projected (realised 0.097 against 0.115 projected in
+near_edge; 0.106 against 0.138 in opposite_side); all
+six one-stage widths passed (at most 4.6%). The
+two-stage pipeline decided at least as often as
+one-stage in every judged regime — more often in four
+of them, tied in mixed_r (0.961 under both pipelines)
+— without inflating wrong verdicts. Full record:
+tests/recovery/RESULTS.md and
+planner_validation_results_v030.json.
+
+Planner status, plainly (carried in the README and the
+planner's own output as well): the full planner shipped
+but FAILED 2 of the 5 judged setups (opposite_side
+under both pipelines, pilot_error one-stage), and
+near_edge was unjudged — 48 of 200 pilots recommended,
+below the 50 floor — and reached a verdict only 8% of
+the time (realised decisive 0.083) against a reported
+assurance of 83% (0.832). The recommendation is marked
+experimental; the projected widths are the more
+reliable output.
 
 ## Study planner rebuild validation (v0.3.0, M = 200)
 
@@ -448,6 +469,19 @@ recommended designs decided rarely (0.083 one-stage) —
 the reluctance is the correct behaviour there. Full
 record: tests/recovery/RESULTS.md and
 planner_validation_results_v030.json.
+
+Process note (added in v0.4.0; it corrects the record's
+presentation, not its numbers): in the v0.3.0 round the
+bars were committed and pushed to GitHub on their own
+before the run, as required — but the planner
+implementation itself was committed locally while the
+run executed and reached GitHub only afterwards, in the
+pushes that carried the results and the release. The
+order of commits on GitHub therefore does not by itself
+show that the shipped code is the code the validation
+ran. From v0.4.0 on, the standing rule is: push the code
+before any validation run, so the pushed order proves
+it.
 
 ## F3 interval validation
 

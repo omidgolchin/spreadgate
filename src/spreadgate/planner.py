@@ -253,15 +253,23 @@ PROJECTION_NOTE = (
     "it fell short in two — opposite_side (realised 0.57 "
     "against 0.83 reported) and pilot_error (0.70 against "
     "0.84) — and near_edge recommended too rarely to be "
-    "judged (48 of 200 pilots; realised 0.08 among them). "
+    "judged (48 of 200 pilots; realised 0.08 among them, "
+    "against 0.83 reported). "
     "Realised wrong-verdict rates were at most 0.005 in "
     "every judged cell, and one-stage projected widths "
     "were within 5% of the realised widths in all six "
     "regimes. Read the assurance figure as calibrated "
-    "for balanced, high-seed-share and mixed-R pilots, "
-    "and as optimistic for pilots whose estimated ratio "
-    "sits across the band from the truth and for small, "
-    "noisy pilots.")
+    "for balanced pilots and close for high-seed-share "
+    "pilots; in mixed-R pilots it passed its bar but ran "
+    "about 12 points too cautious (realised 0.961 "
+    "against 0.838 reported), so it is conservative "
+    "there, not calibrated. Read it as optimistic for "
+    "pilots whose estimated ratio sits across the band "
+    "from the truth and for small, noisy pilots. The "
+    "recommendation is EXPERIMENTAL: the planner failed "
+    "2 of the 5 judged setups in that validation, and "
+    "the projected interval widths are the more reliable "
+    "output.")
 
 
 def _side_planner_components(side: dict) -> dict:
@@ -1392,6 +1400,7 @@ def plan_study(df: pd.DataFrame, *,
         "recommendation_status": ("recommended"
                                   if recommended is not None
                                   else "no_recommendation"),
+        "recommendation_label": "experimental",
         "recommended_design": recommended,
         "stage1_design": _stage1_design(
             chosen,
@@ -1478,6 +1487,7 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
         "stage1_log_ratio_se": se1,
         "stage1_units_per_side": int(stage1_n),
         "stage1_n_items": n_items,
+        "recommendation_label": "experimental",
         "warnings": warnings,
         "what_this_is_not": "not a verdict: the final verdict "
                             "uses all data (stage 1 + stage 2) "
@@ -1624,6 +1634,10 @@ def render_planner_markdown(plan: dict) -> str:
     lines += [
         "",
         "## Recommended design",
+        "recommendation status: experimental — the planner "
+        "failed 2 of the 5 judged setups in its v0.3.0 "
+        "validation; the projected widths are the more "
+        "reliable output (see the projection note below)",
         f"target decisive probability (assurance): "
         f"{f(plan['target_decisive_probability'])}",
     ]
