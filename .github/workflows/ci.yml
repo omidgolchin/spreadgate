@@ -25,6 +25,13 @@ jobs:
           python -c "import spreadgate; print(spreadgate.__file__)"
       - name: Fast tests
         run: pytest -q
+      - name: Examples run against the installed package
+        # make_gate_figure.py is a maintainer tool (needs
+        # matplotlib, not a package dependency) and is not run
+        # here; the two data examples need only the package.
+        run: |
+          python examples/synthetic_example.py > /dev/null
+          python examples/planner_example.py > /dev/null
 
   recovery-suite:
     # The M = 1000 Monte Carlo recovery suite is slow and is run
