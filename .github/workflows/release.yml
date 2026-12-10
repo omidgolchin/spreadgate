@@ -1,0 +1,47 @@
+name: Release to PyPI
+
+# Trusted publishing (OIDC): no API token is stored. The PyPI
+# project must be configured with this repository, this workflow
+# file and the "pypi" environment as a trusted publisher before
+# the first run — see the release steps in the maintainer notes.
+# Publishing is a manual decision: this workflow only runs when
+# a GitHub release is published.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          pip install build twine
+          python -m build
+          twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/spreadgate
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
