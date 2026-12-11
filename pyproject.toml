@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spreadgate"
-version = "0.4.1"
+version = "0.4.2"
 description = "Does a simulated population reproduce how much real units differ? Seed-corrected spread, an equivalence gate on spread, and a recalibration curve for simulated populations."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,7 +13,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Omid Golchin" }]
 keywords = ["spread", "variance", "equivalence-testing", "tost",
             "prediction-powered-inference", "simulation-validation",
-            "llm-evaluation", "synthetic-populations"]
+            "llm-evaluation", "synthetic-populations", "digital-twins",
+            "silicon-samples"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
@@ -24,6 +25,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Scientific/Engineering :: Mathematics",
 ]
 dependencies = ["numpy", "pandas", "scipy"]
 
@@ -45,6 +47,9 @@ cli = ["pyarrow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+spreadgate = ["data/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

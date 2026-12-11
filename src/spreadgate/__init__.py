@@ -23,6 +23,7 @@ from .f1 import crossed_seed_screen, f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve, rectified_variance
 from .gate import DEFAULT_BOUNDS, decide_gate, spread_gate
 from .planner import plan_stage2, plan_study, render_planner_markdown
+from . import datasets
 from .report import (
            build_f1_report,
            build_report,
@@ -31,8 +32,9 @@ from .report import (
            to_json,
 )
 
-__version__ = "0.4.1"
-__all__ = ["ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
+__version__ = "0.4.2"
+__all__ = ["datasets",
+           "ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
            "aggregate", "paired_frame", "per_item_spread",
            "crossed_seed_screen", "f1_corrected_spread",

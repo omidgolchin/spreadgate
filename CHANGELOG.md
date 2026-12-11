@@ -3,6 +3,29 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [0.4.2] - 2026-12-11
+
+### Added
+- The three example tables ship inside the package:
+  `spreadgate.datasets.load_example("panel" | "replicates" |
+  "pilot")` returns them as DataFrames and
+  `spreadgate.datasets.example_path(...)` gives the CSV path for
+  the command line, so the README and CLI examples run right
+  after `pip install spreadgate` with no download. Synthetic
+  teaching tables; no validation result rests on them.
+
+### Changed
+- README rewritten for a first-time reader (also the PyPI long
+  description): who it is for, install moved up with a verify
+  step, a plain-words "How it works", a command-line section
+  with real output, absolute links throughout so nothing breaks
+  on PyPI, planner section cut to the essentials with the
+  validation history left in VALIDATION.md, refusal codes in
+  their own section (A2/A3 noted as reserved). Packaging
+  metadata: `digital-twins` and `silicon-samples` keywords, a
+  Mathematics topic classifier. No estimator, interval, gate
+  rule, or validation claim changed.
+
 ## [0.4.1] - 2026-12-11
 
 ### Changed

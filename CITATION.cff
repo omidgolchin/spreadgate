@@ -11,7 +11,7 @@ abstract: >-
 authors:
   - family-names: "Golchin"
     given-names: "Omid"
-version: "0.4.1"
+version: "0.4.2"
 date-released: "2026-12-11"
 license: "MIT"
 repository-code: "https://github.com/omidgolchin/spreadgate"

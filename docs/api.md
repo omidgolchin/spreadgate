@@ -57,3 +57,9 @@ is internal.
 ::: spreadgate.validate_replicate_scope
 
 ::: spreadgate.Refusal
+
+## Example data
+
+::: spreadgate.datasets.load_example
+
+::: spreadgate.datasets.example_path

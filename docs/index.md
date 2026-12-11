@@ -33,10 +33,10 @@ answers three questions:
    (experimental — see [Validation](validation.md)).
 
 ```python
-import pandas as pd
 import spreadgate as sg
+from spreadgate.datasets import load_example
 
-df = pd.read_csv("examples/data/replicates.csv")
+df = load_example("replicates")
 report = sg.report(df, mode="replicates", replicate_scope="seed_only")
 print(sg.render_markdown(report))
 ```
