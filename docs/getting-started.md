@@ -2,15 +2,12 @@
 
 ## Install
 
-spreadgate is not on PyPI yet, so `pip install spreadgate` will
-not find it. Install from GitHub:
-
 ```
-pip install "git+https://github.com/omidgolchin/spreadgate"
+pip install spreadgate
 ```
 
-or, from a checkout, `pip install .` Requires Python 3.10+;
-dependencies are numpy, pandas and scipy. The command-line tool
+Requires Python 3.10+; dependencies are numpy, pandas and
+scipy. From a checkout, `pip install .` also works. The command-line tool
 (`spreadgate check | gate | plan`) is installed with the package;
 see the [CLI reference](cli.md).
 

@@ -3,7 +3,7 @@
 [![CI](https://github.com/omidgolchin/spreadgate/actions/workflows/ci.yml/badge.svg)](https://github.com/omidgolchin/spreadgate/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10--3.13-blue)](https://www.python.org)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-<!-- PyPI badge goes here once the package is published on PyPI. -->
+[![PyPI](https://img.shields.io/pypi/v/spreadgate)](https://pypi.org/project/spreadgate/)
 
 **spreadgate checks whether a simulated population reproduces how
 much real units differ — the spread — with run-to-run (seed) noise
@@ -162,15 +162,12 @@ a weakened interval.
 
 ## Install
 
-spreadgate is not on PyPI yet, so `pip install spreadgate` will
-not find it. Install from GitHub:
-
 ```
-pip install "git+https://github.com/omidgolchin/spreadgate"
+pip install spreadgate
 ```
 
-or, from a checkout, `pip install .` Requires Python 3.10+;
-dependencies are numpy, pandas and scipy.
+Requires Python 3.10+; dependencies are numpy, pandas and
+scipy. From a checkout, `pip install .` also works.
 
 ## Planning a study (experimental)
 
