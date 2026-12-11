@@ -76,8 +76,10 @@ reference](cli.md).
   checks spread only.
 - Do not call the F3 curve's candidate interval a confidence
   interval; it is labelled `candidate_pending_validation`.
-- Do not call the reference-summary interval coverage-validated;
-  the output itself labels it not coverage-validated.
+- The reference-summary interval is coverage-validated in the
+  tested regime shape only (89.3% at M = 4000; reference
+  n = 400, sim 200 x 5). Do not extend that claim to small
+  reference samples.
 - Do not present spreadgate as the first or only tool of its
   kind. It packages standard methods (variance components,
   TOST, prediction-powered inference) for one question, with a

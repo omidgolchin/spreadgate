@@ -49,6 +49,16 @@ before any replication:
   reference samples or heavy-tailed unit effects; the shipped
   note text will state what was measured.
 
+RESULT (2026-12-10; `results_reference_summary_label.json`):
+produced 4000/4000, refused 0 (0.0%), coverage 89.25%
+(MC SE 0.49), wrong-decisive 0.0%, verdicts abstain 4000/4000
+(the directional gate withholds decisive verdicts in this
+mode at truth 0.85, as designed). All three bars pass. Per
+the frozen rule, the mode's output label flips to
+coverage-validated in the tested regime shape, with the
+measured number and scope in the note; README, docs, and
+VALIDATION.md updated to match.
+
 ## v0.1.1 confirmatory run — regime list frozen BEFORE the run
 
 Written before any confirmatory replication was run. The

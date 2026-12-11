@@ -916,23 +916,26 @@ def f1_corrected_spread(df: pd.DataFrame, *,
                 "approximate: seed-noise component of the unit-mean "
                 "variance halves; between-unit component unchanged")
     # Coverage-validation status of the shipped interval, by path
-    # (recovery suite follow-up run, M = 1000, n_boot = 1000; see
-    # tests/recovery/RESULTS.md). The paired percentile path
-    # covered 89.7% at nominal 90% — inside its band. The
-    # reference-summary percentile path covered 87.7% — just
-    # outside the [88%, 92%] band (Monte Carlo SE ~1.0pp) — so in
-    # that mode the interval is reported but labelled NOT
-    # coverage-validated, in the JSON and in the rendering.
+    # (see tests/recovery/RESULTS.md). The paired percentile path
+    # covered 89.7% at nominal 90% (M = 1000) — inside its band.
+    # The reference-summary percentile path first measured 87.7%
+    # (M = 1000), just outside the [88%, 92%] band, and carried a
+    # "not coverage-validated" label; a fresh-seed M = 4000 run
+    # under a rule frozen before the run measured 89.3%
+    # (MC SE 0.5pp), inside the band, with no refusals and no
+    # wrong decisive verdicts, so the label flipped to validated
+    # for the tested regime shape.
     if reference_sd is not None:
         coverage_fields = {
-            "interval_coverage_validated": False,
+            "interval_coverage_validated": True,
             "interval_coverage_note":
-                "not coverage-validated in reference-summary mode: "
-                "the percentile interval measured 87.7% coverage at "
-                "nominal 90% in the recovery suite (M = 1000), just "
-                "outside the [88%, 92%] band; it is reported for "
-                "diagnosis, not as a validated uncertainty "
-                "statement."}
+                "reference-summary percentile interval measured "
+                "89.3% coverage at nominal 90% in the recovery "
+                "suite (M = 4000, fresh seeds; reference n = 400, "
+                "sim 200 units x R = 5), inside the [88%, 92%] "
+                "band. Validated in that regime shape; small "
+                "reference samples are not covered by the "
+                "measurement."}
     elif paired:
         coverage_fields = {
             "interval_coverage_validated": True,

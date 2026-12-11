@@ -333,17 +333,18 @@ def test_reference_summary_mode():
     assert out["components"]["real"]["corrected"] is False
     assert out["components"]["real"]["reference_summary"]["sd"] == 1.05
     assert out["ratio"] > 0
-    # The reference-summary percentile interval measured 87.7% at
-    # nominal 90% in the recovery suite (M = 1000), outside its
-    # band: in this mode the interval is labelled not
-    # coverage-validated, in the JSON and in the rendering.
-    assert out["interval_coverage_validated"] is False
-    assert "not coverage-validated" in out["interval_coverage_note"]
+    # The reference-summary percentile interval first measured
+    # 87.7% at nominal 90% (M = 1000), outside its band, and was
+    # labelled not coverage-validated; the fresh-seed M = 4000
+    # label run measured 89.3%, inside the [88%, 92%] band, so
+    # the label flipped to validated in the tested regime shape.
+    assert out["interval_coverage_validated"] is True
+    assert "89.3%" in out["interval_coverage_note"]
     rep = build_f1_report(sim_only, replicate_scope="seed_only",
                           n_boot=300, reference_sd=1.05,
                           reference_n=5000)
-    assert rep["f1"]["interval_coverage_validated"] is False
-    assert "NOT coverage-validated" in render_markdown(rep)
+    assert rep["f1"]["interval_coverage_validated"] is True
+    assert "interval coverage: validated" in render_markdown(rep)
 
 
 def test_paired_percentile_path_is_coverage_validated():

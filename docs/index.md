@@ -55,7 +55,7 @@ instead of forcing a verdict.*
 | F1 seed-corrected spread + gate | **validated** in the regimes named in [Validation](validation.md) |
 | One-draw report | **validated as descriptive only** — never gates |
 | F3 recalibration curve | **partial** — point estimates ship; intervals withheld |
-| Reference-summary mode | **partial** — interval labelled not coverage-validated |
+| Reference-summary mode | **validated in the tested regime** — 89.3% coverage at M = 4000 (reference n = 400, sim 200 x 5) |
 | Study planner | **experimental** — failed 2 of 5 judged setups; widths are the more reliable output |
 
 ## Where to next

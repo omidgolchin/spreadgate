@@ -112,8 +112,10 @@ are labelled caller-asserted in the output, guards apply, and
 
 Pass `reference_sd=` and `reference_n=` to
 `sg.build_f1_report` with the simulated table. The interval in
-this mode is labelled **not coverage-validated** in the output
-itself — treat it as a diagnostic, not a validated interval.
+this mode measured 89.3% coverage at nominal 90% in the
+recovery suite (M = 4000, fresh seeds; reference n = 400, sim
+200 units x R = 5) — validated in that regime shape. Small
+reference samples are outside the measurement.
 
 ## Next steps
 

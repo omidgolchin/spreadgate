@@ -40,4 +40,4 @@
 - A refusal (codes A1, A5, A6, A7, A8) or abstention (A4, A9, A10) is a result, not an error to work around.
 - Never report `descriptive_only` or `abstain` as acceptance.
 - The planner's recommendation is experimental; its projected widths are the more reliable output.
-- F3 intervals are withheld (candidate_pending_validation); the reference-summary interval is labelled not coverage-validated.
+- F3 intervals are withheld (candidate_pending_validation); the reference-summary interval is coverage-validated in the tested regime shape (89.3% at M = 4000; reference n = 400, sim 200 x 5).

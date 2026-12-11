@@ -56,7 +56,7 @@ each configuration separately. The suite was run with
 | boundary_large_n | 0.85 | 997 | 3 | 90.4% (0.9) | 0.5% (0.2) | pass |
 | boundary_n600_r4 | 0.85 | 995 | 5 | 89.2% (1.0) | 1.0% (0.3) | pass — boundary design at a new size (n = 600, R = 4) |
 | paired_units_percentile | 0.85 | 1000 | 0 | 90.7% (0.9) | 0.9% (0.3) | pass (percentile path) |
-| reference_summary_percentile | 0.85 | 1000 | 0 | 89.6% (1.0) | 0.0% | in band in this run — the mode's shipped output still carries its "not coverage-validated" label from the earlier marginal result; that label is unchanged in this version |
+| reference_summary_percentile | 0.85 | 1000 | 0 | 89.6% (1.0) | 0.0% | in band in this run; the label was settled by the fresh-seed M = 4000 run below (89.3%), and the mode is now labelled coverage-validated in the tested regime shape |
 | unbalanced_heteroscedastic | 0.85 | 932 | 68 (6.8%) | 90.9% (0.9) | 0.7% (0.3) | partial cut — coverage passes; refusal above the 5% standard, disclosed |
 | unbalanced_n150 | 0.85 | 908 | 92 (9.2%) | 91.4% (0.9) | 0.6% (0.2) | partial cut — same pattern at n = 150 |
 | near_bound_low_078 | 0.78 | 1000 | 0 | 88.1% (1.0) | 2.9% false accepts (0.5) | within the 5% near-bound bar |
@@ -99,6 +99,25 @@ split data/bootstrap streams.
 |---|---|---|---|---|---|---|
 | mixed_r_normal (noise SD 1.0) | 0.85 | 822 | 178 (17.8%) | 90.5% (1.0) | 0.6% (0.2) | coverage-validated — in band; A1 refusal rate disclosed |
 | mixed_r_high_noise (noise SD 1.5) | 0.85 | 6 | 994 (99.4%) | too few produced to measure | 0.0% | cut — the boundary rule refuses (A1); mixed-R designs at this noise level get a refusal, not an answer |
+
+## Reference-summary label run (M = 4000, fresh seeds)
+
+The reference-summary percentile interval first measured
+87.7% coverage at nominal 90% (M = 1000), just outside the
+[88%, 92%] band, and shipped labelled not coverage-validated.
+The confirmatory run measured 89.6% (M = 1000), in band, but
+the label was left unchanged. A rule written and pushed
+before the run (tests/recovery/RESULTS.md) settled it: same
+regime, M = 4000, fresh base seed 20281210, suite bars —
+coverage in [88%, 92%], refusals at most 5%, wrong-decisive
+at most 2% — flip the label only if all three pass.
+
+Result: produced 4000/4000, refused 0, coverage 89.3%
+(MC SE 0.5), wrong-decisive 0.0%. All three bars pass, so
+the mode's output now labels the interval coverage-validated
+in the tested regime shape (reference n = 400, sim 200 units
+x R = 5, near-Gaussian unit effects). Small reference samples
+are outside the measurement; the output note says so.
 
 ## Study planner validation (v0.2.0, M = 1000)
 

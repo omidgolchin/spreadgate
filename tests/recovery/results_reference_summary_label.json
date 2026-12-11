@@ -1,0 +1,30 @@
+{
+  "generated_by": "run_recovery.py",
+  "results": [
+    {
+      "regime": "reference_summary_percentile",
+      "M": 4000,
+      "audit_mode": false,
+      "true_ratio": 0.85,
+      "produced": 4000,
+      "refused": 0,
+      "refusal_rate": 0.0,
+      "refusal_mc_se": 0.0,
+      "coverage_among_produced": 0.8925,
+      "coverage_mc_se": 0.004897544027367188,
+      "wrong_decisive_mc_se": 0.0,
+      "coverage_among_gated": 0.8925,
+      "gated": 4000,
+      "coverage_counting_refusals_as_misses": 0.8925,
+      "wrong_decisive_rate": 0.0,
+      "verdicts": {
+        "abstain": 4000
+      },
+      "interval_methods": {
+        "percentile (reference-summary mode: real side enters as a published SD with sampling jitter)": 4000
+      },
+      "base_seed": 20281210,
+      "seconds": 315.4
+    }
+  ]
+}

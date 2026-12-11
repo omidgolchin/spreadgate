@@ -3,6 +3,21 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- Reference-summary mode's interval is now labelled
+  coverage-validated in the tested regime shape. It first
+  measured 87.7% coverage at nominal 90% (M = 1000), just
+  outside the [88%, 92%] band, and shipped labelled not
+  coverage-validated; a fresh-seed M = 4000 run under a rule
+  frozen before the run measured 89.3% (MC SE 0.5), with no
+  refusals and no wrong decisive verdicts. The output note
+  states the measurement and its scope (reference n = 400,
+  sim 200 units x R = 5); small reference samples remain
+  outside the measurement. No estimator, interval, or gate
+  rule changed — only the label the record supports.
+
 ## [0.4.0] - 2026-12-09
 
 A documentation, CLI and presentation round. No estimator,

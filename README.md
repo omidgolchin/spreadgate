@@ -157,7 +157,7 @@ a weakened interval.
 | F1 seed-corrected spread + gate (`mode="replicates"`) | **validated** | 90% interval coverage inside [88%, 92%] across the validated regimes (balanced/unbalanced replicates, moderate seed share, near-Gaussian unit effects plus one clipped design, mixed-R at moderate noise); named regimes refuse or abstain instead |
 | One-draw report (`mode="one_draw"`) | **validated as descriptive only** | ratio + bias directions; never gates, by construction |
 | F3 recalibration curve (paired one-draw) | **partial** | point estimates ship; intervals are withheld — no construction has passed coverage validation yet |
-| Reference-summary mode (real side as published SD + n) | **partial** | the interval is labelled not coverage-validated in the output itself |
+| Reference-summary mode (real side as published SD + n) | **validated in the tested regime** | the interval measured 89.3% coverage at nominal 90% (M = 4000, fresh seeds; reference n = 400, sim 200 units x R = 5), inside the [88%, 92%] band; small reference samples are outside the measurement |
 | Study planner (`plan_study` / `plan_stage2`) | **experimental** | shipped in full, but its recommendation failed 2 of 5 judged setups in its own validation; projected widths are the more reliable output |
 
 ## Install
@@ -315,7 +315,7 @@ refuses and reports the counts.
 | One draw per unit, different units (unpaired) | `report(df, mode="one_draw")` | Descriptive spread ratio; the curve is skipped with a note (it needs pairing) |
 | Replicate draws per unit (seeds / reruns) | `report(df, mode="replicates", replicate_scope=...)` | F1: seed-corrected spread + the gate |
 | A pilot with replicates, and the question is how much data a decisive verdict needs | `plan_study(pilot, replicate_scope="seed_only")` | A table of units × draws designs with projected interval widths and decisive probabilities, and the cheapest design at your target (the recommendation is experimental — see the planner section) |
-| Real side exists only as a published SD and n | `build_f1_report(df_sim, replicate_scope=..., reference_sd=..., reference_n=...)` | F1 against the reference summary; the interval is labelled not coverage-validated |
+| Real side exists only as a published SD and n | `build_f1_report(df_sim, replicate_scope=..., reference_sd=..., reference_n=...)` | F1 against the reference summary; the interval is coverage-validated in the tested regime shape (see VALIDATION.md) |
 
 Any replicate-using path requires an explicit `replicate_scope`
 declaration — there is no default, and omitting it raises a
@@ -362,7 +362,7 @@ because the two levels can disagree.
 
 | mode | validated for | refuses / abstains / not validated |
 |---|---|---|
-| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, near-Gaussian unit effects plus one clipped (bounded) design; the gate decides at ≳ 100 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 100 units (A10). Mixed-R designs (some units with a single draw) are coverage-validated at noise SD 1.0 (90.5% among produced, with 17.8% A1 refusals); at noise SD 1.5 they refuse (A1) on 99.4% of datasets — too few produced to measure. Reference-summary interval labelled not coverage-validated. Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
+| F1 (replicates) | balanced or unbalanced replicate designs, moderate seed share, near-Gaussian unit effects plus one clipped (bounded) design; the gate decides at ≳ 100 units per side, the interior (bootstrap-t) interval at ≳ 100 | refuses: Likert/ceiling scales (A7), R = 2 at high seed share, unresolved τ̂² boundary (A1). Abstains: crossed seeds (A4), heavy tails (A9), < 100 units (A10). Mixed-R designs (some units with a single draw) are coverage-validated at noise SD 1.0 (90.5% among produced, with 17.8% A1 refusals); at noise SD 1.5 they refuse (A1) on 99.4% of datasets — too few produced to measure. Reference-summary interval coverage-validated in the tested regime shape (89.3% at M = 4000; reference n = 400, sim 200 x 5). Not validated under heavy-tailed unit effects; cluster-correlated units out of scope |
 | One-draw gate | a descriptive ratio with bias directions, on any paired or unpaired table | never gates: with neither side corrected the verdict is `descriptive_only` by construction |
 | F3 curve (paired) | point estimates of the rectified variance per calibration size, with the draw-to-draw precision at each size; each curve point is the average over subsamples of this dataset — the curve averages subsamples of one fixed sample and converges to the full-sample estimate, it is not what one calibration sample of size n delivers on a fresh population | intervals withheld — no construction has passed coverage validation yet; the Wald candidate interval is candidate_pending_validation only (see VALIDATION.md) |
 

@@ -300,7 +300,9 @@ def build_f1_report(df: pd.DataFrame, *,
     reference_sd, reference_n : float, int
         Reference-summary mode: the real side as a published SD
         and its n, instead of real rows. The interval in this
-        mode is labelled not coverage-validated in the output.
+        mode is coverage-validated in the tested regime shape
+        (reference n = 400, sim 200 units x R = 5; see
+        VALIDATION.md).
     paired : bool
         Declare the same physical units on both sides.
 
