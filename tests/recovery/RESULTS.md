@@ -6,6 +6,49 @@ these results is `../../VALIDATION.md`. This file is the run
 log: what was run, what passed, what was cut, and the method
 notes behind the shipped choices.
 
+## Reference-summary label run — rule frozen BEFORE the run (2026-12-10)
+
+The reference-summary percentile interval carries a "not
+coverage-validated" label from its first measurement: 87.7%
+coverage at nominal 90% (M = 1000), just outside the
+[88%, 92%] band. The v0.1.1 confirmatory run measured 89.6%
+(M = 1000, fresh seeds), inside the band, but the label was
+deliberately left unchanged: flipping it was not in that
+round's spec. This run settles the label under a rule written
+before any replication:
+
+- Regime unchanged: `reference_summary_percentile` exactly as
+  defined in `run_recovery.py` (sim side 200 units x R = 5,
+  tau = 0.85, noise SD 1.0; reference sample n_ref = 400 from
+  a population with SD 1.0, its sample SD and n passed to F1;
+  true ratio 0.85). No DGP, estimator, interval, or cut-off
+  changes.
+- M = 4000, n_boot = 1000, nominal 90%. Fresh base seed
+  20281210 — neither the 20261205 series that tuned the
+  cut-offs nor the 20270101 confirmatory series. Separate
+  data and bootstrap streams per replication, as in the
+  confirmatory run:
+  `python run_recovery.py --regimes reference_summary_percentile
+  --M 4000 --boot 1000 --base-seed 20281210
+  --out results_reference_summary_label.json`
+- Pass bars (the suite standards): coverage among produced
+  within [88%, 92%]; refusal rate at most 5%; wrong-decisive
+  rate at most 2%. At M = 4000 the coverage Monte Carlo SE
+  is about 0.5 percentage points.
+- Decision, fixed in advance: all three bars pass, the mode's
+  output label flips to coverage-validated
+  (`interval_coverage_validated: true`, with the measured
+  number in the note) and README, docs, and VALIDATION.md are
+  updated to match. Any bar fails, the label stays "not
+  coverage-validated", the measured numbers are recorded here
+  and in VALIDATION.md, and there is no re-run and no tuning
+  follow-up in this round.
+- Scope: a pass validates the interval in this regime shape
+  (reference n in the hundreds, sim side 200 x 5,
+  near-Gaussian unit effects). It claims nothing for small
+  reference samples or heavy-tailed unit effects; the shipped
+  note text will state what was measured.
+
 ## v0.1.1 confirmatory run — regime list frozen BEFORE the run
 
 Written before any confirmatory replication was run. The

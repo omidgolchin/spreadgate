@@ -432,9 +432,9 @@ BASE_SEEDS = {name: 20270101 + 1000 * (i + 1)
               for i, name in enumerate(REGIMES)}
 
 
-def run_regime(name, M, n_boot, audit=False):
+def run_regime(name, M, n_boot, audit=False, base_seed=None):
     dgp = REGIMES[name]
-    base = BASE_SEEDS[name]
+    base = BASE_SEEDS[name] if base_seed is None else base_seed
     truth = None
     produced = covered = refused = wrong_decisive = 0
     gated = covered_gated = 0
@@ -568,13 +568,22 @@ def main():
     ap.add_argument("--f3", action="store_true")
     ap.add_argument("--f3-M", type=int, default=500)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--base-seed", type=int, default=None,
+                    help="override the regime base seed (fresh-seed "
+                         "label runs; see RESULTS.md)")
+    ap.add_argument("--out", default=None,
+                    help="write results JSON to this path instead "
+                         "of results.json")
     args = ap.parse_args()
     names = (args.regimes.split(",") if args.regimes
              else list(REGIMES))
     results = []
     for name in names:
         t0 = time.time()
-        r = run_regime(name, args.M, args.boot, audit=args.audit)
+        r = run_regime(name, args.M, args.boot, audit=args.audit,
+                       base_seed=args.base_seed)
+        if args.base_seed is not None:
+            r["base_seed"] = args.base_seed
         r["seconds"] = round(time.time() - t0, 1)
         results.append(r)
         print(json.dumps(r), flush=True)
@@ -588,11 +597,12 @@ def main():
             r["seconds"] = round(time.time() - t0, 1)
             results.append(r)
             print(json.dumps(r), flush=True)
-    if args.write:
-        (HERE / "results.json").write_text(json.dumps(
+    if args.write or args.out:
+        out_path = Path(args.out) if args.out else HERE / "results.json"
+        out_path.write_text(json.dumps(
             {"generated_by": "run_recovery.py", "results": results},
             indent=2))
-        print("wrote results.json")
+        print(f"wrote {out_path}")
 
 
 if __name__ == "__main__":
