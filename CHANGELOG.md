@@ -3,7 +3,7 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
-## [Unreleased]
+## [0.4.1] - 2026-12-11
 
 ### Changed
 - Reference-summary mode's interval is now labelled

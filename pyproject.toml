@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spreadgate"
-version = "0.4.0"
+version = "0.4.1"
 description = "Does a simulated population reproduce how much real units differ? Seed-corrected spread, an equivalence gate on spread, and a recalibration curve for simulated populations."
 readme = "README.md"
 requires-python = ">=3.10"
