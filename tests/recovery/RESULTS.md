@@ -1212,3 +1212,181 @@ recommend, the realised decisive rate was 0.083 — the
 planner's reluctance there is the correct behaviour, and
 the cell is reported unjudged rather than counted for or
 against the bars.
+
+## Planner fix validation (v0.5.0) — diagnosis, design, bars and rules, written before the run
+
+### Diagnosis (2026-12-11/12, before any code change)
+
+The v0.3.0 per-replication logs survived, so the diagnosis
+re-priced the exact 500 recommended pilots of that run
+(`diagnose_planner_v030.py`, same regimes and frozen seeds)
+instead of re-running the validation. For each recommended
+design: fresh assurance (same pilot fit, fresh draws/studies),
+truth-centred assurance (draws centred at the true log ratio,
+pilot SE and components), oracle decisive probability (1000
+studies at the true components and ratio), and — in
+opposite_side, pilot_error, near_edge, mixed_r — assurance
+with the whole pilot fit parametric-bootstrapped. Means over
+recommended pilots; gaps decompose reported − oracle into
+Monte Carlo noise in the pick (reported − fresh),
+pilot-error/selection (fresh − truth-centred) and estimand
+(truth-centred − oracle: assurance averages over pilot
+uncertainty, the bar reads one fixed truth).
+
+| regime | reported | fresh | truth-centred | oracle | realised | MC noise | selection | estimand | components-fixed |
+|---|---|---|---|---|---|---|---|---|---|
+| balanced | 0.842 | 0.793 | 0.719 | 0.871 | 0.843 | +0.049 | +0.074 | −0.152 | — |
+| high_seed_share | 0.843 | 0.727 | 0.715 | 0.918 | 0.871 | +0.117 | +0.012 | −0.203 | — |
+| mixed_r | 0.838 | 0.758 | 0.747 | 0.927 | 0.961 | +0.081 | +0.011 | −0.180 | +0.008 |
+| near_edge | 0.832 | 0.771 | 0.570 | 0.178 | 0.083 | +0.062 | +0.201 | +0.392 | +0.008 |
+| opposite_side | 0.834 | 0.738 | 0.685 | 0.492 | 0.568 | +0.096 | +0.053 | +0.192 | +0.013 |
+| pilot_error | 0.838 | 0.751 | 0.685 | 0.712 | 0.702 | +0.087 | +0.066 | −0.027 | +0.003 |
+
+Findings, against the hypotheses written before the diagnosis:
+
+- **Monte Carlo noise in the pick is the largest uniform
+  term: +0.05 to +0.12 in every regime.** Fresh re-pricing of
+  the recommended design lands at 0.73–0.79 everywhere: the
+  cheapest-design-over-0.80 rule, priced at 12 draws x 20
+  studies, systematically selects designs whose assurance is
+  below target. Supported.
+- **The estimand gap flips sign at the band edge.** Truth
+  comfortably inside the band: assurance averaging is
+  conservative (−0.15 to −0.20; why balanced, high_seed_share
+  and mixed_r pass or overshoot). Truth near the edge:
+  optimistic and large (near_edge +0.39, opposite_side
+  +0.19); at truth 1.22 the oracle decisive rate of the
+  recommended designs is 0.18 — no grid design decides there,
+  and assurance averaging cannot see it. Supported; this is
+  definitional, not a simulation defect.
+- **Selection on a lucky pilot is real, second-order except
+  near_edge** (+0.20 there; +0.01 to +0.07 elsewhere).
+- **Pilot SE too small: not supported.** Standardised pilot
+  error SD 0.94–1.09 across regimes; 90% interval coverage
+  0.85–0.93, with the failing regimes at 0.88
+  (opposite_side) and 0.925 (pilot_error). No SE inflation.
+- **Variance components held fixed: not supported.**
+  Bootstrapping the whole pilot fit moves assurance by
+  +0.003 to +0.013. No parametric bootstrap of components.
+- The shipped defaults were never validated (validation:
+  12x20 sims, 4x2 grid; shipped: 25x8, 10x9 grid). This
+  round validates the shipped defaults exactly, or ships
+  the validated settings.
+
+### The fix (planner, v0.5.0)
+
+Chosen from the diagnosis; nothing else changes. Estimator,
+gate, assurance definition (draws from the pilot's sampling
+distribution, studies read with the shipped gate) and
+wrong-verdict pricing are unchanged.
+
+1. **Analytic pre-screen, simulate the shortlist.** Analytic
+   assurance (closed form, already in the planner) is
+   computed for every grid design. The shortlist is the 12
+   cheapest designs with analytic assurance at least
+   target − 0.20; if none qualifies, the 4 designs with the
+   highest analytic assurance. Only the shortlist is
+   simulated (shipped shape: 25 draws x 8 studies, common
+   draws across designs). The design table lists the
+   simulated shortlist; analytic assurance is reported for
+   every shortlisted design alongside. A cheapest-reaching
+   design excluded by the screen makes the recommendation
+   larger, never smaller; the slack is frozen here, not
+   tuned on results.
+2. **Independent re-pricing of the recommendation.** The
+   picked design (cheapest shortlisted with simulated
+   assurance at least target, as now) is re-priced on
+   independent fresh draws and studies (50 draws x 20
+   studies). The reported assurance and wrong-verdict
+   probability are the re-priced values, with their Monte
+   Carlo SEs. If the re-priced assurance is below target,
+   step up to the next-cheapest shortlisted design whose
+   pick-simulation assurance reached target and re-price it
+   independently; at most 3 step-ups. If no stepped design
+   confirms, the last stepped design stands as the
+   recommendation with its re-priced assurance printed and
+   the status stating the target was not confirmed on
+   re-pricing. Best-design (no design reaches target) is
+   also re-priced before reporting.
+3. **Two-stage is the default recommendation.** The
+   recommendation presents the two-stage pipeline (stage-1
+   design, re-plan with `plan_stage2`, verdict on all data)
+   as the recommended route; the one-stage design is
+   reported alongside. Projected width for the two-stage
+   route is the width at the recommended (combined) design.
+4. **Band-edge warning.** When the pilot's 90% interval for
+   the spread ratio crosses either equivalence bound, the
+   plan carries a warning, in the dict and the rendering:
+   the truth may sit near the band edge, assurance averages
+   over ratios the pilot cannot rule out, and a decisive
+   verdict may not come at any affordable size.
+5. Quick mode keeps its shape for the pick simulation
+   (10 draws x 5 studies), shortlist cap 8, re-pricing
+   20 draws x 10 studies, and stays labelled approximate
+   with Monte Carlo SEs printed. Quick mode is not part of
+   this validation; the validated configuration is the
+   shipped default.
+
+### Validation design (frozen before code and run)
+
+- Regimes: the six v0.3.0 regimes, definitions unchanged.
+  Fresh seed bases, no series reused: pilot base 20710101,
+  study base 20710501, same spawn structure as v0.3.0.
+- Estimand: whole pipeline over pilot draws, both pipelines
+  per replication (one-stage realised study; two-stage
+  stage-1 + re-plan + combined read), as v0.3.0.
+- Planner settings are the shipped defaults exactly:
+  `plan_study` and `plan_stage2` called with default
+  arguments (grid, draws, studies, target 0.80, planner gate
+  bootstrap 500). Realised studies read with the shipped
+  gate at its default n_boot = 1000.
+- M = 500 pilots per regime. Judged cell: at least 50
+  recommendations. Recommendation rate and band-edge
+  warning rate reported per regime (diagnostics, not bars).
+- Power, recorded honestly: at v0.3.0 recommendation rates
+  (0.24–0.54) M = 500 gives 120–270 recommended pilots per
+  cell, realised-rate SE 0.025–0.04; the 0.05 bar slack is
+  roughly 1.3–2 SE. Cells near the boundary can pass or
+  fail on noise; the rule below is frozen regardless.
+- Compute: per-replication cost measured after
+  implementation, before the run; sharded by regime,
+  resumable per-replication logs, watchdog relaunches
+  stalled shards. No result-dependent stopping.
+
+### Bars and decision rules (frozen)
+
+Per judged cell (regime x pipeline):
+
+- **Decisive:** realised decisive rate at least mean
+  reported (re-priced) assurance minus 0.05. The two-stage
+  cell is read against the original plan's reported
+  assurance — the promise the user acted on.
+- **Wrong verdict:** rate at most 0.08, over all M pilots,
+  every cell judged or not.
+- **Width:** |mean realised width − mean projected width| /
+  mean projected width at most 0.12; two-stage projected
+  width is the width at the recommended design.
+
+Near-edge reading, decided now: near_edge is read by the
+same bars if judged. The recorded expectation is that a
+calibrated planner mostly declines to recommend there
+(oracle decisive 0.18 at the v0.3.0 recommended designs); if
+it recommends at least 50 times and fails the decisive bar,
+that is a failure like any other, with no special pleading.
+The bar's wording stands as written: assurance averages over
+pilot uncertainty while the realised rate reads one fixed
+truth, and near the band edge the two cannot match exactly
+even with no selection — the 0.05 slack and the decline-to-
+recommend behaviour are how the design answers that, not a
+bar exemption.
+
+Fallback, written before the run: if any judged cell fails
+the decisive bar, the recommendation stays **experimental**
+and the planner output, README and VALIDATION.md name the
+failing regimes, as now. Only if every judged cell passes
+all three bars does the experimental label come off. No
+re-tuning after the results: any further fix iteration
+needs a new frozen design, fresh seeds, and this section's
+successor written before its run. Planner code is pushed to
+GitHub before the validation run starts, so the tested code
+is the public code (missed in v0.3.0).
