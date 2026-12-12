@@ -133,7 +133,17 @@ def test_planner_emits_no_verdict():
     assert plan["recommended_design"] is not None
     rec = plan["recommended_design"]
     # The recommendation is chosen on the assurance, and says so.
-    assert rec["assurance"] >= plan["target_decisive_probability"]
+    # Since v0.5.0 the reported assurance is the independent
+    # re-pricing, not the pick simulation: the pick read
+    # reached the target, and the reported value either
+    # confirms it or the status states it was not confirmed.
+    assert rec["pick_simulation_assurance"] \
+        >= plan["target_decisive_probability"]
+    assert (rec["assurance"]
+            >= plan["target_decisive_probability"]) \
+        == rec["target_confirmed"]
+    assert plan["target_confirmed_on_repricing"] \
+        == rec["target_confirmed"]
     assert "assurance" in rec["basis"]
     assert rec["assurance_mc_se"] > 0
     assert 0.0 <= rec["wrong_verdict_probability"] <= 1.0
@@ -217,14 +227,17 @@ def test_simulated_decisive_near_certain_at_huge_design():
 
 
 def test_below_floor_designs_are_not_simulated():
+    # Since v0.5.0 the design table lists the simulated
+    # shortlist: a below-floor design is never shortlisted
+    # (its assurance is 0 by construction), so it does not
+    # appear in the table at all.
     plan = plan_study(_pilot(), replicate_scope="seed_only",
                       n_grid=(50, 200), r_grid=(5,), n_draws=4,
                       n_sim=5)
-    small, big = plan["designs"]
-    assert small["below_floor_A10"] is True
-    assert small["n_simulated_studies"] == 0
-    assert small["assurance"] == 0.0
-    assert small["wrong_verdict_probability"] == 0.0
+    assert plan["simulation"]["n_grid_designs"] == 2
+    assert [d["n_units"] for d in plan["designs"]] == [200]
+    big = plan["designs"][0]
+    assert big["below_floor_A10"] is False
     assert big["n_simulated_studies"] == 20
 
 
@@ -468,3 +481,219 @@ def test_planner_json_rendering_identity():
             f"{d0['projected_decisive_probability_point_based']}), "
             f"90% CI width (log) {d0['ci90_width_log']}, cost "
             f"{d0['total_cost']}" in md)
+
+
+# ------------------------------------------------------------------
+# v0.5.0 frozen fix: analytic pre-screen, independent
+# re-pricing with bounded step-ups, two-stage default
+# presentation, band-edge warning. Design and bars frozen in
+# tests/recovery/RESULTS.md before implementation.
+# ------------------------------------------------------------------
+
+import spreadgate.planner as planner_mod
+
+
+def _fake_assurance(pick=0.95, reprice_values=(0.87,)):
+    """Fake _assurance_simulation: pick reads vs re-pricing reads.
+
+    Pick simulations run at the caller's shape; re-pricing
+    runs at 50 draws x 20 studies (full mode), so the fake
+    tells them apart by shape and returns the re-pricing
+    values in sequence (the last repeats). Wrong-verdict
+    probabilities differ between pick and re-pricing so a
+    test can tell which read was reported.
+    """
+    calls = {"pick": 0, "reprice": 0}
+
+    def fake(rng, n_units, R, comps, thetas, studies_per_draw,
+             bounds=None):
+        if len(thetas) == 50 and studies_per_draw == 20:
+            idx = min(calls["reprice"], len(reprice_values) - 1)
+            calls["reprice"] += 1
+            assurance = reprice_values[idx]
+            wrong = 0.03
+        else:
+            calls["pick"] += 1
+            assurance = pick
+            wrong = 0.01
+        return {"assurance": assurance,
+                "assurance_mc_se": 0.02,
+                "wrong_verdict_probability": wrong,
+                "wrong_verdict_probability_mc_se": 0.005,
+                "accept": assurance, "refine": 0.0,
+                "n_simulated": len(thetas) * studies_per_draw}
+
+    return fake, calls
+
+
+def test_shortlist_cap_respected(monkeypatch):
+    fake, calls = _fake_assurance()
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    # Full default grid (90 designs): at most 12 simulated,
+    # each carrying its analytic assurance alongside.
+    plan = plan_study(_pilot(), replicate_scope="seed_only")
+    assert plan["simulation"]["n_grid_designs"] == 90
+    assert len(plan["designs"]) <= 12
+    assert plan["simulation"]["n_shortlisted_designs"] \
+        == len(plan["designs"])
+    assert plan["simulation"]["shortlist_cap"] == 12
+    for d in plan["designs"]:
+        assert 0.0 <= d["analytic_assurance"] <= 1.0
+    assert calls["pick"] == len(plan["designs"])
+    # Quick mode: cap 8, re-pricing shape 20 x 10, labelled
+    # approximate. (The fake keys re-pricing on the full-mode
+    # shape, so quick re-pricing reads as a pick read here;
+    # the shape fields are what this asserts.)
+    quick = plan_study(_pilot(), replicate_scope="seed_only",
+                       quick=True)
+    assert len(quick["designs"]) <= 8
+    assert quick["simulation"]["shortlist_cap"] == 8
+    assert quick["simulation"]["reprice_n_draws"] == 20
+    assert quick["simulation"]["reprice_studies_per_draw"] == 10
+    assert quick["simulation"]["approximate"] is True
+    assert "approximate" in render_markdown(quick)
+
+
+def test_shortlist_fallback_highest_analytic(monkeypatch):
+    # No design's analytic assurance reaches target - 0.20:
+    # the shortlist is the 4 designs with the highest
+    # analytic assurance.
+    fake, calls = _fake_assurance(pick=0.5,
+                                 reprice_values=(0.45,))
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    pilot = _pilot(n=100, R=5, tau_r=1.0, tau_s=1.15,
+                   sig_r=1.5, sig_s=1.5, seed=3)
+    plan = plan_study(pilot, replicate_scope="seed_only",
+                      n_grid=(100, 150, 200), r_grid=(2, 5),
+                      n_draws=6, n_sim=10)
+    assert len(plan["designs"]) == 4
+    assert all(d["analytic_assurance"]
+               < plan["target_decisive_probability"] - 0.20
+               for d in plan["designs"])
+    # Best design is re-priced before reporting.
+    best = plan["best_design"]
+    assert best["assurance"] == 0.45
+    assert best["pick_simulation_assurance"] == 0.5
+    assert calls["reprice"] == 1
+
+
+def test_reported_assurance_is_repriced(monkeypatch):
+    fake, calls = _fake_assurance(pick=0.95,
+                                 reprice_values=(0.87,))
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      **FAST)
+    rec = plan["recommended_design"]
+    assert rec is not None
+    # Reported values are the independent re-pricing, not
+    # the pick simulation that selected the design.
+    assert rec["assurance"] == 0.87
+    assert rec["pick_simulation_assurance"] == 0.95
+    assert rec["wrong_verdict_probability"] == 0.03
+    assert rec["target_confirmed"] is True
+    assert rec["n_step_ups"] == 0
+    assert rec["reprice"]["n_draws"] == 50
+    assert rec["reprice"]["studies_per_draw"] == 20
+    assert calls["reprice"] == 1
+    assert "re-priced on independent" in render_markdown(plan)
+
+
+def test_step_up_bounded_at_three(monkeypatch):
+    # Re-pricing never confirms: at most 3 step-ups (4
+    # re-pricings), the last stepped design stands, and the
+    # status states the target was not confirmed.
+    fake, calls = _fake_assurance(pick=0.95,
+                                 reprice_values=(0.70,))
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      **FAST)
+    rec = plan["recommended_design"]
+    assert rec is not None
+    assert rec["n_step_ups"] == 3
+    assert calls["reprice"] == 4
+    assert rec["target_confirmed"] is False
+    assert plan["target_confirmed_on_repricing"] is False
+    assert rec["assurance"] == 0.70
+    # The standing design is the fourth-cheapest reaching
+    # design in the shortlist.
+    reaching = sorted(
+        [d for d in plan["designs"] if d["reaches_target"]],
+        key=lambda d: (d["total_cost"], d["n_units"], d["R"]))
+    assert len(reaching) >= 4
+    assert (rec["n_units"], rec["R"]) == (
+        reaching[3]["n_units"], reaching[3]["R"])
+    md = render_markdown(plan)
+    assert "target was not confirmed on re-pricing" in md
+
+
+def test_step_up_confirms_on_larger_design(monkeypatch):
+    fake, calls = _fake_assurance(
+        pick=0.95, reprice_values=(0.70, 0.85))
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      **FAST)
+    rec = plan["recommended_design"]
+    assert rec["n_step_ups"] == 1
+    assert rec["assurance"] == 0.85
+    assert rec["target_confirmed"] is True
+    reaching = sorted(
+        [d for d in plan["designs"] if d["reaches_target"]],
+        key=lambda d: (d["total_cost"], d["n_units"], d["R"]))
+    assert (rec["n_units"], rec["R"]) == (
+        reaching[1]["n_units"], reaching[1]["R"])
+
+
+def test_band_edge_warning_fires_and_not_otherwise(monkeypatch):
+    fake, _ = _fake_assurance()
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    kw = dict(replicate_scope="seed_only", n_grid=(200, 400),
+              r_grid=(5,), n_draws=6, n_sim=10)
+    # Pilot ratio near the upper bound with a wide interval:
+    # the 90% interval crosses 1.25 and the warning fires,
+    # in the dict and the rendering.
+    near = plan_study(
+        _pilot(n=120, R=3, tau_r=1.0, tau_s=1.22, sig_r=1.5,
+               sig_s=1.5, seed=4), **kw)
+    bw = near["band_edge_warning"]
+    assert bw is not None
+    assert bw["pilot_ratio_ci90"][0] < 1.25 \
+        < bw["pilot_ratio_ci90"][1]
+    assert "truth may sit near the band edge" in bw["message"]
+    assert "warning: band-edge warning" in render_markdown(near)
+    # Tight pilot centred in the band: no crossing, no
+    # warning.
+    centred = plan_study(
+        _pilot(n=400, R=5, tau_r=1.0, tau_s=1.0, sig_r=0.5,
+               sig_s=0.5, seed=2), **kw)
+    assert centred["band_edge_warning"] is None
+    assert "warning: band-edge warning" not in render_markdown(centred)
+
+
+def test_two_stage_presented_as_default(monkeypatch):
+    fake, _ = _fake_assurance()
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      **FAST)
+    assert plan["recommended_route"] == "two_stage"
+    ts = plan["two_stage_recommendation"]
+    rec = plan["recommended_design"]
+    assert ts["stage1_design"] == plan["stage1_design"]
+    assert ts["combined_design"]["n_units"] == rec["n_units"]
+    assert ts["combined_design"]["R"] == rec["R"]
+    # Two-stage projected width is the width at the
+    # recommended (combined) design.
+    assert ts["projected_ci90_width_log"] \
+        == rec["ci90_width_log"]
+    md = render_markdown(plan)
+    assert "recommended route: two-stage" in md
+    # The two-stage route is presented before the one-stage
+    # design reported alongside it.
+    assert md.index("recommended route: two-stage") \
+        < md.index("collect n_units")

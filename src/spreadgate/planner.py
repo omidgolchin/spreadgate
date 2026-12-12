@@ -88,8 +88,24 @@ probability under the same averaging: a simulated verdict
 is wrong when it is refine and the drawn truth is inside
 the band, or accept and the drawn truth is outside it. It
 appears next to the assurance in the JSON and the
-rendering. The recommendation is the cheapest design whose
-assurance reaches the target (default 0.80). A point-based
+rendering. Since v0.5.0 (diagnosis and frozen design in
+tests/recovery/RESULTS.md) analytic assurance is computed
+for every grid design and the shortlist simulated is the
+cheapest designs with analytic assurance at least
+target - 0.20, capped at 12 (8 in quick mode), or the
+highest-analytic designs when none qualifies; the design
+table lists the simulated shortlist. The recommendation is
+the cheapest shortlisted design whose simulated assurance
+reaches the target (default 0.80), re-priced on
+independent fresh draws and studies (50 x 20; quick mode
+20 x 10) — the reported assurance and wrong-verdict
+probability are the re-priced values, with step-ups to the
+next-cheapest reaching design (at most 3) when re-pricing
+falls below the target, and the target stated as not
+confirmed when no stepped design confirms. The best design
+is likewise re-priced. When the pilot's 90% interval for
+the spread ratio crosses an equivalence bound, the plan
+carries a band-edge warning. A point-based
 normal-approximation decisive probability (the v0.2.0
 construction, centred at the pilot's point ratio) is still
 reported per design as a labelled comparison column; it
@@ -113,7 +129,10 @@ output says so. Designs below the gate's unit floor (A10)
 can never be decisive — the gate abstains there — so their
 assurance is 0 by construction and they are not simulated.
 
-Two-stage option: plan_study also returns a stage-1 design
+Two-stage route (the default recommendation presentation
+since v0.5.0, with the one-stage design reported alongside
+and the two-stage projected width taken at the recommended
+combined design): plan_study also returns a stage-1 design
 (the recommended — or best — design's R, with stage-1 units
 = ceil(0.5 x the design's n) per side, at least the gate's
 unit floor). After stage 1 is collected, plan_stage2 refits
@@ -182,6 +201,30 @@ DEFAULT_STUDIES_PER_DRAW = 8
 QUICK_N_DRAWS = 10
 QUICK_STUDIES_PER_DRAW = 5
 
+#: Analytic pre-screen and independent re-pricing (v0.5.0,
+#: frozen in tests/recovery/RESULTS.md). Analytic assurance
+#: is computed for every grid design; the shortlist simulated
+#: is the cheapest designs whose analytic assurance reaches
+#: target - SHORTLIST_SLACK, capped at SHORTLIST_CAP (quick
+#: mode: QUICK_SHORTLIST_CAP), or, when none qualifies, the
+#: SHORTLIST_FALLBACK designs with the highest analytic
+#: assurance. The picked design is then re-priced on
+#: independent fresh draws and studies (REPRICE_N_DRAWS x
+#: REPRICE_STUDIES_PER_DRAW; quick mode 20 x 10) and the
+#: reported assurance and wrong-verdict probability are the
+#: re-priced values; a re-priced assurance below target steps
+#: up to the next-cheapest reaching design, at most
+#: MAX_STEP_UPS times.
+SHORTLIST_CAP = 12
+QUICK_SHORTLIST_CAP = 8
+SHORTLIST_SLACK = 0.20
+SHORTLIST_FALLBACK = 4
+REPRICE_N_DRAWS = 50
+REPRICE_STUDIES_PER_DRAW = 20
+QUICK_REPRICE_N_DRAWS = 20
+QUICK_REPRICE_STUDIES_PER_DRAW = 10
+MAX_STEP_UPS = 3
+
 #: Bootstrap size for every simulated study's gate read — the
 #: shipped gate's own n_boot parameter, set to 500 so a full
 #: grid stays interactive; the interval is the shipped
@@ -214,10 +257,41 @@ PROJECTION_NOTE = (
     "also reports a wrong-verdict probability under the "
     "same averaging: the chance that the gate's verdict is "
     "wrong for the drawn truth (refine when the truth is "
-    "inside the bounds, accept when it is outside). The "
-    "recommended design is the cheapest whose assurance "
-    "reaches the target, and each assurance carries its "
-    "Monte Carlo SE. A point-based normal approximation "
+    "inside the bounds, accept when it is outside). "
+    "Analytic assurance (the closed-form decisive "
+    "probability averaged over the same drawn ratios) is "
+    "computed for every grid design, and the shortlist "
+    "simulated is the cheapest designs with analytic "
+    "assurance at least target - 0.20 (capped at 12; 8 in "
+    "quick mode), or the highest-analytic designs when "
+    "none qualifies; the design table lists the simulated "
+    "shortlist with analytic assurance alongside. The "
+    "recommended design is the cheapest shortlisted design "
+    "whose simulated assurance reaches the target, "
+    "re-priced on independent fresh draws and studies "
+    "(50 draws x 20 studies; 20 x 10 in quick mode): the "
+    "reported assurance and wrong-verdict probability are "
+    "the re-priced values, each with its Monte Carlo SE, "
+    "because the cheapest-over-target pick priced on its "
+    "own simulation reads optimistic (the v0.5.0 "
+    "diagnosis measured +0.05 to +0.12 of Monte Carlo "
+    "noise in the pick across regimes). A re-priced "
+    "assurance below the target steps up to the "
+    "next-cheapest reaching design and re-prices it, at "
+    "most 3 step-ups; when no stepped design confirms, "
+    "the last stepped design stands and the status states "
+    "the target was not confirmed on re-pricing. The "
+    "recommended route is two-stage (stage 1, re-plan "
+    "with plan_stage2, verdict on all data), with the "
+    "one-stage design reported alongside and the "
+    "two-stage projected width taken at the recommended "
+    "combined design. When the pilot's 90% interval for "
+    "the spread ratio crosses an equivalence bound, the "
+    "plan carries a band-edge warning: the truth may sit "
+    "near the band edge, assurance averages over ratios "
+    "the pilot cannot rule out, and a decisive verdict "
+    "may not come at any affordable size. A point-based "
+    "normal approximation "
     "centred at the pilot's point ratio is reported for "
     "comparison only: in the v0.2.0 validation it was "
     "optimistic in both regimes (realised decisive rates "
@@ -1060,26 +1134,83 @@ def _pilot_block(comps: dict) -> dict:
     return pilot
 
 
+def _band_edge_warning(theta: float, se: float,
+                       bounds=DEFAULT_BOUNDS) -> dict | None:
+    """Band-edge warning when the pilot interval crosses a bound.
+
+    The pilot's 90% interval for the spread ratio is
+    exp(theta +- Z90 * se). When it crosses either equivalence
+    bound, the truth may sit near the band edge, where
+    assurance averaging and a decisive verdict at one fixed
+    truth can come apart (the v0.5.0 diagnosis, recorded in
+    tests/recovery/RESULTS.md); the plan carries the warning
+    in its dict and rendering. Returns None when the interval
+    crosses neither bound.
+    """
+    lo = float(np.exp(theta - Z90 * se))
+    hi = float(np.exp(theta + Z90 * se))
+    crossed = [float(b) for b in bounds if lo < float(b) < hi]
+    if not crossed:
+        return None
+    return {
+        "pilot_ratio_ci90": [lo, hi],
+        "bounds": [float(bounds[0]), float(bounds[1])],
+        "crossed_bounds": crossed,
+        "message": "band-edge warning: the pilot's 90% "
+                   "interval for the spread ratio crosses an "
+                   "equivalence bound, so the truth may sit "
+                   "near the band edge; assurance averages "
+                   "over ratios the pilot cannot rule out, "
+                   "and a decisive verdict may not come at "
+                   "any affordable size."}
+
+
 def _design_table(comps: dict, theta_point: float,
                   draw_centre: float, draw_se: float, *,
                   bounds, target_decisive: float,
                   cost_per_unit: float, cost_per_draw: float,
                   n_grid, r_grid, n_draws: int,
-                  studies_per_draw: int, rng) -> dict:
+                  studies_per_draw: int, rng,
+                  shortlist_cap: int = SHORTLIST_CAP,
+                  reprice_n_draws: int = REPRICE_N_DRAWS,
+                  reprice_studies_per_draw: int
+                  = REPRICE_STUDIES_PER_DRAW) -> dict:
     """The candidate-design table under the assurance construction.
 
     Draws the log-ratio draws once (shared across designs —
-    common random numbers per draw index), then prices every
-    design: analytic width, the assurance simulation, and the
-    point-based comparison column. Returns the designs, the
-    recommendation / best / extrapolated blocks, and the
-    simulation runtime.
+    common random numbers per draw index). Analytic assurance
+    (the closed-form decisive probability averaged over the
+    same drawn ratios) is computed for every grid design, and
+    the shortlist — the cheapest designs with analytic
+    assurance at least target - SHORTLIST_SLACK, capped at
+    ``shortlist_cap``, or the SHORTLIST_FALLBACK designs with
+    the highest analytic assurance when none qualifies — is
+    simulated. The design table lists the simulated
+    shortlist, each design with its analytic assurance
+    alongside the simulated values. Designs below the gate's
+    unit floor are never shortlisted: their assurance is 0 by
+    construction.
+
+    The picked design (cheapest shortlisted whose simulated
+    assurance reaches the target) is re-priced on independent
+    fresh draws and studies; the reported assurance and
+    wrong-verdict probability are the re-priced values, with
+    their Monte Carlo SEs. A re-priced assurance below the
+    target steps up to the next-cheapest shortlisted design
+    whose pick simulation reached the target and re-prices it
+    independently, at most MAX_STEP_UPS step-ups; when no
+    stepped design confirms, the last stepped design stands
+    with ``target_confirmed`` False. The best design (no
+    shortlisted design reaches the target) is likewise
+    re-priced before reporting. Returns the designs, the
+    recommendation / best / extrapolated blocks, the drawn
+    ratios, the pre-screen counts, and the simulation
+    runtime.
     """
     thetas = float(draw_centre) + float(draw_se) \
         * rng.standard_normal(int(n_draws))
-    designs = []
-    sim_seconds = 0.0
     max_n, max_r = n_grid[-1], r_grid[-1]
+    candidates = []
     for n in n_grid:
         for r in r_grid:
             se = _log_ratio_se(comps, n, r)
@@ -1088,31 +1219,13 @@ def _design_table(comps: dict, theta_point: float,
                                           n_units=n)
             cost = 2.0 * n * (float(cost_per_unit)
                               + r * float(cost_per_draw))
-            if probs["below_floor_A10"]:
-                sim = {"assurance": 0.0, "assurance_mc_se": 0.0,
-                       "wrong_verdict_probability": 0.0,
-                       "wrong_verdict_probability_mc_se": 0.0,
-                       "accept": 0.0, "refine": 0.0,
-                       "n_simulated": 0}
-            else:
-                t0 = time.perf_counter()
-                sim = _assurance_simulation(
-                    rng, n, r, comps, thetas,
-                    int(studies_per_draw), bounds=bounds)
-                sim_seconds += time.perf_counter() - t0
-            designs.append({
+            analytic = 0.0 if probs["below_floor_A10"] else \
+                _analytic_assurance(thetas, se, bounds)
+            candidates.append({
                 "n_units": int(n), "R": int(r),
                 "se_log_ratio": se,
                 "ci90_width_log": 2.0 * Z90 * se,
-                "assurance": sim["assurance"],
-                "assurance_mc_se": sim["assurance_mc_se"],
-                "wrong_verdict_probability":
-                    sim["wrong_verdict_probability"],
-                "wrong_verdict_probability_mc_se":
-                    sim["wrong_verdict_probability_mc_se"],
-                "projected_accept_probability": sim["accept"],
-                "projected_refine_probability": sim["refine"],
-                "n_simulated_studies": sim["n_simulated"],
+                "analytic_assurance": float(analytic),
                 "projected_decisive_probability_point_based":
                     probs["decisive"],
                 "projected_accept_probability_point_based":
@@ -1122,64 +1235,208 @@ def _design_table(comps: dict, theta_point: float,
                 "below_floor_A10": probs["below_floor_A10"],
                 "on_grid_edge": bool(n == max_n or r == max_r),
                 "total_cost": float(cost),
-                "reaches_target": bool(
-                    sim["assurance"] >= float(target_decisive)),
             })
-    reaching = [d for d in designs if d["reaches_target"]]
+    eligible = [c for c in candidates
+                if not c["below_floor_A10"]]
+    qualifying = [c for c in eligible
+                  if c["analytic_assurance"]
+                  >= float(target_decisive) - SHORTLIST_SLACK]
+    if qualifying:
+        shortlist = sorted(
+            qualifying,
+            key=lambda c: (c["total_cost"], c["n_units"],
+                           c["R"]))[:int(shortlist_cap)]
+    else:
+        shortlist = sorted(
+            eligible,
+            key=lambda c: (-c["analytic_assurance"],
+                           c["total_cost"], c["n_units"],
+                           c["R"]))[:SHORTLIST_FALLBACK]
+    shortlisted = {(c["n_units"], c["R"]) for c in shortlist}
+    sim_seconds = 0.0
+    designs = []
+    for cand in candidates:
+        if (cand["n_units"], cand["R"]) not in shortlisted:
+            continue
+        t0 = time.perf_counter()
+        sim = _assurance_simulation(
+            rng, cand["n_units"], cand["R"], comps, thetas,
+            int(studies_per_draw), bounds=bounds)
+        sim_seconds += time.perf_counter() - t0
+        designs.append({
+            **cand,
+            "assurance": sim["assurance"],
+            "assurance_mc_se": sim["assurance_mc_se"],
+            "wrong_verdict_probability":
+                sim["wrong_verdict_probability"],
+            "wrong_verdict_probability_mc_se":
+                sim["wrong_verdict_probability_mc_se"],
+            "projected_accept_probability": sim["accept"],
+            "projected_refine_probability": sim["refine"],
+            "n_simulated_studies": sim["n_simulated"],
+            "reaches_target": bool(
+                sim["assurance"] >= float(target_decisive)),
+        })
+
+    def _reprice(design):
+        """Re-price one design on independent fresh draws/studies."""
+        nonlocal sim_seconds
+        fresh = float(draw_centre) + float(draw_se) \
+            * rng.standard_normal(int(reprice_n_draws))
+        t0 = time.perf_counter()
+        sim = _assurance_simulation(
+            rng, design["n_units"], design["R"], comps, fresh,
+            int(reprice_studies_per_draw), bounds=bounds)
+        sim_seconds += time.perf_counter() - t0
+        return sim
+
+    def _reprice_block(sim):
+        return {"n_draws": int(reprice_n_draws),
+                "studies_per_draw":
+                    int(reprice_studies_per_draw),
+                "n_simulated_studies": sim["n_simulated"],
+                "basis": "independent re-pricing: fresh drawn "
+                         "ratios and fresh simulated studies, "
+                         "independent of the pick simulation; "
+                         "the reported assurance and "
+                         "wrong-verdict probability are these "
+                         "re-priced values"}
+
+    reaching = sorted(
+        [d for d in designs if d["reaches_target"]],
+        key=lambda d: (d["total_cost"], d["n_units"], d["R"]))
     recommended = None
     best_design = None
     extrapolated = None
     if reaching:
-        best = min(reaching, key=lambda d: (d["total_cost"],
-                                            d["n_units"], d["R"]))
+        chosen = reaching[0]
+        sim = _reprice(chosen)
+        step_ups = 0
+        while sim["assurance"] < float(target_decisive) \
+                and step_ups < MAX_STEP_UPS \
+                and step_ups + 1 < len(reaching):
+            step_ups += 1
+            chosen = reaching[step_ups]
+            sim = _reprice(chosen)
+        confirmed = bool(sim["assurance"]
+                         >= float(target_decisive))
+        basis = ("assurance (see projection_note): the "
+                 "cheapest shortlisted design whose assurance "
+                 "— the decisive probability averaged over "
+                 "the ratios the pilot cannot rule out — "
+                 "reaches the target in the pick simulation, "
+                 "re-priced on independent fresh draws and "
+                 "studies; the reported assurance is the "
+                 "re-priced value")
+        if step_ups:
+            basis += (f"; the initial pick did not confirm on "
+                      f"re-pricing, so the recommendation "
+                      f"stepped up {step_ups} time(s) to the "
+                      f"next-cheapest reaching design")
+        if not confirmed:
+            basis += ("; the target was not confirmed on "
+                      "re-pricing — the re-priced assurance "
+                      "printed here is below the target, and "
+                      "this design stands as the largest "
+                      "stepped design tried")
         recommended = {
-            "n_units": best["n_units"], "R": best["R"],
-            "total_cost": best["total_cost"],
-            "assurance": best["assurance"],
-            "assurance_mc_se": best["assurance_mc_se"],
+            "n_units": chosen["n_units"], "R": chosen["R"],
+            "total_cost": chosen["total_cost"],
+            "assurance": sim["assurance"],
+            "assurance_mc_se": sim["assurance_mc_se"],
             "wrong_verdict_probability":
-                best["wrong_verdict_probability"],
+                sim["wrong_verdict_probability"],
+            "wrong_verdict_probability_mc_se":
+                sim["wrong_verdict_probability_mc_se"],
+            "pick_simulation_assurance": chosen["assurance"],
+            "pick_simulation_assurance_mc_se":
+                chosen["assurance_mc_se"],
+            "analytic_assurance":
+                chosen["analytic_assurance"],
+            "target_confirmed": confirmed,
+            "n_step_ups": int(step_ups),
+            "reprice": _reprice_block(sim),
             "projected_decisive_probability_point_based":
-                best["projected_decisive_probability_point_based"],
-            "ci90_width_log": best["ci90_width_log"],
-            "on_grid_edge": best["on_grid_edge"],
-            "basis": "assurance (see projection_note): the "
-                     "cheapest design whose assurance — the "
-                     "decisive probability averaged over the "
-                     "ratios the pilot cannot rule out — "
-                     "reaches the target"}
-    else:
-        simulated = [d for d in designs
-                     if not d["below_floor_A10"]] or designs
-        top = max(simulated,
+                chosen["projected_decisive_probability_point_based"],
+            "ci90_width_log": chosen["ci90_width_log"],
+            "on_grid_edge": chosen["on_grid_edge"],
+            "basis": basis}
+    elif designs:
+        top = max(designs,
                   key=lambda d: (d["assurance"],
                                  -d["total_cost"], -d["n_units"],
                                  -d["R"]))
+        sim = _reprice(top)
         best_design = {
             "n_units": top["n_units"], "R": top["R"],
             "total_cost": top["total_cost"],
-            "assurance": top["assurance"],
-            "assurance_mc_se": top["assurance_mc_se"],
+            "assurance": sim["assurance"],
+            "assurance_mc_se": sim["assurance_mc_se"],
             "wrong_verdict_probability":
-                top["wrong_verdict_probability"],
-            "projected_accept_probability":
-                top["projected_accept_probability"],
-            "projected_refine_probability":
-                top["projected_refine_probability"],
+                sim["wrong_verdict_probability"],
+            "wrong_verdict_probability_mc_se":
+                sim["wrong_verdict_probability_mc_se"],
+            "pick_simulation_assurance": top["assurance"],
+            "pick_simulation_assurance_mc_se":
+                top["assurance_mc_se"],
+            "analytic_assurance": top["analytic_assurance"],
+            "reprice": _reprice_block(sim),
+            "n_simulated_studies": sim["n_simulated"],
+            "projected_accept_probability": sim["accept"],
+            "projected_refine_probability": sim["refine"],
             "ci90_width_log": top["ci90_width_log"],
+            "se_log_ratio": top["se_log_ratio"],
             "on_grid_edge": top["on_grid_edge"],
             "basis": "best design in the grid by assurance "
-                     "— not a recommendation: no grid design "
-                     "reached the target"}
+                     "— not a recommendation: no shortlisted "
+                     "design reached the target; its reported "
+                     "assurance is re-priced on independent "
+                     "fresh draws and studies"}
         extrapolated = _extrapolated_design(
-            comps, top, thetas, float(target_decisive),
+            comps, best_design, thetas,
+            float(target_decisive),
             float(cost_per_unit), float(cost_per_draw),
             bounds=bounds)
+    else:
+        # Every grid design is below the gate's unit floor:
+        # nothing can be simulated or recommended. Report the
+        # cheapest grid design as the best the grid holds,
+        # assurance 0 by construction, as before the screen.
+        top = min(candidates,
+                  key=lambda c: (c["total_cost"], c["n_units"],
+                                 c["R"]))
+        best_design = {
+            "n_units": top["n_units"], "R": top["R"],
+            "total_cost": top["total_cost"],
+            "assurance": 0.0,
+            "assurance_mc_se": 0.0,
+            "wrong_verdict_probability": 0.0,
+            "wrong_verdict_probability_mc_se": 0.0,
+            "pick_simulation_assurance": 0.0,
+            "pick_simulation_assurance_mc_se": 0.0,
+            "analytic_assurance": top["analytic_assurance"],
+            "reprice": {"n_draws": 0, "studies_per_draw": 0,
+                        "n_simulated_studies": 0,
+                        "basis": "not re-priced: every grid "
+                                 "design is below the gate's "
+                                 "unit floor, so no design "
+                                 "can be decisive"},
+            "n_simulated_studies": 0,
+            "projected_accept_probability": 0.0,
+            "projected_refine_probability": 0.0,
+            "ci90_width_log": top["ci90_width_log"],
+            "se_log_ratio": top["se_log_ratio"],
+            "on_grid_edge": top["on_grid_edge"],
+            "basis": "best design in the grid by assurance "
+                     "— not a recommendation: every grid "
+                     "design is below the gate's unit floor"}
     return {"designs": designs,
             "recommended_design": recommended,
             "best_design": best_design,
             "extrapolated_design": extrapolated,
             "thetas": thetas,
+            "n_grid_designs": len(candidates),
+            "n_shortlisted_designs": len(designs),
             "sim_seconds": sim_seconds}
 
 
@@ -1241,6 +1498,27 @@ def _resolve_sim_shape(n_draws, n_sim, quick):
     return int(n_draws), int(n_sim), mode
 
 
+def _prescreen_shape(mode: str) -> dict:
+    """Shortlist cap and re-pricing shape for a simulation mode.
+
+    Quick mode caps the shortlist at 8 and re-prices at
+    20 draws x 10 studies; full mode caps at 12 and re-prices
+    at 50 x 20 (frozen in tests/recovery/RESULTS.md, v0.5.0).
+    The mode is the resolved one: explicit draw/study counts
+    that override the quick shape resolve to full mode, as
+    they always have, and take the full cap and re-pricing.
+    """
+    if mode == "quick":
+        return {"shortlist_cap": QUICK_SHORTLIST_CAP,
+                "reprice_n_draws": QUICK_REPRICE_N_DRAWS,
+                "reprice_studies_per_draw":
+                    QUICK_REPRICE_STUDIES_PER_DRAW}
+    return {"shortlist_cap": SHORTLIST_CAP,
+            "reprice_n_draws": REPRICE_N_DRAWS,
+            "reprice_studies_per_draw":
+                REPRICE_STUDIES_PER_DRAW}
+
+
 #: The refit plan_stage2 applies by default. Which variant
 #: ships is a validation outcome under the rule frozen in
 #: tests/recovery/RESULTS.md (planner rebuild validation,
@@ -1291,19 +1569,40 @@ def plan_study(df: pd.DataFrame, *,
     (cost_per_unit + R * cost_per_draw)). A point-based
     normal-approximation decisive probability is reported per
     design as a labelled comparison column; it never chooses
-    the recommendation. The cheapest design whose assurance
-    reaches ``target_decisive`` is marked as the
-    recommendation. When no grid design reaches the target,
-    there is no recommendation: the document instead carries
-    the best design in the grid (the highest assurance, with
-    its Monte Carlo SE) and a rough extrapolated (n x R) that
-    would reach the target, marked as an extrapolation —
-    neither is a recommendation. The document also carries a
-    stage-1 design for the two-stage option (see
-    plan_stage2). Defaults are ``n_draws`` = 25 draws with
-    ``n_sim`` = 8 studies per draw (200 studies per design);
-    ``quick=True`` lowers the defaults to 10 x 5 for
-    interactive use (explicit values always win). ``draw_centre``
+    the recommendation. Analytic assurance is computed for
+    every grid design and the shortlist simulated is the
+    cheapest designs with analytic assurance at least
+    ``target_decisive`` - 0.20, capped at 12, or the
+    highest-analytic designs when none qualifies; the design
+    table lists the simulated shortlist, each design with
+    its analytic assurance alongside. The cheapest
+    shortlisted design whose simulated assurance reaches
+    ``target_decisive`` is marked as the recommendation and
+    re-priced on independent fresh draws and studies
+    (50 x 20): the reported assurance and wrong-verdict
+    probability are the re-priced values, with step-ups to
+    the next-cheapest reaching design (at most 3) when
+    re-pricing falls below the target and the target stated
+    as not confirmed when no stepped design confirms. When
+    no shortlisted design reaches the target, there is no
+    recommendation: the document instead carries the best
+    design in the grid (the highest assurance, re-priced,
+    with its Monte Carlo SE) and a rough extrapolated
+    (n x R) that would reach the target, marked as an
+    extrapolation — neither is a recommendation. The
+    recommended route is two-stage (stage 1, re-plan with
+    plan_stage2, verdict on all data), presented as the
+    default with the one-stage design alongside and the
+    two-stage projected width at the recommended combined
+    design; the document also carries the stage-1 design.
+    When the pilot's 90% interval for the spread ratio
+    crosses an equivalence bound, ``band_edge_warning``
+    carries the warning. Defaults are ``n_draws`` = 25 draws
+    with ``n_sim`` = 8 studies per draw (200 studies per
+    design); ``quick=True`` lowers the pick simulation to
+    10 x 5, caps the shortlist at 8, re-prices at 20 x 10,
+    and is labelled approximate (explicit values always
+    win). ``draw_centre``
     overrides the centre of the draw distribution — a
     diagnostic hook used by the validation harness, not a
     planning input. This is a planning aid: it emits no
@@ -1320,16 +1619,22 @@ def plan_study(df: pd.DataFrame, *,
     ratio, theta, se_pilot = _pilot_log_ratio(sides, comps)
     centre = theta if draw_centre is None else float(draw_centre)
     rng = np.random.default_rng(seed)
+    prescreen = _prescreen_shape(simulation_mode)
     table = _design_table(
         comps, theta, centre, se_pilot, bounds=bounds,
         target_decisive=float(target_decisive),
         cost_per_unit=float(cost_per_unit),
         cost_per_draw=float(cost_per_draw),
         n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
-        studies_per_draw=n_sim, rng=rng)
+        studies_per_draw=n_sim, rng=rng, **prescreen)
     recommended = table["recommended_design"]
     chosen = recommended if recommended is not None \
         else table["best_design"]
+    stage1 = _stage1_design(
+        chosen,
+        "recommended" if recommended is not None else "best")
+    band_warning = _band_edge_warning(theta, se_pilot,
+                                      bounds=bounds)
     out = {
         "tool": "spreadgate",
         "stage": "planner",
@@ -1383,28 +1688,79 @@ def plan_study(df: pd.DataFrame, *,
             "studies_per_draw": int(n_sim),
             "studies_per_design": int(n_draws * n_sim),
             "mode": simulation_mode,
+            "approximate": simulation_mode == "quick",
+            "shortlist_cap": prescreen["shortlist_cap"],
+            "n_grid_designs": table["n_grid_designs"],
+            "n_shortlisted_designs":
+                table["n_shortlisted_designs"],
+            "reprice_n_draws": prescreen["reprice_n_draws"],
+            "reprice_studies_per_draw":
+                prescreen["reprice_studies_per_draw"],
             "seed": int(seed),
             "gate_n_boot": _GATE_N_BOOT,
             "runtime_seconds": float(table["sim_seconds"]),
-            "basis": "per design, n_draws drawn ratios x "
-                     "n_sim studies simulated from the pilot's "
-                     "fitted components, generated at the unit "
+            "basis": "analytic assurance is computed for "
+                     "every grid design and the shortlist "
+                     "(cheapest designs with analytic "
+                     "assurance at least target - 0.20, "
+                     "capped; or the highest-analytic "
+                     "designs when none qualifies) is "
+                     "simulated: per shortlisted design, "
+                     "n_draws drawn ratios x n_sim studies "
+                     "simulated from the pilot's fitted "
+                     "components, generated at the unit "
                      "level (unit means and noise terms) and "
                      "read with the shipped gate (bootstrap "
                      "interval, boundary rule, cut regimes, "
                      "A9/A10 screens, directional decision); "
                      "designs below the gate's unit floor are "
-                     "not simulated — their assurance is 0 by "
-                     "construction"},
+                     "not shortlisted — their assurance is 0 "
+                     "by construction. The picked design is "
+                     "re-priced on independent fresh draws "
+                     "and studies, and the reported "
+                     "assurance is the re-priced value"},
         "designs": table["designs"],
         "recommendation_status": ("recommended"
                                   if recommended is not None
                                   else "no_recommendation"),
         "recommendation_label": "experimental",
+        "target_confirmed_on_repricing": (
+            recommended["target_confirmed"]
+            if recommended is not None else None),
+        "band_edge_warning": band_warning,
+        "recommended_route": "two_stage",
+        "two_stage_recommendation": {
+            "route": "two_stage",
+            "stage1_design": stage1,
+            "combined_design": {
+                "n_units": chosen["n_units"],
+                "R": chosen["R"],
+                "total_cost": chosen["total_cost"],
+                "source_design": ("recommended"
+                                  if recommended is not None
+                                  else "best"),
+                "ci90_width_log": chosen["ci90_width_log"]},
+            "projected_ci90_width_log":
+                chosen["ci90_width_log"],
+            "assurance": chosen["assurance"],
+            "assurance_mc_se": chosen["assurance_mc_se"],
+            "basis": "the recommended route is two-stage: "
+                     "collect the stage-1 design, re-plan "
+                     "with plan_stage2 on the stage-1 data, "
+                     "collect the additional units it sizes, "
+                     "and read the final verdict on all data "
+                     "with the shipped gate. The projected "
+                     "width is the width at the recommended "
+                     "(combined) design; the one-stage design "
+                     "is reported alongside as "
+                     "recommended_design"
+                     + ("" if recommended is not None else
+                        ". No design reached the target, so "
+                        "the combined design here is the best "
+                        "design in the grid, not a "
+                        "recommendation")},
         "recommended_design": recommended,
-        "stage1_design": _stage1_design(
-            chosen,
-            "recommended" if recommended is not None else "best"),
+        "stage1_design": stage1,
         "warnings": warnings,
         "projection_note": PROJECTION_NOTE,
         "what_this_is_not": "not a verdict: the planner gates "
@@ -1567,10 +1923,17 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
             "designs": [],
             "recommendation_status":
                 original_plan.get("recommendation_status"),
+            "target_confirmed_on_repricing":
+                original_plan.get(
+                    "target_confirmed_on_repricing"),
+            "band_edge_warning":
+                original_plan.get("band_edge_warning"),
             "stage2_additional_design": {
                 "additional_units_per_side": int(additional),
                 "R": int(total["R"]),
                 "total_units_per_side": int(stage1_n + additional),
+                "projected_ci90_width_log":
+                    total.get("ci90_width_log"),
                 "basis": "fixed split: stage 2 is the remainder "
                          "of the original plan's "
                          f"{'recommended' if original_plan.get('recommended_design') else 'best'} "
@@ -1600,13 +1963,14 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
     _check_plan_args(target_decisive, cost_per_unit,
                      cost_per_draw, n_draws, n_sim, n_grid, r_grid)
     rng = np.random.default_rng(seed)
+    prescreen = _prescreen_shape(simulation_mode)
     table = _design_table(
         comps, theta1, centre, draw_se, bounds=bounds,
         target_decisive=float(target_decisive),
         cost_per_unit=float(cost_per_unit),
         cost_per_draw=float(cost_per_draw),
         n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
-        studies_per_draw=n_sim, rng=rng)
+        studies_per_draw=n_sim, rng=rng, **prescreen)
     recommended = table["recommended_design"]
     chosen = recommended if recommended is not None \
         else table["best_design"]
@@ -1627,6 +1991,14 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
             "studies_per_draw": int(n_sim),
             "studies_per_design": int(n_draws * n_sim),
             "mode": simulation_mode,
+            "approximate": simulation_mode == "quick",
+            "shortlist_cap": prescreen["shortlist_cap"],
+            "n_grid_designs": table["n_grid_designs"],
+            "n_shortlisted_designs":
+                table["n_shortlisted_designs"],
+            "reprice_n_draws": prescreen["reprice_n_draws"],
+            "reprice_studies_per_draw":
+                prescreen["reprice_studies_per_draw"],
             "seed": int(seed),
             "gate_n_boot": _GATE_N_BOOT,
             "runtime_seconds": float(table["sim_seconds"])},
@@ -1634,11 +2006,19 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
         "recommendation_status": ("recommended"
                                   if recommended is not None
                                   else "no_recommendation"),
+        "target_confirmed_on_repricing": (
+            recommended["target_confirmed"]
+            if recommended is not None else None),
+        "band_edge_warning": _band_edge_warning(
+            centre, draw_se, bounds=bounds),
         "recommended_design": recommended,
         "stage2_additional_design": {
             "additional_units_per_side": int(additional),
             "R": int(chosen["R"]) if chosen is not None else None,
             "total_units_per_side": int(stage1_n + additional),
+            "projected_ci90_width_log":
+                chosen["ci90_width_log"]
+                if chosen is not None else None,
             "basis": "the re-plan's "
                      f"{'recommended' if recommended is not None else 'best'} "
                      "total design minus the stage-1 units "
@@ -1720,6 +2100,33 @@ def render_planner_markdown(plan: dict) -> str:
         f"target decisive probability (assurance): "
         f"{f(plan['target_decisive_probability'])}",
     ]
+    bw = plan.get("band_edge_warning")
+    if bw is not None:
+        lines.append(
+            f"warning: {bw['message']} (pilot ratio 90% "
+            f"interval [{f(bw['pilot_ratio_ci90'][0])}, "
+            f"{f(bw['pilot_ratio_ci90'][1])}], bounds "
+            f"[{f(bw['bounds'][0])}, {f(bw['bounds'][1])}])")
+    ts = plan.get("two_stage_recommendation")
+    if ts is not None:
+        s1_ts = ts["stage1_design"]
+        comb = ts["combined_design"]
+        lines += [
+            "recommended route: two-stage — collect stage 1, "
+            "re-plan with plan_stage2 on the stage-1 data, "
+            "collect the additional units it sizes, and read "
+            "the final verdict on all data with the shipped "
+            "gate; the one-stage design is reported alongside "
+            "below",
+            f"two-stage stage 1: n_units "
+            f"{f(s1_ts['n_units'])} per side x R "
+            f"{f(s1_ts['R'])} draws per unit",
+            f"two-stage combined design: n_units "
+            f"{f(comb['n_units'])} per side x R {f(comb['R'])} "
+            f"draws per unit, projected 90% CI width (log "
+            f"ratio) {f(ts['projected_ci90_width_log'])}",
+        ]
+        lines.append("one-stage design (reported alongside):")
     rec = plan["recommended_design"]
     if rec is None:
         lines.append(
@@ -1742,6 +2149,12 @@ def render_planner_markdown(plan: dict) -> str:
             f"its projected 90% CI width (log ratio): "
             f"{f(bd['ci90_width_log'])}",
             f"its total cost: {f(bd['total_cost'])}",
+            f"its assurance is re-priced on independent "
+            f"fresh draws and studies "
+            f"({f(bd['reprice']['n_draws'])} draws x "
+            f"{f(bd['reprice']['studies_per_draw'])} studies); "
+            f"the pick simulation read "
+            f"{f(bd['pick_simulation_assurance'])}",
         ]
         if bd["on_grid_edge"]:
             lines.append(
@@ -1782,7 +2195,25 @@ def render_planner_markdown(plan: dict) -> str:
             f"projected 90% CI width (log ratio): "
             f"{f(rec['ci90_width_log'])}",
             f"total cost: {f(rec['total_cost'])}",
+            f"the assurance above is re-priced on "
+            f"independent fresh draws and studies "
+            f"({f(rec['reprice']['n_draws'])} draws x "
+            f"{f(rec['reprice']['studies_per_draw'])} "
+            f"studies); the pick simulation read "
+            f"{f(rec['pick_simulation_assurance'])}",
         ]
+        if not rec["target_confirmed"]:
+            lines.append(
+                "note: the target was not confirmed on "
+                "re-pricing — the re-priced assurance above "
+                "is below the target, and this design stands "
+                "as the largest stepped design tried.")
+        elif rec["n_step_ups"]:
+            lines.append(
+                f"note: the initial pick did not confirm on "
+                f"re-pricing; the recommendation stepped up "
+                f"{f(rec['n_step_ups'])} time(s) to this "
+                f"design.")
         if rec["on_grid_edge"]:
             lines.append(
                 "note: the recommended design sits on the grid "
@@ -1793,11 +2224,11 @@ def render_planner_markdown(plan: dict) -> str:
     s1 = plan.get("stage1_design")
     if s1 is not None:
         lines.append(
-            f"two-stage option: stage 1 = n_units "
-            f"{f(s1['n_units'])} per side x R {f(s1['R'])} "
-            f"draws per unit, then re-plan with plan_stage2 "
-            f"on the stage-1 data; the final verdict uses all "
-            f"data with the shipped gate.")
+            f"stage-1 design (two-stage route above): "
+            f"n_units {f(s1['n_units'])} per side x R "
+            f"{f(s1['R'])} draws per unit, then re-plan with "
+            f"plan_stage2 on the stage-1 data; the final "
+            f"verdict uses all data with the shipped gate.")
     lines += [
         f"cost model: {f(plan['cost_model']['cost_per_unit'])} per "
         f"unit, {f(plan['cost_model']['cost_per_draw'])} per draw "
@@ -1808,9 +2239,18 @@ def render_planner_markdown(plan: dict) -> str:
         f"seed {f(sim['seed'])}, gate bootstrap "
         f"{f(sim['gate_n_boot'])}, runtime "
         f"{f(sim['runtime_seconds'])} seconds, mode "
-        f"{f(sim['mode'])}",
+        f"{f(sim['mode'])}"
+        + (" (approximate: quick mode, Monte Carlo SEs "
+           "printed with every assurance)"
+           if sim.get("approximate") else ""),
         "",
         "## Candidate designs",
+        f"analytic pre-screen: {f(sim['n_shortlisted_designs'])} "
+        f"of {f(sim['n_grid_designs'])} grid designs "
+        f"shortlisted and simulated (cheapest with analytic "
+        f"assurance at least target - 0.20, cap "
+        f"{f(sim['shortlist_cap'])}); the table lists the "
+        f"simulated shortlist",
     ]
     for d in plan["designs"]:
         lines.append(
@@ -1823,7 +2263,8 @@ def render_planner_markdown(plan: dict) -> str:
             f"point-based "
             f"{f(d['projected_decisive_probability_point_based'])}), "
             f"90% CI width (log) {f(d['ci90_width_log'])}, cost "
-            f"{f(d['total_cost'])}")
+            f"{f(d['total_cost'])}, analytic assurance "
+            f"{f(d['analytic_assurance'])}")
     lines += ["", plan["projection_note"], "",
               plan["what_this_is_not"]]
     for w in plan["warnings"]:
