@@ -1390,3 +1390,111 @@ needs a new frozen design, fresh seeds, and this section's
 successor written before its run. Planner code is pushed to
 GitHub before the validation run starts, so the tested code
 is the public code (missed in v0.3.0).
+
+### Addendum (2026-12-12, before the validation run)
+
+Written after a review of the frozen section above and
+before any validation replication has run. Disclosure: the
+planner code implementing the frozen design was pushed
+(GitHub 42d0682) shortly before this addendum was drafted,
+so the addendum does not precede every code push; it does
+precede the validation run and the revised code that
+implements it, which is pushed before the run starts. The
+review's prediction, recorded so the result can be read
+against it: as frozen above, the fix removes only the Monte
+Carlo pick-noise term (+0.05 to +0.12). The estimand term
+(near_edge +0.39, opposite_side +0.19) and the selection
+term (+0.20, +0.05) remain, because re-pricing reuses the
+same pilot. near_edge would be judged (48/200 recommended
+in v0.3.0, about 120 at M = 500, floor 50), with realised
+decisive about 0.08–0.21 against a bar near 0.72–0.77;
+opposite_side realised about 0.57–0.64 against a similar
+bar. The run as frozen would very likely end experimental.
+Three changes follow. Bar formulas, M = 500, seed bases,
+the fallback and no-re-tuning-after-results are unchanged
+from the frozen section.
+
+**A2. Band-edge gate: price at the edge.** When the pilot's
+90% interval for the spread ratio crosses either
+equivalence bound, a design may be recommended only if its
+edge assurance also reaches the target. Edge assurance is
+the assurance construction with draws centred at the bound
+nearer the pilot centre (log scale), the pilot SE
+unchanged, the same standardised draws as the pick
+simulation, priced at the pick-simulation shape. The pick
+is the cheapest shortlisted design whose pick-simulation
+assurance reaches the target and, when the gate triggers,
+whose edge assurance also reaches it. If no shortlisted
+design passes both, there is no recommendation; the best
+design is reported with its edge assurance as information.
+Four things stated plainly, as required: (i) this brings
+back a conservative centre of the kind v0.3.0 dropped —
+deliberately, and only as a gate, because the diagnosis
+shows the estimand gap is concentrated at the edge;
+(ii) it jumps when it triggers: the draw centre can move
+up to 1.645 pilot SEs as the interval starts to cross;
+(iii) it is still optimistic in near_edge, where the truth
+(1.22) sits about 0.024 in log from the bound (1.25), so
+edge-centred draws are easier than the truth there;
+(iv) the assurance reported for a gated pick is the
+independent third pricing at the pilot centre (item B),
+not the edge assurance; edge assurance is reported
+alongside as the gate value.
+
+Trigger rates, estimated from the v0.3.0 logs (no new
+simulation): interval crosses a bound in 0.64 of balanced
+pilots (0.35 among recommended), 0.95 high_seed_share
+(0.92), 0.88 mixed_r (0.81), 0.93 near_edge (0.69), 0.99
+opposite_side (0.99), 0.98 pilot_error (0.95). The
+alternative A1 (decline whenever triggered) was rejected
+because it would leave about 70/200 balanced, 20/200
+mixed_r and at most 15/200 elsewhere recommended — the
+planner would decline for roughly nine pilots in ten in
+five regimes and the validation would judge almost
+nothing. Trigger rate per regime is reported as a
+diagnostic in the run.
+
+**B. Third, independent pricing for the reported number.**
+Accept/step-up decisions use the re-price as frozen. The
+assurance and wrong-verdict numbers shown to the user, and
+compared against the bars, come from a further independent
+pricing of the final design on new draws and studies (same
+50 x 20 shape), with its Monte Carlo SE. Decision and
+reported number never share draws. This removes the
+step-up reporting bias: stepping up until a re-price
+reaches 0.80 and reporting that same re-price overstates
+assurance by about +0.02 to +0.03 at re-price MC SE
+0.03–0.045, half the bar slack. Stated openly: B lowers
+reported assurance by about that amount, so the decisive
+bar drops by the same amount.
+
+**C. What counts as a recommendation.** A pick that fails
+every re-price (target not confirmed) does not count as a
+recommendation for the 50 floor or the decisive bar; it is
+reported like best-design (no recommendation), and its
+rate is reported per regime. Stated openly: A2 and C
+remove recommendations and can push near_edge below the
+50 floor. near_edge's realised decisive rate is therefore
+always reported, judged or not, and falling below 50 is
+read against the expectation below, not treated as an
+escape from the any-judged-cell-fails rule.
+
+**D. Expectation, stated before the run.** balanced:
+recommends often, mostly ungated or lightly gated, larger
+designs than v0.3.0, realised decisive at or above the
+reported assurance (estimand term conservative there).
+high_seed_share, mixed_r: gate triggers in most pilots;
+recommendations fewer and at larger designs; mixed_r's
+caution deepens. pilot_error: gate almost always on;
+recommendation rate falls, designs larger; the cell is
+the closest call. opposite_side: gate almost always on;
+recommendations much fewer and larger, possibly below the
+judged floor; if judged, realised decisive is expected
+near the bar, not clearly above it. near_edge: mostly no
+recommendation (gate fails or re-price unconfirmed);
+realised decisive among the few recommendations still
+expected below reported assurance, because edge pricing
+remains optimistic there (item A2(iii)). If near_edge is
+judged and fails, or any other judged cell fails, the
+recommendation stays experimental with failing regimes
+named, and there is no further fix this round.
