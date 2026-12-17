@@ -15,8 +15,9 @@ spread ratio with its 90% interval against the equivalence band
   uniform.
 
 Every number on the figure is computed here; nothing is typed in.
-Writes docs/assets/gate_interval.svg (text glyphs are stored as
-paths, so the SVG renders the same everywhere). Requires
+Writes docs/assets/verdicts.svg (text glyphs are stored as
+paths, so the SVG renders the same everywhere; no timestamp, so
+re-running it changes nothing unless a number changes). Requires
 matplotlib (a figure-generation tool only; it is not a package
 dependency). Uses the Inter font when installed, otherwise
 matplotlib's default sans-serif.
@@ -35,7 +36,7 @@ import spreadgate as sg  # noqa: E402
 from spreadgate.datasets import load_example  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent / "docs" / "assets" / "gate_interval.svg"
+OUT = HERE.parent / "docs" / "assets" / "verdicts.svg"
 
 INK, INK2, INK3 = "#1C1C1C", "#5B5B5B", "#8C8C8C"
 HAIR, BAND, BAND_EDGE = "#DAD7D0", "#E6ECF2", "#7F93A8"
@@ -97,7 +98,7 @@ def main():
     ax.axvspan(blo, bhi, color=BAND, lw=0, zorder=0)
     for b in (blo, bhi):
         ax.axvline(b, color=BAND_EDGE, lw=0.8, ls=(0, (3, 3)))
-    ax.axvline(1.0, color=INK3, lw=0.6, ls=(0, (1, 2.5)))
+    ax.axvline(1.0, ymax=0.88, color=INK3, lw=0.6, ls=(0, (1, 2.5)))
     ax.text((blo * bhi) ** 0.5, 2.78, f"equivalence band "
             f"[{blo:.2f}, {bhi:.2f}]", ha="center", va="center",
             size=8.5, color=BAND_EDGE)
@@ -128,7 +129,7 @@ def main():
                  family="monospace")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT, facecolor="white")
+    fig.savefig(OUT, facecolor="white", metadata={"Date": None})
     for d in rows:
         print(f"{d['label']}: ratio {d['ratio']:.4f}, CI "
               f"[{d['lo']:.4f}, {d['hi']:.4f}], verdict {d['verdict']}")

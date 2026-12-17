@@ -18,7 +18,7 @@ simulated population against real data. The typical question:
 much as real people do?" Full documentation:
 [omidgolchin.github.io/spreadgate](https://omidgolchin.github.io/spreadgate/).
 
-![Three tables, three verdicts. Bundled pilot (250 units x 5 draws): corrected spread ratio 1.02, 90% CI [0.90, 1.15], inside the equivalence band [0.80, 1.25]: accept. Bundled replicates (200 x 5): 0.77 [0.65, 0.89], straddles the lower bound: abstain. README quickstart (400 x 5): 0.72 [0.66, 0.79], below the band: refine.](https://raw.githubusercontent.com/omidgolchin/spreadgate/main/docs/assets/gate_interval.svg)
+![Three tables, three verdicts. Bundled pilot (250 units x 5 draws): corrected spread ratio 1.02, 90% CI [0.90, 1.15], inside the equivalence band [0.80, 1.25]: accept. Bundled replicates (200 x 5): 0.77 [0.65, 0.89], straddles the lower bound: abstain. README quickstart (400 x 5): 0.72 [0.66, 0.79], below the band: refine.](https://raw.githubusercontent.com/omidgolchin/spreadgate/main/docs/assets/verdicts.svg)
 
 *Three tables, three verdicts: each dot is the seed-corrected
 spread ratio (simulated ÷ real), each bar its 90% interval,

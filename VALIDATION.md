@@ -327,6 +327,16 @@ Pre-written fallback: widths-only, marked experimental,
 if the decisive bar fails in at least half of the judged
 one-stage cells.
 
+Validation settings: grid n in (100, 250, 600, 1500), R in
+(4, 10); 12 assurance draws x 20 studies per design;
+planner gate bootstrap 500; realised studies read with the
+shipped F1 gate at n_boot = 1000; run once, nothing
+re-tuned. The two-stage pipeline's stage 1 is the
+recommended design's R with half its units per side (at
+least the gate floor); plan_stage2 refits on the stage-1
+data and sizes stage 2, and the verdict reads all the data
+with the shipped gate.
+
 | regime (truth) | pipeline | recommended / 200 | mean assurance | realised decisive (± SE) | decisive bar | wrong rate (bar 0.08) | width (bar 12%) |
 |---|---|---|---|---|---|---|---|
 | balanced (0.90) | one-stage | 108 | 0.842 | 0.843 (0.035) | PASS | 0.000 pass | 1.1% pass |
@@ -359,6 +369,14 @@ cautious (0.961 realised against 0.838 reported): the bar
 only requires the realised rate to land no more than 5
 points below the reported figure, so passing it is not
 calibration, and mixed_r is not counted as calibrated.
+Assurance remains optimistic where the pilot is small
+and its ratio estimate sits across the band from the
+truth (opposite_side: a mixed-R pilot of 120 units,
+truth 0.85) and for small noisy pilots (pilot_error: 100
+units, truth 1.15). The two-stage pipeline decided at
+least as often as one-stage in every judged regime —
+more often in four of them, tied in mixed_r (0.961 under
+both pipelines) — without inflating wrong verdicts.
 In the two two-stage width failures the re-plan's
 combined width came out narrower than the one-stage
 projection (realised 0.097
