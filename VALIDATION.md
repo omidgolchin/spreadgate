@@ -302,120 +302,6 @@ RESULTS.md and planner_validation_results_v022.json.
 
 ## Study planner rebuild validation (v0.3.0, M = 200)
 
-The planner was rebuilt rather than patched again:
-the single-centre projections (point-based in v0.2.0,
-conservative-centre in v0.2.1/0.2.2) are replaced by
-ASSURANCE — for each design, the true log ratio is
-drawn from the pilot's sampling distribution (normal,
-centred at the pilot's estimated log ratio with its
-influence-function SE), studies are simulated at each
-drawn ratio from the pilot's fitted variance
-components and read with the shipped gate, and the
-decisive probability is averaged over draws. Each
-design also reports a wrong-verdict probability under
-the same averaging. A two-stage option ships alongside:
-plan_study returns a stage-1 design (the recommended
-design's R, half its units per side, at least the gate
-floor), plan_stage2 refits on stage-1 data and sizes
-stage 2, and the final verdict reads all the data with
-the shipped gate. Design, bars and decision rules were
-frozen in tests/recovery/RESULTS.md, committed on
-their own and pushed to GitHub on their own before the
-run (GitHub bars commit 0516ccb6). Validation settings:
-grid n in (100, 250, 600, 1500), R in (4, 10); 12
-assurance draws x 20 studies per design; planner gate
-bootstrap 500; realised studies read with the shipped
-F1 gate at n_boot = 1000; M = 200 fresh pilots per
-regime x pipeline, run once, nothing re-tuned. Bars:
-decisive — realised decisive rate at least the mean
-reported assurance minus 5 points, per judged cell
-(judged = at least 50 of 200 pilots recommended);
-wrong-verdict — realised rate at most 0.08 over all
-200; width — mean realised width within 12% of the
-mean projected width.
-
-| regime | pipeline | recommended / 200 | mean reported assurance | realised decisive (± SE) | decisive bar | wrong-verdict (bar 0.08) | width diff (bar 12%) |
-|---|---|---|---|---|---|---|---|
-| balanced | one-stage | 108 | 0.842 | 0.843 (0.035) | pass | 0.000 pass | 1.1% pass |
-| balanced | two-stage | 108 | 0.842 | 0.972 (0.016) | pass | 0.000 pass | 9.6% pass |
-| high_seed_share | one-stage | 62 | 0.843 | 0.871 (0.043) | pass | 0.000 pass | 0.5% pass |
-| high_seed_share | two-stage | 62 | 0.843 | 0.968 (0.022) | pass | 0.000 pass | 3.9% pass |
-| mixed_r | one-stage | 103 | 0.838 | 0.961 (0.019) | pass | 0.000 pass | 4.0% pass |
-| mixed_r | two-stage | 103 | 0.838 | 0.961 (0.019) | pass | 0.000 pass | 2.9% pass |
-| near_edge | one-stage | 48 | 0.832 | 0.083 (0.040) | not judged (< 50) | 0.000 pass | 0.2% pass |
-| near_edge | two-stage | 48 | 0.832 | 0.208 (0.059) | not judged (< 50) | 0.010 pass | 15.7% FAIL |
-| opposite_side | one-stage | 95 | 0.834 | 0.568 (0.051) | FAIL (bar 0.784) | 0.005 pass | 4.6% pass |
-| opposite_side | two-stage | 95 | 0.834 | 0.642 (0.049) | FAIL (bar 0.784) | 0.005 pass | 23.3% FAIL |
-| pilot_error | one-stage | 84 | 0.838 | 0.702 (0.050) | FAIL (bar 0.788) | 0.000 pass | 0.1% pass |
-| pilot_error | two-stage | 84 | 0.838 | 0.857 (0.038) | pass | 0.000 pass | 6.8% pass |
-
-The decisive bar failed in 2 of the 5 judged one-stage
-cells — opposite_side (0.568 against a 0.784 bar) and
-pilot_error (0.702 against 0.788) — fewer than half,
-so the pre-written widths-only experimental fallback
-does NOT trigger: the planner ships with assurance,
-and the failing regimes are named here, in the README
-and in the planner's own output. Assurance was
-calibrated in balanced (0.843 realised against 0.842
-reported) and close in high_seed_share (0.871 against
-0.843). In mixed_r it passed the bar but ran about 12
-points too cautious (0.961 realised against 0.838
-reported): the bar only requires the realised rate to
-land no more than 5 points below the reported figure,
-so passing it is not calibration, and mixed_r is not
-counted as calibrated here. Assurance remains
-optimistic where the pilot is small and its ratio
-estimate sits across the band from the truth
-(opposite_side: a mixed-R pilot of 120 units, truth
-0.85) and for small noisy pilots (pilot_error: 100
-units, truth 1.15). near_edge recommended in only 48
-of 200 pilots — below the judged floor — and realised
-0.083 among those: at a truth 0.024 in log from the
-band edge the planner usually declines, which is the
-correct behaviour, and the cell is reported unjudged
-rather than counted for or against the bars. The
-wrong-verdict bar passed in every cell (highest rate
-0.010, near_edge two-stage, against the 0.08 bar).
-The two-stage variant rule, applied as frozen: the
-full refit's wrong-verdict rate breached the bar in
-no judged regime, so the FULL REFIT ships as
-plan_stage2's default; the nuisance-only and
-fixed-split variants were not run, as the rule runs
-them only on a breach. The centre-retention criterion
-required assurance to fail the decisive bar in at
-least half of the judged one-stage cells before any
-conservative-centre machinery could return; it failed
-in 2 of 5, so the conservative centre and the level
-parameter stay dropped, and the conservative-centred
-diagnostic was not run. The width bar failed in two
-two-stage cells (near_edge 15.7%, opposite_side
-23.3%): the two-stage realised width is read at the
-combined stage-1 + stage-2 design against the
-one-stage plan's projected width, and in those
-regimes the re-plan's combined width ran narrower than
-projected (realised 0.097 against 0.115 projected in
-near_edge; 0.106 against 0.138 in opposite_side); all
-six one-stage widths passed (at most 4.6%). The
-two-stage pipeline decided at least as often as
-one-stage in every judged regime — more often in four
-of them, tied in mixed_r (0.961 under both pipelines)
-— without inflating wrong verdicts. Full record:
-tests/recovery/RESULTS.md and
-planner_validation_results_v030.json.
-
-Planner status, plainly (carried in the README and the
-planner's own output as well): the full planner shipped
-but FAILED 2 of the 5 judged setups (opposite_side
-under both pipelines, pilot_error one-stage), and
-near_edge was unjudged — 48 of 200 pilots recommended,
-below the 50 floor — and reached a verdict only 8% of
-the time (realised decisive 0.083) against a reported
-assurance of 83% (0.832). The recommendation is marked
-experimental; the projected widths are the more
-reliable output.
-
-## Study planner rebuild validation (v0.3.0, M = 200)
-
 The planner was rebuilt: the decisive probability is no
 longer priced at a single pilot-derived ratio (point or
 conservative centre — the v0.2.0–v0.2.2 failure). Each
@@ -441,6 +327,16 @@ Pre-written fallback: widths-only, marked experimental,
 if the decisive bar fails in at least half of the judged
 one-stage cells.
 
+Validation settings: grid n in (100, 250, 600, 1500), R in
+(4, 10); 12 assurance draws x 20 studies per design;
+planner gate bootstrap 500; realised studies read with the
+shipped F1 gate at n_boot = 1000; run once, nothing
+re-tuned. The two-stage pipeline's stage 1 is the
+recommended design's R with half its units per side (at
+least the gate floor); plan_stage2 refits on the stage-1
+data and sizes stage 2, and the verdict reads all the data
+with the shipped gate.
+
 | regime (truth) | pipeline | recommended / 200 | mean assurance | realised decisive (± SE) | decisive bar | wrong rate (bar 0.08) | width (bar 12%) |
 |---|---|---|---|---|---|---|---|
 | balanced (0.90) | one-stage | 108 | 0.842 | 0.843 (0.035) | PASS | 0.000 pass | 1.1% pass |
@@ -465,6 +361,28 @@ No other bar failed: the wrong-verdict bar passed in
 every cell (highest rate 0.010), and one-stage widths
 were within 5% in all six regimes.
 
+How to read the passes. Assurance was calibrated in
+balanced (0.843 realised against 0.842 reported) and
+close in high_seed_share (0.871 against 0.843). In
+mixed_r it passed the bar but ran about 12 points too
+cautious (0.961 realised against 0.838 reported): the bar
+only requires the realised rate to land no more than 5
+points below the reported figure, so passing it is not
+calibration, and mixed_r is not counted as calibrated.
+Assurance remains optimistic where the pilot is small
+and its ratio estimate sits across the band from the
+truth (opposite_side: a mixed-R pilot of 120 units,
+truth 0.85) and for small noisy pilots (pilot_error: 100
+units, truth 1.15). The two-stage pipeline decided at
+least as often as one-stage in every judged regime —
+more often in four of them, tied in mixed_r (0.961 under
+both pipelines) — without inflating wrong verdicts.
+In the two two-stage width failures the re-plan's
+combined width came out narrower than the one-stage
+projection (realised 0.097
+against 0.115 projected in near_edge; 0.106 against
+0.138 in opposite_side).
+
 Frozen rules, applied as written. The decisive bar
 failed in 2 of 5 judged one-stage cells — fewer than
 half — so the widths-only experimental fallback does
@@ -488,6 +406,17 @@ recommended designs decided rarely (0.083 one-stage) —
 the reluctance is the correct behaviour there. Full
 record: tests/recovery/RESULTS.md and
 planner_validation_results_v030.json.
+
+Planner status, plainly (carried in the README and the
+planner's own output as well): the full planner shipped
+but FAILED 2 of the 5 judged setups (opposite_side
+under both pipelines, pilot_error one-stage), and
+near_edge was unjudged — 48 of 200 pilots recommended,
+below the 50 floor — and reached a verdict only 8% of
+the time (realised decisive 0.083) against a reported
+assurance of 83% (0.832). The recommendation is marked
+experimental; the projected widths are the more
+reliable output.
 
 Process note (added in v0.4.0; it corrects the record's
 presentation, not its numbers): in the v0.3.0 round the

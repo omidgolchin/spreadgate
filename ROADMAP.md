@@ -1,10 +1,23 @@
 # Roadmap
 
-What is deliberately NOT in v0.1.0. These are logged so the
-scope stays visible; nothing here is built, and what goes into
-v0.2 is a decision for after v0.1.0 has real users.
+What is built, and what is deliberately not built yet. Nothing
+under "Candidates" exists in the package; which of them comes
+next is a decision for after the current release has real users.
 
-## Candidates for v0.2 (unbuilt)
+## Built (see CHANGELOG.md)
+
+- F1 seed-corrected spread with the equivalence gate
+  (accept / refine / abstain), refusal codes, and the replicate
+  contract.
+- The one-draw descriptive report and the F3 recalibration
+  curve (point estimates; intervals withheld).
+- Reference-summary mode (real side as a published SD and n).
+- The study planner, `plan_study` / `plan_stage2`
+  (experimental; a revised version is in validation on `main`).
+- A command-line tool (`spreadgate check | gate | plan`), a
+  documentation site, and the PyPI package.
+
+## Candidates (unbuilt)
 
 - **Quantile / tail spread**: IQR ratio and P90/P10 ratio —
   robust where F1's variance-based spread is not validated
@@ -19,9 +32,9 @@ v0.2 is a decision for after v0.1.0 has real users.
 - **A `cluster` column**: cluster-aware resampling, removing
   the documented scope exclusion for cluster-correlated units.
 - **Plots**: ratio-with-interval against the bounds, variance
-  components, the F3 curve, per-item ratios.
-- **A CLI**: `spreadgate check data.csv --scope seed_only`
-  printing the markdown report.
+  components, the F3 curve, per-item ratios, as part of the
+  package API (today the only figure is the maintainer script
+  `examples/make_gate_figure.py`).
 
 ## Later sketches (unapproved)
 
@@ -31,17 +44,14 @@ v0.2 is a decision for after v0.1.0 has real users.
 - **Subgroup spread**: within-group spread ratios (age,
   income, region) — a population can match overall spread
   while collapsing inside groups.
-- **A docs site**: guide, API reference, "which mode do I
-  need".
 - **A Hugging Face Space**: upload a CSV, see the report —
   a showcase, after the library itself is right.
 - **Adapters**: read Twin-2K and Keough-style outputs
   directly; return results in shapes other tools consume.
 
-| Version | Goal | Contents |
+| Milestone | Goal | Contents |
 | --- | --- | --- |
-| v0.2 | Usable by a stranger in 5 minutes | Study planner (`plan_study`): units × draws for a decisive verdict from a pilot, on analytic influence-function variances |
-| v0.3 | Covers real study designs | Per-item gating, subgroup spread, cluster-aware resampling, reliability-bounded refine |
+| Real study designs | Cover the designs people actually run | Per-item gating, subgroup spread, cluster-aware resampling, reliability-bounded refine |
 | v1.0 | Citable | A short paper, a stable API, adapters |
 
 ## Out of scope, permanently
