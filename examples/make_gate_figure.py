@@ -1,16 +1,25 @@
-"""Generate the README gate figure from the bundled example data.
+"""Generate the README / docs gate figure.
 
     python examples/make_gate_figure.py
 
-Runs the F1 report on examples/data/replicates.csv and plots the
-seed-corrected spread ratio and its 90% interval against the
-equivalence band [0.80, 1.25], on a log scale. The bundled example
-abstains — the interval straddles the lower bound — which is the
-point of the figure: the gate says so instead of forcing a verdict.
+Runs the F1 report on three tables and plots each seed-corrected
+spread ratio with its 90% interval against the equivalence band
+[0.80, 1.25], on a log scale — one table per verdict:
 
-Writes docs/assets/gate_interval.svg (SVG: text, so it travels
-with the repo like any other source file). Requires matplotlib
-(a figure-generation tool only; it is not a package dependency).
+- ``pilot`` (bundled, 250 units x 5 draws per side): accept;
+- ``replicates`` (bundled, 200 units x 5): abstain — the interval
+  straddles the lower bound, so the gate says so instead of
+  forcing a verdict;
+- the README quickstart table (generated below exactly as the
+  README prints it, 400 units x 5): refine — simulated units too
+  uniform.
+
+Every number on the figure is computed here; nothing is typed in.
+Writes docs/assets/gate_interval.svg (text glyphs are stored as
+paths, so the SVG renders the same everywhere). Requires
+matplotlib (a figure-generation tool only; it is not a package
+dependency). Uses the Inter font when installed, otherwise
+matplotlib's default sans-serif.
 """
 from pathlib import Path
 
@@ -18,51 +27,112 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
 
 import spreadgate as sg  # noqa: E402
+from spreadgate.datasets import load_example  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "docs" / "assets" / "gate_interval.svg"
 
+INK, INK2, INK3 = "#1C1C1C", "#5B5B5B", "#8C8C8C"
+HAIR, BAND, BAND_EDGE = "#DAD7D0", "#E6ECF2", "#7F93A8"
+VERDICT_COLOR = {"accept": "#1F7A4D", "abstain": "#B5781C",
+                 "refine": "#B33A2F"}
 
-def main():
-    df = pd.read_csv(HERE / "data" / "replicates.csv")
+
+def quickstart_table():
+    """The README quickstart table, generated exactly as printed."""
+    rng = np.random.default_rng(7)
+    rows = []
+    for unit in range(400):
+        real_effect = rng.normal(0, 1.0)
+        sim_effect = rng.normal(0, 0.7)
+        for rep in range(5):
+            rows.append((unit, "real", rep,
+                         real_effect + rng.normal(0, 0.8)))
+            rows.append((unit, "sim", rep,
+                         sim_effect + rng.normal(0, 0.8)))
+    return pd.DataFrame(rows, columns=["unit_id", "source",
+                                       "replicate", "value"])
+
+
+def read(df, label):
     report = sg.report(df, mode="replicates",
                        replicate_scope="seed_only")
     vb = report["verdict_block"]
-    ratio = vb["ratio"]
-    lo, hi = vb["ci90_ratio"]
-    blo, bhi = vb["bounds"]
+    n = df.loc[df["source"] == "real", "unit_id"].nunique()
+    r = int(df.groupby(["source", "unit_id"]).size().median())
+    return dict(label=label, n=n, r=r, verdict=vb["verdict"],
+                ratio=vb["ratio"], lo=vb["ci90_ratio"][0],
+                hi=vb["ci90_ratio"][1], bounds=vb["bounds"])
 
-    fig, ax = plt.subplots(figsize=(7.2, 2.4), dpi=200)
-    ax.axvspan(blo, bhi, color="#cfe8cf", zorder=0)
-    ax.axvline(1.0, color="grey", lw=0.8, ls=":")
-    ax.errorbar([ratio], [1], xerr=[[ratio - lo], [hi - ratio]],
-                fmt="o", color="#1f4e79", ecolor="#1f4e79",
-                elinewidth=2, capsize=5, markersize=6, zorder=3)
-    ax.text((blo * bhi) ** 0.5, 1.22, "equivalence band "
-            f"[{blo:.2f}, {bhi:.2f}]", ha="center", fontsize=9)
-    ax.text(ratio, 0.78, f"corrected ratio {ratio:.2f}\n"
-            f"90% CI [{lo:.2f}, {hi:.2f}]", ha="center",
-            fontsize=9, color="#1f4e79")
-    ax.text(1.38, 1.0, "verdict: abstain\n(the interval straddles\n"
-            "the lower bound)", fontsize=9, va="center")
+
+def main():
+    if any(f.name == "Inter" for f in font_manager.fontManager.ttflist):
+        plt.rcParams["font.family"] = "Inter"
+    plt.rcParams["svg.hashsalt"] = "spreadgate"  # stable SVG ids
+
+    rows = [read(load_example("pilot"), "pilot"),
+            read(load_example("replicates"), "replicates"),
+            read(quickstart_table(), "quickstart")]
+    blo, bhi = rows[0]["bounds"]
+
+    fig = plt.figure(figsize=(8.0, 3.3), dpi=100)
+    ax = fig.add_axes([0.03, 0.20, 0.62, 0.70])
     ax.set_xscale("log")
-    ax.set_xlim(0.55, 1.5)
-    ax.set_ylim(0.55, 1.4)
+    ax.set_xlim(0.6, 1.4)
+    ticks = (0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{t:g}" for t in ticks])
+    ax.minorticks_off()
+    ax.tick_params(axis="x", colors=INK2, labelsize=9, length=3,
+                   width=0.6, color=HAIR)
     ax.set_yticks([])
-    ax.set_xticks([0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.25, 1.4])
-    ax.get_xaxis().set_major_formatter(
-        matplotlib.ticker.ScalarFormatter())
-    ax.set_xlabel("spread ratio (sim / real), log scale")
     for spine in ("top", "right", "left"):
         ax.spines[spine].set_visible(False)
-    fig.tight_layout()
+    ax.spines["bottom"].set_color(HAIR)
+    ax.axvspan(blo, bhi, color=BAND, lw=0, zorder=0)
+    for b in (blo, bhi):
+        ax.axvline(b, color=BAND_EDGE, lw=0.8, ls=(0, (3, 3)))
+    ax.axvline(1.0, color=INK3, lw=0.6, ls=(0, (1, 2.5)))
+    ax.text((blo * bhi) ** 0.5, 2.78, f"equivalence band "
+            f"[{blo:.2f}, {bhi:.2f}]", ha="center", va="center",
+            size=8.5, color=BAND_EDGE)
+    ax.set_ylim(-0.5, 2.95)
+    ax.set_xlabel("spread ratio, sim / real (log scale): dot = "
+                  "seed-corrected ratio, bar = 90% interval",
+                  size=8.5, color=INK2, labelpad=6)
+
+    for y, d in zip((2, 1, 0), rows):
+        c = VERDICT_COLOR[d["verdict"]]
+        ax.plot([d["lo"], d["hi"]], [y, y], color=c, lw=2.2,
+                solid_capstyle="round", zorder=3)
+        for x in (d["lo"], d["hi"]):
+            ax.plot([x, x], [y - 0.09, y + 0.09], color=c, lw=2.2,
+                    solid_capstyle="round", zorder=3)
+        ax.plot([d["ratio"]], [y], "o", ms=8, mfc=c, mec="white",
+                mew=1.4, zorder=4)
+        ax.text(0.607, y + 0.36, f"{d['label']} \u00b7 {d['n']} "
+                f"\u00d7 {d['r']}", size=8, color=INK2, va="center")
+        yf = fig.transFigure.inverted().transform(
+            ax.transData.transform((1.0, y)))[1]
+        fig.text(0.68, yf + 0.045, "\u25CF", color=c, size=10,
+                 va="center")
+        fig.text(0.705, yf + 0.045, d["verdict"], size=10.5,
+                 weight="semibold", color=INK, va="center")
+        fig.text(0.68, yf - 0.035, f"{d['ratio']:.2f}  [{d['lo']:.2f},"
+                 f" {d['hi']:.2f}]", size=9, color=INK2, va="center",
+                 family="monospace")
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT)
-    print(f"wrote {OUT} (ratio {ratio:.4f}, CI [{lo:.4f}, "
-          f"{hi:.4f}], verdict {vb['verdict']})")
+    fig.savefig(OUT, facecolor="white")
+    for d in rows:
+        print(f"{d['label']}: ratio {d['ratio']:.4f}, CI "
+              f"[{d['lo']:.4f}, {d['hi']:.4f}], verdict {d['verdict']}")
+    print(f"wrote {OUT}")
 
 
 if __name__ == "__main__":

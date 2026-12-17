@@ -88,8 +88,14 @@ failure regimes. The full record is in
 ## Why does the recalibration curve have no error bars?
 
 Because no interval construction for it has passed coverage
-validation: three constructions were tried and measured
-(43.5%, 86–86%, and 85.7–89.3% against an [88%, 92%] band).
+validation against the [88%, 92%] band at nominal 90%. The
+current candidate, a prediction-powered Wald interval with
+cross-fitted tuning, measured 85.7% at a calibration size of
+50, 88.6% at 100 and 88.9% at 300 — the n = 50 regime is
+below the band. Earlier constructions measured 43.5% and
+86.0%/86.2%, and an outer bootstrap measured 87.8%/89.8% for a
+quantity no user computes (the average over subsamples of one
+fixed sample).
 The curve ships as point estimates with repeat precision, and
 the candidate interval is labelled
 `candidate_pending_validation` wherever it appears. Shipping a

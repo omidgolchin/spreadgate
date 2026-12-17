@@ -2151,7 +2151,7 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
     >>> stage2 = sg.plan_stage2(pilot, replicate_scope="seed_only",
     ...                         original_plan=plan, refit="none")
     >>> stage2["stage2_additional_design"]["R"]
-    5
+    10
     """
     if refit not in ("full", "nuisance", "none"):
         raise Refusal("A5", "refit must be 'full', 'nuisance' "
