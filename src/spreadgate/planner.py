@@ -92,7 +92,7 @@ rendering. Since v0.5.0 (diagnosis and frozen design in
 tests/recovery/RESULTS.md) analytic assurance is computed
 for every grid design and the shortlist simulated is the
 cheapest designs with analytic assurance at least
-target - 0.20, capped at 12 (8 in quick mode), or the
+target - 0.05 and centre target - 0.05, capped at 12 (8 in quick mode), or the
 highest-analytic designs when none qualifies; the design
 table lists the simulated shortlist. The recommendation is
 the cheapest shortlisted design whose simulated assurance
@@ -228,10 +228,19 @@ SHORTLIST_CAP = 12
 QUICK_SHORTLIST_CAP = 8
 SHORTLIST_SLACK = 0.20
 SHORTLIST_FALLBACK = 4
-REPRICE_N_DRAWS = 50
-REPRICE_STUDIES_PER_DRAW = 20
-QUICK_REPRICE_N_DRAWS = 20
-QUICK_REPRICE_STUDIES_PER_DRAW = 10
+REPRICE_N_DRAWS = 1000
+REPRICE_STUDIES_PER_DRAW = 1
+QUICK_REPRICE_N_DRAWS = 200
+QUICK_REPRICE_STUDIES_PER_DRAW = 1
+
+#: v0.6.0 redefinition (validation pending,
+#: label experimental): headline averaged-assurance target and
+#: auxiliary centre filter. Confirmation on fresh draws must
+#: read at least target - CONFIRM_TOLERANCE with pooled
+#: screen+confirm at least target.
+DEFAULT_AVERAGED_TARGET = 0.70
+DEFAULT_CENTRE_TARGET = 0.80
+CONFIRM_TOLERANCE = 0.02
 MAX_STEP_UPS = 3
 
 #: Bootstrap size for every simulated study's gate read — the
@@ -271,24 +280,22 @@ PROJECTION_NOTE = (
     "probability averaged over the same drawn ratios) is "
     "computed for every grid design, and the shortlist "
     "simulated is the cheapest designs with analytic "
-    "assurance at least target - 0.20 (capped at 12; 8 in "
+    "averaged assurance at least target - 0.05 and centre "
+    "decisive probability at least centre target - 0.05 "
+    "(capped at 12; 8 in "
     "quick mode), or the highest-analytic designs when "
     "none qualifies; the design table lists the simulated "
     "shortlist with analytic assurance alongside. The "
     "recommended design is the cheapest shortlisted design "
-    "whose simulated assurance reaches the target and — "
-    "when the pilot's 90% interval for the spread ratio "
-    "crosses an equivalence bound — whose edge assurance "
-    "also reaches it: edge assurance prices the same "
-    "construction with draws centred at the bound nearer "
-    "the pilot centre, the pilot SE unchanged (the "
-    "band-edge gate; it is a conservative centre applied "
-    "only as a gate, it jumps when it triggers, and it "
-    "stays optimistic when the truth sits just inside the "
-    "bound). The pick is re-priced on independent fresh "
-    "draws and studies (50 draws x 20 studies; 20 x 10 in "
-    "quick mode) and the accept / step-up decision uses "
-    "that re-price, because the cheapest-over-target pick "
+    "whose simulated averaged assurance reaches the target "
+    "and whose centre decisive probability reaches the "
+    "centre target. Edge assurance (draws centred at the "
+    "bound nearer the pilot centre) is a diagnostic only "
+    "and does not block a recommendation. The pick is "
+    "confirmed on 1,000 fresh independent draws (200 in "
+    "quick mode; confirmed averaged assurance at least "
+    "target - 0.02 and pooled screen+confirm at least "
+    "target), because the cheapest-over-target pick "
     "priced on its own simulation reads optimistic (the "
     "v0.5.0 diagnosis measured +0.05 to +0.12 of Monte "
     "Carlo noise in the pick across regimes). A re-priced "
@@ -301,7 +308,7 @@ PROJECTION_NOTE = (
     "a third independent pricing at the pilot centre, "
     "each with its Monte Carlo SE, so the decision and "
     "the reported number never share draws; the edge "
-    "assurance is reported alongside as the gate value. "
+    "assurance is reported alongside as a diagnostic. "
     "The "
     "recommended route is two-stage (stage 1, re-plan "
     "with plan_stage2, verdict on all data), with the "
@@ -318,7 +325,8 @@ PROJECTION_NOTE = (
     "comparison only: in the v0.2.0 validation it was "
     "optimistic in both regimes (realised decisive rates "
     "0.68 and 0.57 against projected 0.80 and 0.81 at "
-    "M = 1000), and it never chooses the recommendation. "
+    "M = 1000); since v0.6.0 it is the auxiliary centre "
+    "filter, never the headline. "
     "The single-ratio projections it and the conservative "
     "centre (v0.2.1/0.2.2) priced designs from overstated "
     "the realised decisive rate whenever the pilot was a "
@@ -365,7 +373,17 @@ PROJECTION_NOTE = (
     "recommendation is EXPERIMENTAL: the planner failed "
     "2 of the 5 judged setups in that validation, and "
     "the projected interval widths are the more reliable "
-    "output.")
+    "output. v0.5.0 then recommended almost never (0-12 "
+    "per 500 pilots, no judged cells): an 0.80 target on "
+    "averaged assurance is near-unreachable at realistic "
+    "pilot sizes and the band-edge gate double-counted "
+    "the averaging. v0.6.0 (validation pending, still "
+    "experimental) redefines the rule: cheapest design "
+    "with averaged assurance at least 0.70 (headline: "
+    "about 7 in 10 decisive — plan a top-up) and centre "
+    "decisive probability at least 0.80 (auxiliary "
+    "filter), confirmed on 1,000 fresh draws; edge "
+    "assurance is diagnostic only.")
 
 
 def _side_planner_components(side: dict) -> dict:
@@ -506,7 +524,10 @@ def _conservative_log_ratio(theta: float, se: float,
 def _gen_frames(rng, c: int, n: int, R: int, tau2: float,
                 sigma2: float):
     """Unit means and noise terms for c simulated studies of one side."""
-    a = rng.normal(0.0, np.sqrt(tau2), size=(c, n))
+    scale = np.sqrt(tau2)
+    if np.ndim(scale):
+        scale = np.asarray(scale, dtype=float)[:, None]
+    a = rng.normal(0.0, scale, size=(c, n))
     if sigma2 > 0.0:
         means = a + rng.normal(0.0, np.sqrt(sigma2 / R), size=(c, n))
         noise = (sigma2 * rng.chisquare(R - 1, size=(c, n))
@@ -869,6 +890,42 @@ def _assurance_simulation(rng, n_units: int, R: int,
     lo_b, hi_b = float(bounds[0]), float(bounds[1])
     d_shares, w_shares, a_shares, r_shares = [], [], [], []
     total = 0
+    if int(studies_per_draw) == 1:
+        # Batched confirmation pricing: one study per drawn
+        # ratio, generated and gate-read in chunks (same
+        # distribution as the per-draw loop below).
+        chunk = max(1, _SIM_CHUNK_ELEMENTS
+                    // (_GATE_N_BOOT * n_units))
+        for start in range(0, len(thetas), chunk):
+            batch = np.asarray(thetas[start:start + chunk],
+                               dtype=float)
+            c = len(batch)
+            frames = {
+                "real": _gen_frames(
+                    rng, c, n_units, R, *gen_real),
+                "sim": _gen_frames(
+                    rng, c, n_units, R,
+                    tau2_real * np.exp(batch) ** 2,
+                    comps["sim"]["sigma2_per_draw"])}
+            for theta_draw, verdict in zip(
+                    batch,
+                    _gate_read_frames(frames, R, rng,
+                                      bounds=bounds)):
+                ratio_draw = float(np.exp(theta_draw))
+                inside = lo_b <= ratio_draw <= hi_b
+                d_shares.append(
+                    1.0 if verdict in ("accept", "refine")
+                    else 0.0)
+                w_shares.append(
+                    1.0 if (verdict == "refine" and inside)
+                    or (verdict == "accept" and not inside)
+                    else 0.0)
+                a_shares.append(
+                    1.0 if verdict == "accept" else 0.0)
+                r_shares.append(
+                    1.0 if verdict == "refine" else 0.0)
+                total += 1
+        thetas = []
     for theta_draw in thetas:
         ratio_draw = float(np.exp(theta_draw))
         gen = {"real": gen_real,
@@ -884,7 +941,7 @@ def _assurance_simulation(rng, n_units: int, R: int,
         a_shares.append(res["accept"])
         r_shares.append(res["refine"])
         total += res["n_simulated"]
-    k = len(thetas)
+    k = len(d_shares)
 
     def _mean_se(shares):
         arr = np.asarray(shares, dtype=float)
@@ -1216,6 +1273,7 @@ def _band_edge_gate(centre: float, se: float,
 def _design_table(comps: dict, theta_point: float,
                   draw_centre: float, draw_se: float, *,
                   bounds, target_decisive: float,
+                  centre_target: float = DEFAULT_CENTRE_TARGET,
                   cost_per_unit: float, cost_per_draw: float,
                   n_grid, r_grid, n_draws: int,
                   studies_per_draw: int, rng,
@@ -1325,7 +1383,9 @@ def _design_table(comps: dict, theta_point: float,
                 if not c["below_floor_A10"]]
     qualifying = [c for c in eligible
                   if c["analytic_assurance"]
-                  >= float(target_decisive) - SHORTLIST_SLACK]
+                  >= float(target_decisive) - 0.05
+                  and c["projected_decisive_probability_point_based"]
+                  >= float(centre_target) - 0.05]
     if qualifying:
         shortlist = sorted(
             qualifying,
@@ -1358,6 +1418,9 @@ def _design_table(comps: dict, theta_point: float,
             sim_seconds += time.perf_counter() - t0
         reaches = bool(sim["assurance"]
                        >= float(target_decisive))
+        centre_reaches = bool(
+            cand["projected_decisive_probability_point_based"]
+            >= float(centre_target))
         gate_passed = (None if edge is None else bool(
             edge["assurance"] >= float(target_decisive)))
         designs.append({
@@ -1378,8 +1441,11 @@ def _design_table(comps: dict, theta_point: float,
                  if edge is not None else None),
             "band_edge_gate_passed": gate_passed,
             "reaches_target": reaches,
+            "centre_decisive_probability":
+                cand["projected_decisive_probability_point_based"],
+            "centre_reaches_target": centre_reaches,
             "eligible_for_recommendation": bool(
-                reaches and gate_passed is not False),
+                reaches and centre_reaches),
         })
 
     def _fresh_pricing(design):
@@ -1440,18 +1506,16 @@ def _design_table(comps: dict, theta_point: float,
                     design["edge_assurance_mc_se"],
                 "passed": design["band_edge_gate_passed"],
                 "basis": (
-                    "band-edge gate: the pilot's 90% "
-                    "interval crosses an equivalence bound, "
-                    "so a design may be recommended only if "
-                    "its edge assurance — draws centred at "
-                    "the bound nearer the pilot centre, the "
-                    "pilot SE unchanged — also reaches the "
-                    "target; the reported assurance stays "
-                    "the pilot-centre pricing, and the edge "
-                    "assurance is reported alongside as the "
-                    "gate value"
+                    "band-edge diagnostic (v0.6.0: not a "
+                    "gate): the pilot's 90% interval crosses "
+                    "an equivalence bound; edge assurance "
+                    "prices draws centred at the bound "
+                    "nearer the pilot centre, pilot SE "
+                    "unchanged, and is reported as a warning "
+                    "value only — it does not block a "
+                    "recommendation"
                     if gate["triggered"] else
-                    "band-edge gate not triggered: the "
+                    "band-edge diagnostic not triggered: the "
                     "pilot's 90% interval crosses neither "
                     "equivalence bound")}}
 
@@ -1459,6 +1523,9 @@ def _design_table(comps: dict, theta_point: float,
         """Headline (third-pricing) and re-price fields."""
         return {
             "assurance": reported_sim["assurance"],
+            "averaged_assurance": reported_sim["assurance"],
+            "centre_decisive_probability":
+                design["projected_decisive_probability_point_based"],
             "assurance_mc_se":
                 reported_sim["assurance_mc_se"],
             "wrong_verdict_probability":
@@ -1498,17 +1565,28 @@ def _design_table(comps: dict, theta_point: float,
     extrapolated = None
     unconfirmed_pick = False
     if reaching:
+        def _confirmed(design, confirm_sim):
+            pooled = (
+                design["assurance"] * design["n_simulated_studies"]
+                + confirm_sim["assurance"]
+                * confirm_sim["n_simulated"]) / (
+                design["n_simulated_studies"]
+                + confirm_sim["n_simulated"])
+            return bool(
+                confirm_sim["assurance"]
+                >= float(target_decisive) - CONFIRM_TOLERANCE
+                and pooled >= float(target_decisive)), pooled
         chosen = reaching[0]
         sim = _fresh_pricing(chosen)
         step_ups = 0
-        while sim["assurance"] < float(target_decisive) \
+        confirmed, pooled = _confirmed(chosen, sim)
+        while not confirmed \
                 and step_ups < MAX_STEP_UPS \
                 and step_ups + 1 < len(reaching):
             step_ups += 1
             chosen = reaching[step_ups]
             sim = _fresh_pricing(chosen)
-        confirmed = bool(sim["assurance"]
-                         >= float(target_decisive))
+            confirmed, pooled = _confirmed(chosen, sim)
         reported = _fresh_pricing(chosen)
         if confirmed:
             basis = ("assurance (see projection_note): the "
@@ -1516,16 +1594,17 @@ def _design_table(comps: dict, theta_point: float,
                      "assurance — the decisive probability "
                      "averaged over the ratios the pilot "
                      "cannot rule out — reaches the target "
-                     "in the pick simulation"
-                     + (" and whose edge assurance also "
-                        "reaches it (band-edge gate)"
-                        if gate["triggered"] else "")
-                     + ", confirmed on independent "
-                       "re-pricing; the reported assurance "
-                       "is a third independent pricing at "
-                       "the pilot centre, so the decision "
-                       "and the reported number never share "
-                       "draws")
+                     "in the pick simulation and whose centre "
+                     "decisive probability (pilot ratio taken "
+                     "as right) reaches the centre target, "
+                     "confirmed on fresh independent draws "
+                     "(confirmed averaged assurance at least "
+                     "target - 0.02, pooled screen+confirm at "
+                     "least target); the reported assurance "
+                     "is a further independent pricing, so "
+                     "the decision and the reported number "
+                     "never share draws. Edge assurance, when "
+                     "shown, is a diagnostic only")
             if step_ups:
                 basis += (f"; the initial pick did not "
                           f"confirm on re-pricing, so the "
@@ -1567,9 +1646,7 @@ def _design_table(comps: dict, theta_point: float,
                 "basis": "not a recommendation: this design "
                          "was the pick — the cheapest "
                          "shortlisted design reaching the "
-                         "target in the pick simulation"
-                         + (" and passing the band-edge gate"
-                            if gate["triggered"] else "")
+                         "targets in the pick simulation"
                          + " — but it failed every "
                            "independent re-pricing (the "
                            "target was not confirmed), so it "
@@ -1607,12 +1684,8 @@ def _design_table(comps: dict, theta_point: float,
             "basis": "best design in the grid by assurance "
                      "— not a recommendation: no shortlisted "
                      "design reached the target"
-                     + (" and passed the band-edge gate; "
-                        "designs reaching the target on "
-                        "pilot-centre assurance failed the "
-                        "gate, and this design's edge "
-                        "assurance is reported as "
-                        "information"
+                     + ("; edge assurance is reported as "
+                        "diagnostic information only"
                         if gate_failed else "")
                      + "; its reported assurance is a third "
                        "independent pricing"}
@@ -1678,7 +1751,46 @@ def _design_table(comps: dict, theta_point: float,
             "basis": "best design in the grid by assurance "
                      "— not a recommendation: every grid "
                      "design is below the gate's unit floor"}
+    curve = sorted(
+        ({"n_units": c["n_units"], "R": c["R"],
+          "total_cost": c["total_cost"],
+          "analytic_averaged_assurance":
+              c["analytic_assurance"],
+          "centre_decisive_probability":
+              c["projected_decisive_probability_point_based"]}
+         for c in candidates if not c["below_floor_A10"]),
+        key=lambda c: (c["total_cost"], c["n_units"], c["R"]))
+    ceiling = max((c["analytic_averaged_assurance"]
+                   for c in curve), default=0.0)
+    decline = None
+    if recommended is None:
+        if unconfirmed_pick:
+            decline = {
+                "reason": "pick_not_confirmed",
+                "remedy": "collect a larger pilot or accept "
+                          "the best design's averaged "
+                          "assurance; the pick did not confirm "
+                          "on fresh draws"}
+        elif ceiling < float(target_decisive):
+            decline = {
+                "reason": "averaged_target_unreachable_in_grid",
+                "remedy": "enlarge the pilot (shrinks pilot "
+                          "uncertainty) or widen the grid; "
+                          "no grid design reaches the averaged "
+                          "target"}
+        else:
+            decline = {
+                "reason": "no_design_meets_both_targets",
+                "remedy": "enlarge the pilot, widen the grid, "
+                          "or read the assurance curve and "
+                          "choose a design knowingly below "
+                          "target; centre near the band edge "
+                          "may mean no design fixes it"}
     return {"designs": designs,
+            "assurance_curve": curve,
+            "grid_ceiling_analytic_averaged_assurance": ceiling,
+            "averaged_080_unreachable": bool(ceiling < 0.80),
+            "decline": decline,
             "recommended_design": recommended,
             "best_design": best_design,
             "extrapolated_design": extrapolated,
@@ -1787,7 +1899,8 @@ DEFAULT_REFIT = "full"
 def plan_study(df: pd.DataFrame, *,
                replicate_scope: str | None = None,
                bounds=DEFAULT_BOUNDS,
-               target_decisive: float = 0.80,
+               target_decisive: float = DEFAULT_AVERAGED_TARGET,
+               centre_target_decisive: float = DEFAULT_CENTRE_TARGET,
                cost_per_unit: float = 1.0,
                cost_per_draw: float = 0.1,
                n_grid=None, r_grid=None,
@@ -1884,6 +1997,7 @@ def plan_study(df: pd.DataFrame, *,
     table = _design_table(
         comps, theta, centre, se_pilot, bounds=bounds,
         target_decisive=float(target_decisive),
+        centre_target=float(centre_target_decisive),
         cost_per_unit=float(cost_per_unit),
         cost_per_draw=float(cost_per_draw),
         n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
@@ -1937,6 +2051,20 @@ def plan_study(df: pd.DataFrame, *,
                           "aggregates is not averaged."},
         "pilot_n_items": n_items,
         "target_decisive_probability": float(target_decisive),
+        "averaged_target_probability": float(target_decisive),
+        "centre_target_probability":
+            float(centre_target_decisive),
+        "headline_promise": "about 7 in 10 decisive, "
+                            "averaging over ratios the pilot "
+                            "cannot rule out — plan a top-up "
+                            "(averaged target as set; centre "
+                            "figure is an auxiliary filter)",
+        "assurance_curve": table["assurance_curve"],
+        "grid_ceiling_analytic_averaged_assurance":
+            table["grid_ceiling_analytic_averaged_assurance"],
+        "averaged_080_unreachable":
+            table["averaged_080_unreachable"],
+        "decline": table["decline"],
         "cost_model": {
             "cost_per_unit": float(cost_per_unit),
             "cost_per_draw": float(cost_per_draw),
@@ -1968,7 +2096,8 @@ def plan_study(df: pd.DataFrame, *,
             "basis": "analytic assurance is computed for "
                      "every grid design and the shortlist "
                      "(cheapest designs with analytic "
-                     "assurance at least target - 0.20, "
+                     "averaged assurance at least target - 0.05 "
+                     "and centre at least centre target - 0.05, "
                      "capped; or the highest-analytic "
                      "designs when none qualifies) is "
                      "simulated: per shortlisted design, "
@@ -1984,9 +2113,8 @@ def plan_study(df: pd.DataFrame, *,
                      "by construction. When the pilot's 90% "
                      "interval crosses an equivalence bound, "
                      "each shortlisted design is also priced "
-                     "at the nearer bound (edge assurance) "
-                     "and a recommendation must reach the "
-                     "target on both. The picked design is "
+                     "at the nearer bound (edge assurance, "
+                     "diagnostic only). The picked design is "
                      "re-priced on independent fresh draws "
                      "and studies for the accept / step-up "
                      "decision, and the reported assurance "
@@ -2060,7 +2188,8 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
                 original_plan: dict | None = None,
                 refit: str = DEFAULT_REFIT,
                 bounds=DEFAULT_BOUNDS,
-                target_decisive: float = 0.80,
+                target_decisive: float = DEFAULT_AVERAGED_TARGET,
+                centre_target_decisive: float = DEFAULT_CENTRE_TARGET,
                 cost_per_unit: float = 1.0,
                 cost_per_draw: float = 0.1,
                 n_grid=None, r_grid=None,
@@ -2151,7 +2280,7 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
     >>> stage2 = sg.plan_stage2(pilot, replicate_scope="seed_only",
     ...                         original_plan=plan, refit="none")
     >>> stage2["stage2_additional_design"]["R"]
-    10
+    5
     """
     if refit not in ("full", "nuisance", "none"):
         raise Refusal("A5", "refit must be 'full', 'nuisance' "
@@ -2247,6 +2376,7 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
     table = _design_table(
         comps, theta1, centre, draw_se, bounds=bounds,
         target_decisive=float(target_decisive),
+        centre_target=float(centre_target_decisive),
         cost_per_unit=float(cost_per_unit),
         cost_per_draw=float(cost_per_draw),
         n_grid=n_grid, r_grid=r_grid, n_draws=n_draws,
@@ -2259,6 +2389,15 @@ def plan_stage2(stage1_df: pd.DataFrame, *,
         if chosen is not None else 0
     base.update({
         "target_decisive_probability": float(target_decisive),
+        "averaged_target_probability": float(target_decisive),
+        "centre_target_probability":
+            float(centre_target_decisive),
+        "assurance_curve": table["assurance_curve"],
+        "grid_ceiling_analytic_averaged_assurance":
+            table["grid_ceiling_analytic_averaged_assurance"],
+        "averaged_080_unreachable":
+            table["averaged_080_unreachable"],
+        "decline": table["decline"],
         "assurance": {
             "n_draws": int(n_draws),
             "studies_per_draw": int(n_sim),
@@ -2385,8 +2524,13 @@ def render_planner_markdown(plan: dict) -> str:
         "failed 2 of the 5 judged setups in its v0.3.0 "
         "validation; the projected widths are the more "
         "reliable output (see the projection note below)",
-        f"target decisive probability (assurance): "
-        f"{f(plan['target_decisive_probability'])}",
+        f"target averaged assurance (headline): "
+        f"{f(plan['target_decisive_probability'])}; centre "
+        f"filter: {f(plan.get('centre_target_probability'))}",
+        f"grid ceiling (analytic averaged assurance): "
+        f"{f(plan.get('grid_ceiling_analytic_averaged_assurance'))}"
+        + (" — 0.80 averaged is unreachable in this grid"
+           if plan.get("averaged_080_unreachable") else ""),
     ]
     bw = plan.get("band_edge_warning")
     if bw is not None:
@@ -2429,13 +2573,9 @@ def render_planner_markdown(plan: dict) -> str:
                 "recommendation.")
         else:
             lines.append(
-                "no design in the grid reaches the target "
-                "decisive probability on the assurance "
-                "projection"
-                + (" and passes the band-edge gate"
-                   if plan.get("band_edge_gate", {}).get(
-                       "triggered") else "")
-                + ", so there is no recommendation; the "
+                "no design in the grid meets both targets "
+                "(averaged assurance and centre filter), "
+                "so there is no recommendation; the "
                   "best design in the grid and a rough "
                   "extrapolated size follow, and neither "
                   "is a recommendation.")
@@ -2461,20 +2601,21 @@ def render_planner_markdown(plan: dict) -> str:
             f"pick simulation that read "
             f"{f(bd['pick_simulation_assurance'])}",
         ]
+        if plan.get("decline"):
+            lines.append(
+                f"decline reason: {plan['decline']['reason']}; "
+                f"remedy: {plan['decline']['remedy']}")
         gate_bd = bd.get("band_edge_gate") or {}
         if gate_bd.get("triggered"):
             lines.append(
-                f"band-edge gate: triggered (pilot interval "
+                f"band-edge diagnostic: triggered (pilot interval "
                 f"crosses a bound; gate bound "
                 f"{f(gate_bd['bound'])}); this design's edge "
                 f"assurance is {f(bd['edge_assurance'])} "
                 f"(Monte Carlo SE "
                 f"{f(bd['edge_assurance_mc_se'])}) — "
-                + ("it passes the gate, but the pick was "
-                   "not confirmed on re-pricing"
-                   if bd.get("unconfirmed_pick") else
-                   "no shortlisted design both reached the "
-                   "target and passed the gate"))
+                + "diagnostic only, it does not block a "
+                  "recommendation")
         if bd["on_grid_edge"]:
             lines.append(
                 "note: the best design sits on the grid edge "
@@ -2503,9 +2644,12 @@ def render_planner_markdown(plan: dict) -> str:
         lines += [
             f"collect n_units {f(rec['n_units'])} per side x R "
             f"{f(rec['R'])} draws per unit",
-            f"assurance (decisive probability averaged over "
-            f"the pilot's uncertainty): {f(rec['assurance'])} "
-            f"(Monte Carlo SE {f(rec['assurance_mc_se'])})",
+            f"averaged assurance (headline, decisive "
+            f"probability averaged over the pilot's "
+            f"uncertainty): {f(rec['assurance'])} "
+            f"(Monte Carlo SE {f(rec['assurance_mc_se'])}); "
+            f"centre decisive probability (auxiliary): "
+            f"{f(rec.get('centre_decisive_probability'))}",
             f"wrong-verdict probability: "
             f"{f(rec['wrong_verdict_probability'])}",
             f"projected decisive probability (point-based, for "
@@ -2530,15 +2674,13 @@ def render_planner_markdown(plan: dict) -> str:
         gate_rec = rec.get("band_edge_gate") or {}
         if gate_rec.get("triggered"):
             lines.append(
-                f"band-edge gate: triggered (pilot interval "
+                f"band-edge diagnostic: triggered (pilot interval "
                 f"crosses a bound; gate bound "
                 f"{f(gate_rec['bound'])}); this design's "
                 f"edge assurance is "
                 f"{f(rec['edge_assurance'])} (Monte Carlo SE "
-                f"{f(rec['edge_assurance_mc_se'])}), which "
-                f"reaches the target — the gate passed; the "
-                f"reported assurance above stays the "
-                f"pilot-centre pricing")
+                f"{f(rec['edge_assurance_mc_se'])}) — "
+                f"diagnostic only, not a gate")
         if rec["n_step_ups"]:
             lines.append(
                 f"note: the initial pick did not confirm on "
@@ -2579,7 +2721,7 @@ def render_planner_markdown(plan: dict) -> str:
         f"analytic pre-screen: {f(sim['n_shortlisted_designs'])} "
         f"of {f(sim['n_grid_designs'])} grid designs "
         f"shortlisted and simulated (cheapest with analytic "
-        f"assurance at least target - 0.20, cap "
+        f"averaged assurance at least target - 0.05, cap "
         f"{f(sim['shortlist_cap'])}); the table lists the "
         f"simulated shortlist",
     ]

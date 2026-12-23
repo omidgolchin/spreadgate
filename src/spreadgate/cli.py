@@ -280,9 +280,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan.add_argument("--scope", metavar="SCOPE",
                         help="replicate-scope declaration "
                              "('seed_only')")
-    p_plan.add_argument("--target", type=float, default=0.80,
-                        help="target decisive probability "
-                             "(assurance), default 0.80")
+    p_plan.add_argument("--target", type=float, default=0.70,
+                        help="target averaged assurance "
+                             "(headline), default 0.70; "
+                             "centre filter fixed at 0.80")
     p_plan.add_argument("--n-grid", type=_int_list, metavar="LIST",
                         help="candidate units per side, comma-"
                              "separated (default: the full grid)")

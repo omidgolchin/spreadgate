@@ -459,9 +459,9 @@ def test_planner_json_rendering_identity():
     rec = parsed["recommended_design"]
     assert (f"collect n_units {rec['n_units']} per side x R "
             f"{rec['R']} draws per unit" in md)
-    assert (f"assurance (decisive probability averaged over "
-            f"the pilot's uncertainty): {rec['assurance']} "
-            f"(Monte Carlo SE {rec['assurance_mc_se']})" in md)
+    assert (f"averaged assurance (headline, decisive "
+            f"probability averaged over the pilot's "
+            f"uncertainty): {rec['assurance']} " in md)
     assert (f"wrong-verdict probability: "
             f"{rec['wrong_verdict_probability']}" in md)
     sim = parsed["simulation"]
@@ -509,7 +509,7 @@ def _fake_assurance(pick=0.95, edge=None,
     their thetas are the pick thetas shifted by a non-zero
     constant — the fake tells them apart by that exact
     shift. Re-pricing and the third reported pricing both
-    run at 50 draws x 20 studies (full mode) and take
+    run at 1000 draws x 1 study (full mode) and take
     ``pricing_values`` in sequence (the last repeats).
     ``pick`` and ``edge`` may be floats or callables of
     (n_units, R). Wrong-verdict probabilities differ by
@@ -526,7 +526,7 @@ def _fake_assurance(pick=0.95, edge=None,
     def fake(rng, n_units, R, comps, thetas, studies_per_draw,
              bounds=None):
         thetas = np.asarray(thetas, dtype=float)
-        if len(thetas) == 50 and studies_per_draw == 20:
+        if len(thetas) == 1000 and studies_per_draw == 1:
             idx = min(calls["pricing"],
                       len(pricing_values) - 1)
             assurance = pricing_values[idx]
@@ -575,7 +575,7 @@ def test_shortlist_cap_respected(monkeypatch):
     for d in plan["designs"]:
         assert 0.0 <= d["analytic_assurance"] <= 1.0
     assert calls["pick"] == len(plan["designs"])
-    # Quick mode: cap 8, re-pricing shape 20 x 10, labelled
+    # Quick mode: cap 8, re-pricing shape 200 x 1, labelled
     # approximate. (The fake keys re-pricing on the full-mode
     # shape, so quick re-pricing reads as a pick read here;
     # the shape fields are what this asserts.)
@@ -583,8 +583,8 @@ def test_shortlist_cap_respected(monkeypatch):
                        quick=True)
     assert len(quick["designs"]) <= 8
     assert quick["simulation"]["shortlist_cap"] == 8
-    assert quick["simulation"]["reprice_n_draws"] == 20
-    assert quick["simulation"]["reprice_studies_per_draw"] == 10
+    assert quick["simulation"]["reprice_n_draws"] == 200
+    assert quick["simulation"]["reprice_studies_per_draw"] == 1
     assert quick["simulation"]["approximate"] is True
     assert "approximate" in render_markdown(quick)
 
@@ -637,9 +637,9 @@ def test_reported_assurance_is_third_pricing(monkeypatch):
     assert rec["unconfirmed_pick"] is False
     assert plan["unconfirmed_pick"] is False
     assert rec["n_step_ups"] == 0
-    assert rec["reprice"]["n_draws"] == 50
-    assert rec["reported_pricing"]["n_draws"] == 50
-    assert rec["reported_pricing"]["studies_per_draw"] == 20
+    assert rec["reprice"]["n_draws"] == 1000
+    assert rec["reported_pricing"]["n_draws"] == 1000
+    assert rec["reported_pricing"]["studies_per_draw"] == 1
     assert calls["pricing"] == 2
     # Gate not triggered for this pilot: no edge assurance.
     assert plan["band_edge_gate"]["triggered"] is False
@@ -655,7 +655,7 @@ def test_unconfirmed_pick_is_not_a_recommendation(monkeypatch):
     # as a recommendation; it is reported like the best
     # design, with the unconfirmed occurrence recorded.
     fake, calls = _fake_assurance(pick=0.95,
-                                 pricing_values=(0.70,))
+                                 pricing_values=(0.60,))
     monkeypatch.setattr(planner_mod, "_assurance_simulation",
                         fake)
     plan = plan_study(_pilot(), replicate_scope="seed_only",
@@ -671,8 +671,8 @@ def test_unconfirmed_pick_is_not_a_recommendation(monkeypatch):
     # 4 re-pricings (initial pick + 3 step-ups) plus the
     # third pricing for the reported number.
     assert calls["pricing"] == 5
-    assert best["assurance"] == 0.70
-    assert best["reprice_assurance"] == 0.70
+    assert best["assurance"] == 0.60
+    assert best["reprice_assurance"] == 0.60
     # The reported design is the fourth-cheapest eligible
     # design in the shortlist.
     eligible = sorted(
@@ -689,7 +689,7 @@ def test_unconfirmed_pick_is_not_a_recommendation(monkeypatch):
 
 def test_step_up_confirms_on_larger_design(monkeypatch):
     fake, calls = _fake_assurance(
-        pick=0.95, pricing_values=(0.70, 0.85, 0.82))
+        pick=0.95, pricing_values=(0.60, 0.85, 0.82))
     monkeypatch.setattr(planner_mod, "_assurance_simulation",
                         fake)
     plan = plan_study(_pilot(), replicate_scope="seed_only",
@@ -774,13 +774,12 @@ def _gate_pilot():
                   sig_r=1.5, sig_s=1.5, seed=4)
 
 
-def test_band_edge_gate_blocks_pick(monkeypatch):
-    # Pick-simulation assurance reaches the target at every
-    # design, but edge assurance does not: no design may be
-    # recommended, and the best design carries its edge
-    # assurance as information.
-    fake, calls = _fake_assurance(pick=0.95, edge=0.70,
-                                 pricing_values=(0.90,))
+def test_band_edge_diagnostic_does_not_block(monkeypatch):
+    # v0.6.0: edge assurance is diagnostic only. Pick
+    # assurance reaches both targets, edge assurance is low:
+    # recommendation still stands, edge value reported.
+    fake, calls = _fake_assurance(pick=0.95, edge=0.40,
+                                 pricing_values=(0.90, 0.88))
     monkeypatch.setattr(planner_mod, "_assurance_simulation",
                         fake)
     plan = plan_study(_gate_pilot(),
@@ -788,56 +787,34 @@ def test_band_edge_gate_blocks_pick(monkeypatch):
     assert plan["band_edge_warning"] is not None
     assert plan["band_edge_gate"]["triggered"] is True
     assert plan["band_edge_gate"]["bound"] == 1.25
-    assert calls["edge"] == len(plan["designs"])
-    assert all(d["reaches_target"] for d in plan["designs"])
-    assert all(d["edge_assurance"] == 0.70
+    assert all(d["edge_assurance"] == 0.40
                for d in plan["designs"])
-    assert all(d["band_edge_gate_passed"] is False
-               for d in plan["designs"])
-    assert not any(d["eligible_for_recommendation"]
-                   for d in plan["designs"])
-    assert plan["recommendation_status"] == "no_recommendation"
-    assert plan["recommended_design"] is None
-    assert plan["unconfirmed_pick"] is False
-    best = plan["best_design"]
-    assert best["edge_assurance"] == 0.70
-    assert best["band_edge_gate"]["triggered"] is True
-    assert best["band_edge_gate"]["passed"] is False
-    md = render_markdown(plan)
-    assert "band-edge gate: triggered" in md
-    assert "no shortlisted design both reached the target" in md
-
-
-def test_band_edge_gate_passes_at_larger_design(monkeypatch):
-    # Edge assurance reaches the target only at n >= 400:
-    # the pick is the cheapest design passing both the
-    # pick simulation and the gate, and the reported
-    # assurance stays the pilot-centre third pricing.
-    fake, calls = _fake_assurance(
-        pick=0.95,
-        edge=lambda n, R: 0.90 if n >= 400 else 0.70,
-        pricing_values=(0.88, 0.86))
-    monkeypatch.setattr(planner_mod, "_assurance_simulation",
-                        fake)
-    plan = plan_study(_gate_pilot(),
-                      replicate_scope="seed_only", **FAST)
     rec = plan["recommended_design"]
     assert rec is not None
-    eligible = sorted(
-        [d for d in plan["designs"]
-         if d["eligible_for_recommendation"]],
-        key=lambda d: (d["total_cost"], d["n_units"], d["R"]))
-    assert (rec["n_units"], rec["R"]) == (
-        eligible[0]["n_units"], eligible[0]["R"])
-    assert rec["n_units"] >= 400
-    assert rec["edge_assurance"] == 0.90
-    assert rec["band_edge_gate"]["triggered"] is True
-    assert rec["band_edge_gate"]["bound"] == 1.25
-    assert rec["band_edge_gate"]["passed"] is True
-    # Reported assurance is the pilot-centre third pricing,
-    # not the edge assurance.
-    assert rec["assurance"] == 0.86
-    assert rec["reprice_assurance"] == 0.88
+    assert rec["edge_assurance"] == 0.40
+    assert rec["averaged_assurance"] == 0.88
+    assert rec["centre_decisive_probability"] >= 0.80
+    assert plan["averaged_target_probability"] == 0.70
+    assert plan["centre_target_probability"] == 0.80
+    assert plan["recommendation_label"] == "experimental"
+    assert plan["assurance_curve"]
+    assert plan["decline"] is None
     md = render_markdown(plan)
-    assert "band-edge gate: triggered" in md
-    assert "the gate passed" in md
+    assert "band-edge diagnostic: triggered" in md
+    assert "diagnostic only, not a gate" in md
+
+
+def test_centre_filter_blocks_averaged_only(monkeypatch):
+    # Averaged assurance high everywhere, but centre target
+    # set unreachable: no recommendation, decline recorded.
+    fake, _ = _fake_assurance(pick=0.95,
+                             pricing_values=(0.90,))
+    monkeypatch.setattr(planner_mod, "_assurance_simulation",
+                        fake)
+    plan = plan_study(_pilot(), replicate_scope="seed_only",
+                      centre_target_decisive=0.999, **FAST)
+    assert plan["recommended_design"] is None
+    assert plan["decline"] is not None
+    assert plan["decline"]["reason"] in (
+        "no_design_meets_both_targets",
+        "averaged_target_unreachable_in_grid")
