@@ -1498,3 +1498,245 @@ remains optimistic there (item A2(iii)). If near_edge is
 judged and fails, or any other judged cell fails, the
 recommendation stays experimental with failing regimes
 named, and there is no further fix this round.
+
+## Planner redefinition validation (v0.6.0) — design, bars and rules, frozen before code push and run
+
+Frozen 2026-12-23, after the v0.5.0 validation completed and was
+diagnosed, and before the v0.6.0 code is pushed and before any
+v0.6.0 validation replication is run. This section is pushed alone
+first; the code follows in a separate push; the run starts only
+after both.
+
+### What v0.5.0 showed (disclosure)
+
+3,000 replications, recommendations 0-12 per 500 pilots per regime,
+no judged cells; the summariser's `experimental_stays: false` was
+vacuous (empty judged and failed lists), not a pass, and the
+experimental label stayed. Diagnosis from the logs: the best grid
+design's reported averaged assurance had median 0.68-0.72 in every
+regime and only 4-10% of pilots had any design reaching the 0.80
+averaged target, so the target was unreachable in over 90% of
+pilots before any other layer applied; the band-edge gate
+(bound-centred assurance >= 0.80, triggered in 63-98% of pilots)
+double-counted the averaging over pilot uncertainty; confirmation
+pricing blocked 61 picks in total and was not the main blocker
+except in balanced. Wrong-verdict rates were near zero (maximum
+0.004 against the 0.08 bar). The thresholds below are informed by
+that diagnosis — disclosed openly, not hidden. Validation uses
+fresh seed bases (below); v0.5.0 logs are never re-used as
+validation evidence, and no threshold is tuned on v0.6.0 results.
+
+### The redefinition (plain sentence)
+
+Recommend the cheapest grid design with at least 80% decisive
+chance if the pilot ratio is right AND at least 70% decisive chance
+averaging over ratios the pilot cannot rule out; otherwise decline
+and say why. The headline promise is the 70% averaged figure
+("about 7 in 10 decisive, averaging over ratios the pilot cannot
+rule out — plan a top-up"); the 80% centre figure is an auxiliary
+filter, never the headline. The averaging centre is the pilot
+estimate. There is no band-edge gate: edge assurance and the
+band-edge warning are diagnostics only and never block a
+recommendation. Confirmation: the pick is re-priced on 1,000 fresh
+independent draws (one simulated study per draw); it counts as a
+recommendation only if confirmed averaged assurance >= 0.68 and
+pooled screen+confirm averaged assurance >= 0.70, with at most
+three step-ups to the next-cheapest design that passed the joint
+screen rule in the pick simulation (25 draws x 8 studies per
+shortlisted design at shipped defaults); each step-up candidate
+gets its own fresh 1,000-draw confirmation, and pooled assurance
+is the study-count-weighted mean of screen and confirmation
+assurance. An unconfirmed pick is reported like the best design,
+not as a recommendation. The reported averaged assurance is a
+further independent 1,000-draw pricing of the final design, so
+the confirmation decision and the reported number never share
+draws; hierarchical calibration compares realised decisive
+against that reported number. Output always carries both numbers, the
+assurance-vs-cost curve with thresholds marked, the grid ceiling,
+edge assurance with the band-edge warning, a warning when 0.80
+averaged assurance is unreachable in the grid,
+and, on decline, the reason and remedy. Averaged target 0.80
+remains available opt-in with the ceiling warning; the shipped
+default averaged target is 0.70 and the shipped centre filter is
+0.80. The recommendation stays labelled experimental until this
+validation passes every bar below.
+
+### Preflight (exploratory, not evidence)
+
+Go/no-go before freezing: projected interior-regime recommendation
+rate under the joint rule >= 0.20, else do not freeze or run and
+ship curve-only experimental. Exploratory analysis 2026-12-23
+(labelled exploratory, discarded/logged pilots only): exact
+analytic averaged assurance over the 3,000 logged v0.5.0 pilots
+(pilot ratio and SE per pilot; design SE scaled by
+sqrt(n_pilot/n) with R-effect factor a in {0, 1, 3}, a = 0 worst
+case; full default grid to n = 2400). Confirmation and shortlist
+cuts are not estimated by this preflight; the -0.05 sensitivity
+is the stated allowance for them and for the analytic-vs-
+simulated gap. Joint-rule
+grid eligibility, worst-case R-effect: balanced 0.778,
+high_seed_share 0.476, mixed_r 0.608; with a pessimistic -0.05
+correction to analytic averaged assurance: 0.698 / 0.264 / 0.474 —
+all above 0.20. At -0.10 high_seed_share falls to 0.08 (recorded
+limit). This is a grid-eligibility upper bound, not a
+shipped-pipeline rate. Verdict: GO.
+
+### Validation design (frozen)
+
+Shipped defaults exactly: averaged target 0.70, centre filter
+0.80, costs 1.0 per unit and 0.1 per draw, n grid (100, 150,
+200, 300, 400, 600, 800, 1200, 1600, 2400), R grid (2, 3, 4, 5,
+8, 10, 15, 20, 30), pick simulation 25 draws x 8 studies,
+confirmation and reported pricing 1,000 draws x 1 study, gate
+bootstrap 500 in pricing and 1,000 in realised reads. Primary pipeline: two-stage (stage 1 at
+the plan's stage-1 design, re-plan with plan_stage2 full refit,
+stage 2, combined read with the shipped gate). One-stage pipeline
+(recommended study read directly) is descriptive only and carries
+no pass/fail bar. Per replication: fresh pilot, plan, then the
+pipelines above; verdict correctness is read against the true
+ratio (accept is wrong when the truth is outside [0.80, 1.25],
+refine is wrong when the truth is inside). Wrong-verdict and
+decisive bars below are computed among recommended pilots on the
+primary pipeline unless stated otherwise; all-pilot wrong rates
+are also reported. Per-design centre and averaged values from the
+plan's assurance curve are logged on every replication so
+comparator eligibility and chosen design (centre-only >= 0.80,
+averaged-only >= 0.70) can be derived offline on the same
+pilots; comparator realised outcomes are not simulated and no
+comparator decisive claim is made. Joint utility (recommended
+and decisive and correct and realised width within 12% of
+projected, per pilot) is reported for the shipped rule.
+Comparators and joint utility are secondary and are not pass
+gates. Edge-warning rate is reported by regime.
+
+Fresh seed bases, never used before: pilot base 21710101, study
+base 21710501. Per (regime j, replication m): pilot chain
+SeedSequence(21710101 + 100000*j + m).spawn(3) — [0] pilot data
+(and, in the hierarchical regime, the true-ratio draw first),
+[1] plan seed, [2] re-plan seed; study chain
+SeedSequence(21710501 + 100000*j + m).spawn(2) — [0] study data
+(one-stage, then stage 1, then stage 2, sequentially), [1]
+bootstrap seed of the realised reads. Regime indices: 0 balanced,
+1 high_seed_share, 2 mixed_r, 3 near_edge, 4 opposite_side,
+5 pilot_error, 6 hierarchical, 7 perturbation. Seeds depend only
+on (regime, m), so shards are resumable and order-independent.
+
+Regimes 0-5 keep their v0.5.0 population and pilot definitions
+exactly (balanced ratio 0.90 pilot 200x5; high_seed_share 1.10,
+seed SD 2.00, pilot 200x4; mixed_r 0.90, pilot 200 mixed-R half
+R=1 half R=5; near_edge 1.22 pilot 200x5; opposite_side 0.85
+pilot 120 mixed-R; pilot_error 1.15, seed SD 1.50, pilot 100x5;
+real tau 1.00 throughout, sim tau = true ratio, seed SDs as
+v0.5.0).
+
+- Hierarchical calibration regime (j=6): real tau 1.00, seed SD
+  1.00 both sides, pilot 200x5. True log ratio theta drawn per
+  replication from a predeclared mixture, not identical to the
+  planner's averaging distribution: with probability 0.50
+  interior, theta ~ Uniform(-0.15, 0.15); with probability 0.30
+  near-edge, theta = sign * Uniform(0.17, log 1.25); with
+  probability 0.20 outside, theta = sign * Uniform(log 1.25,
+  0.35); sign randomised equally. Sim tau = exp(theta). Draw
+  order from pilot chain [0]: component uniform, sign uniform
+  (near-edge and outside only), magnitude uniform, then pilot
+  data; populations are normal unit effects and normal seed
+  noise as in the fixed regimes. The 0.15-0.17 gap between
+  interior and near-edge ranges is intentional. Reporting strata
+  by log-distance to the nearer bound: inside by >0.05, inside
+  within 0.05, outside. 800 outer replications; if recommendations < 250,
+  extend on recommendation count only, outcomes uninspected,
+  until recommendations reach 250 or 1,200 replications,
+  whichever first.
+- Five fixed regimes (balanced, high_seed_share, mixed_r,
+  opposite_side, pilot_error): inverse sampling to 125
+  recommendations per regime, cap 625 replications per regime,
+  stopping on recommendation count only, outcomes uninspected
+  while running. Replications run in increasing m order within
+  each regime (parallelism is across regimes, never within), so
+  the stopping point is deterministic; reaching 125
+  recommendations exactly at the 625th replication is not a
+  cap-hit.
+- near_edge (j=3): fixed 500 replications, judged by a
+  calibration bar (below), not by a decline bar: under a 70%
+  averaged promise a near-edge recommendation can be honest, so
+  silence is not the behaviour being tested. Realised decisive
+  rate is always reported.
+- Held-out perturbation regime (j=7, exploratory, no bar):
+  balanced population (ratio 0.90) with a half-size pilot,
+  100x5 instead of 200x5; fixed 300 replications, reported
+  exploratory. The validated claim, if bars pass, is scoped to
+  the tested regimes.
+
+### Bars (frozen; primary pipeline, among recommended)
+
+- Hierarchical: realised decisive >= 0.70;
+  |realised decisive - mean predicted averaged assurance| <= 0.07;
+  wrong-verdict <= 0.08. Fewer than 250 recommendations at the
+  1,200 cap leaves the primary unjudged, which counts as failure
+  under the kill switch.
+- Five fixed regimes: utility (recommendation rate) >= 0.20 in
+  the interior three (balanced, high_seed_share, mixed_r) — a
+  cap-hit (625 replications before 125 recommendations) in an
+  interior regime is a utility failure blocking label removal,
+  regime named; a cap-hit in opposite_side or pilot_error leaves
+  its 0.60 floor judged on the recommendations obtained (at
+  least 50 required, else unjudged and failure under the kill
+  switch) and is reported as a utility warning, not a utility
+  bar; pooled realised decisive >= 0.70; per-regime realised
+  decisive floor >= 0.60 in each of the five; pooled wrong
+  <= 0.08 and no regime wrong > 0.12; width within 12% in each
+  of the five regimes, where width error is |mean realised
+  width - mean projected width| / mean projected width among
+  recommended, projected width at the recommended design.
+- near_edge: realised decisive >= 0.70; wrong-verdict <= 0.08;
+  realised decisive always reported. Fewer than 50
+  recommendations leaves this bar unjudged, which counts as
+  failure under the kill switch.
+- The experimental label comes off only if every bar above
+  passes. An independent checker reproduces the summary from the
+  logs before any label change.
+
+### Kill switch (pre-committed)
+
+Any bar failure, cap-hit, or unjudged primary: the experimental
+label stays, failing regimes are named in the docs, and the
+single-recommendation planner dies to curve-only output. No third
+redesign without demand evidence from real users. No re-tuning on
+results, and no re-running with different seeds to chase a pass.
+
+### Size, power and runtime
+
+Expected replications: hierarchical 800, five fixed regimes
+about 360 each at projected recommendation rates (cap 625 each),
+near_edge 500, perturbation 300 — about 3,400 expected, worst
+case 1,200 + 5x625 + 500 + 300 = 5,125. Power basis: 125
+recommendations give SE 0.044 at the 0.60 floor; hierarchical
+about 250 recommendations give SE 0.029, so the 0.07 calibration
+bar is about 2.4 SE; near_edge at projected recommendation rates
+gives roughly 200 recommendations, SE about 0.032 at 0.70. Below
+these counts the work would be labelled exploratory and no
+pass/fail rule frozen; the caps above are the frozen remedy.
+Runtime at the v0.5.0 mean of 419 s per replication: about 16.5
+core-days expected, about 12.5 days wall at observed throughput
+with a watchdog (at most 3 shards, rotation); worst case about
+25 core-days, about 19 days wall. Per-replication runtime under
+the new pricing is measured in a labelled smoke run on discarded
+seeds before launch and reported; the smoke run is not counted.
+
+### Expectation, stated before the run
+
+Interior regimes recommend often (preflight upper bounds
+0.48-0.78, shipped-pipeline rates expected lower but above the
+0.20 utility bar); realised decisive is expected near or above
+0.70 in balanced and mixed_r and closest to the bar in
+high_seed_share and pilot_error, where pilot uncertainty is
+largest. opposite_side is expected to recommend less often than
+the interior three and to be a close call on the 0.60 floor.
+near_edge is expected to recommend in a substantial minority of
+pilots (analytic eligibility 0.512) with realised decisive the
+closest call against 0.70, because pilot-consistent ratios there
+straddle the bound. Hierarchical calibration is expected within
+the 0.07 bar if the averaged estimand is honest; the outside
+stratum is where wrong-verdict risk concentrates. If these
+expectations are wrong in the direction of the bars, the kill
+switch applies as written, with no special pleading.
