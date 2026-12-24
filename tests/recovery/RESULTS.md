@@ -1740,3 +1740,70 @@ the 0.07 bar if the averaged estimand is honest; the outside
 stratum is where wrong-verdict risk concentrates. If these
 expectations are wrong in the direction of the bars, the kill
 switch applies as written, with no special pleading.
+
+### Execution amendment (2026-12-24, before any outcome inspected)
+
+Execution venue and stopping granularity only; no bar, seed,
+regime, threshold, estimand or kill-switch change. The run began
+on a single small VM (at most 3 shards); observed throughput
+projected about 12 more days. Remaining replications move to
+GitHub Actions on this public repository, at most 10 concurrent
+jobs. Each replication is deterministic from its (regime, m) seed
+pair under the same planner code (ec048f4, unchanged by this
+amendment; the runner gains only a block-mode entry point) and
+pinned dependencies matching the VM run (Python 3.12,
+numpy 2.5.5, pandas 3.1.2, scipy 1.18.1), so venue and order
+cannot change its result; the runtime fields
+plan_runtime_seconds and rep_runtime_seconds may differ.
+
+Wave stopping replaces rep-by-rep stopping for the count-based
+regimes. Waves are predeclared absolute m intervals, counted only
+at wave boundaries, every replication in a completed wave
+included (overshoot included, never trimmed):
+
+- Five inverse regimes: waves [0, 250), [250, 500), [500, 625).
+  After each completed wave, stop if recommendations >= 125;
+  the 625 cap and all bars are as frozen. A cap-hit is judged
+  exactly as frozen (625 replications before 125
+  recommendations).
+- Hierarchical: m in [0, 800) first; if recommendations < 250 at
+  800, extension waves [800, 1000), then [1000, 1200), stopping
+  at a wave boundary once recommendations >= 250, cap 1,200 as
+  frozen.
+- near_edge [0, 500) and perturbation [0, 300) are fixed counts,
+  sharded by m-range directly.
+
+Within a wave, jobs run disjoint (regime, m-block) ranges and
+return per-replication JSONL logs, merged by (regime, m). A wave
+is complete only when every m in its interval is present exactly
+once after de-duplication; missing m values are re-run, never
+skipped. Exactly one copy of each (regime, m) is kept; extra
+copies are rejected only after mechanical equality of all
+non-runtime fields, and any mismatch is a hard error, not a
+silent choice (mechanical equality checking at merge is not
+outcome inspection). Replications already logged on the VM
+before this amendment (226 across the eight regimes at
+2026-12-24 08:56 EST, m contiguous from 0 in each regime) are
+kept and form part of their waves; the VM shards may keep
+running until Actions output is verified, and any overlap is
+resolved by the duplicate rule above. The next wave for a regime
+launches only after its boundary count. Counts and the summary
+include only m below the stopping wave's end for that regime;
+any replication logged beyond it (for example by a VM shard
+running ahead) is kept in the log but never counted, so no
+denominator depends on timing. Denominators are stated plainly:
+utility uses replications in completed waves (250, 500 or 625);
+among-recommended bars use every recommendation in completed
+waves, which can exceed 125 per inverse regime and 250 in the
+hierarchical extension; pooled decisive and pooled wrong over
+the five fixed regimes are the equal-weight mean of the five
+per-regime rates, preserving the frozen equal-125 weighting
+rather than weighting by overshoot recommendation counts.
+Wave width 250 for the inverse regimes is coarser than the
+125-wide example in the execution plan and intentionally trades
+extra parallel replications for fewer sequential rounds.
+Recommendation counts are read only at wave boundaries to apply
+the stopping rule; decisive, wrong-verdict and assurance
+outcomes are not inspected until every regime is complete. The
+summary, bars and kill switch then apply exactly as frozen
+above, with the pooled definition as stated here.
