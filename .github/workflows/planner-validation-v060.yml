@@ -1,0 +1,116 @@
+name: Planner validation v0.6.0 (wave)
+
+# Execution amendment 2026-12-24 (tests/recovery/RESULTS.md):
+# parallel wave execution of the frozen v0.6.0 validation.
+# Triggered by pushing .github/validation-wave.json with the
+# predeclared wave blocks; at most 10 concurrent jobs. Logs are
+# committed to the validation-v060-logs branch by the collect job.
+
+on:
+  push:
+    paths:
+      - ".github/validation-wave.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      wave: ${{ steps.spec.outputs.wave }}
+      blocks: ${{ steps.spec.outputs.blocks }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: spec
+        run: |
+          python3 - <<'PY'
+          import json, os
+          spec = json.load(open(".github/validation-wave.json"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"wave={spec['wave']}\n")
+              fh.write("blocks=" + json.dumps(spec["blocks"]) + "\n")
+          print(spec["wave"], len(spec["blocks"]), "blocks")
+          PY
+
+  block:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        include: ${{ fromJSON(needs.setup.outputs.blocks) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (pinned to the VM run's versions)
+        run: |
+          pip install .
+          pip install "numpy==2.5.5" "pandas==3.1.2" "scipy==1.18.1"
+          pip freeze | grep -iE '^(numpy|pandas|scipy)=='
+      - name: Run block (4 parallel sub-ranges)
+        run: |
+          mkdir -p block-logs
+          python3 - <<'PY'
+          import subprocess, sys
+          regime = ${{ matrix.regime }}
+          start, end = ${{ matrix.start }}, ${{ matrix.end }}
+          n = end - start
+          bounds = [start + round(i * n / 4) for i in range(5)]
+          procs = []
+          for i in range(4):
+              if bounds[i] >= bounds[i + 1]:
+                  continue
+              out = f"block-logs/reg{regime}_{bounds[i]}_{bounds[i+1]}.log"
+              procs.append(subprocess.Popen([
+                  sys.executable, "tests/recovery/run_planner_validation_v060.py",
+                  "--regime", str(regime),
+                  "--m-start", str(bounds[i]), "--m-end", str(bounds[i + 1]),
+                  "--out", out]))
+          codes = [p.wait() for p in procs]
+          print("exit codes", codes)
+          sys.exit(0 if all(c == 0 for c in codes) else 1)
+          PY
+          wc -l block-logs/*.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reg${{ matrix.regime }}-${{ matrix.start }}-${{ matrix.end }}
+          path: block-logs/*.log
+          if-no-files-found: error
+
+  collect:
+    needs: [setup, block]
+    if: always() && needs.setup.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Prepare logs branch checkout
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin validation-v060-logs >/dev/null 2>&1; then
+            git fetch origin validation-v060-logs
+            git checkout -B validation-v060-logs origin/validation-v060-logs
+          else
+            git checkout --orphan validation-v060-logs
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: incoming
+      - name: Commit wave logs
+        run: |
+          WAVE="${{ needs.setup.outputs.wave }}"
+          mkdir -p "$WAVE"
+          find incoming -name '*.log' -exec cp -n {} "$WAVE/" \;
+          wc -l "$WAVE"/*.log | tail -1
+          git add "$WAVE"
+          git commit -m "v0.6.0 validation $WAVE logs (run ${{ github.run_id }})" || echo "nothing new"
+          git push origin validation-v060-logs
