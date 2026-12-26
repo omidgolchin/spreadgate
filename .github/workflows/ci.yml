@@ -32,29 +32,29 @@ jobs:
         run: |
           python examples/synthetic_example.py > /dev/null
 
- stats-extra:
+  stats-extra:
     # The optional stats extra (statsmodels MixedLM joint
-       # variance components, mean TOST) must be exercised by a
-       # real fit, not only its graceful-absence path. One job,
-       # not the full matrix: statsmodels is a heavy optional
-       # dependency and the absence path stays covered above.
-       runs-on: ubuntu-latest
-          steps:
-               - uses: actions/checkout@v4
-                    - uses: actions/setup-python@v5
-                           with:
-                                    python-version: "3.12"
-                                         - name: Install with the stats extra
-                                                run: pip install ".[stats,test]"
-                                                     - name: statsmodels must really be present
-                                                            run: python -c "import statsmodels; print(statsmodels.__version__)"
-                                                                 - name: Persona and manufacturing tests (real MixedLM/TOST)
-                                                                        run: >-
-                                             pytest -q -rs
-                                                      tests/test_persona_features.py
-                                                      tests/test_manufacturing.py
-                                             
-                                             recovery-suite:
+    # variance components, mean TOST) must be exercised by a
+    # real fit, not only its graceful-absence path. One job,
+    # not the full matrix: statsmodels is a heavy optional
+    # dependency and the absence path stays covered above.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install with the stats extra
+        run: pip install ".[stats,test]"
+      - name: statsmodels must really be present
+        run: python -c "import statsmodels; print(statsmodels.__version__)"
+      - name: Persona and manufacturing tests (real MixedLM/TOST)
+        run: >-
+          pytest -q -rs
+          tests/test_persona_features.py
+          tests/test_manufacturing.py
+
+  recovery-suite:
     # The M = 1000 Monte Carlo recovery suite is slow and is run
     # manually (or before a release), not on every push.
     if: github.event_name == 'workflow_dispatch'
