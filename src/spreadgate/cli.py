@@ -1,4 +1,4 @@
-"""Command-line interface: ``spreadgate check | gate | plan``.
+"""Command-line interface: ``spreadgate check | gate``.
 
 Reads a long table from CSV or Parquet and runs the same reports
 as the Python API — no separate logic, so the CLI cannot drift
@@ -10,7 +10,7 @@ the sides, or pass the real data as its own file with
 
 Exit codes (stable, for scripts and agents):
 
-- 0 — a report or plan was produced (including ``abstain`` and
+- 0 — a report was produced (including ``abstain`` and
   ``descriptive_only`` verdicts: those are answers, not errors);
 - 2 — usage or input error: bad arguments, an unreadable file,
   or a schema problem (the message names the column at fault);

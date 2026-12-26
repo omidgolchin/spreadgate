@@ -13,8 +13,7 @@ Three small tables ship in examples/data/:
   an example table (seed 20261207;
   tau_real = 1.00, tau_sim = 0.95, per-draw noise SD 0.80 on
   both sides) — a pilot whose read sits near the truth with
-  modest seed noise
-  design for it.
+  modest seed noise.
 """
 from pathlib import Path
 

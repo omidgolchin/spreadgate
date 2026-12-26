@@ -42,7 +42,7 @@ spreadgate.
 ## What spreadgate answers
 
 Given a long table of real and simulated outputs (one row per
-unit × draw), spreadgate answers three questions:
+unit × draw), spreadgate answers two questions:
 
 1. **Is the spread real?** With replicate draws per unit, it
    separates seed noise from between-unit spread (a
@@ -54,6 +54,7 @@ unit × draw), spreadgate answers three questions:
    spread is too narrow or too wide), or a computed **abstain**
    when the data cannot decide. When the data cannot support any
    estimate, it **refuses**, with a code that says why.
+
 ## Install
 
 ```

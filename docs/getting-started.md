@@ -8,7 +8,7 @@ pip install spreadgate
 
 Requires Python 3.10+; dependencies are numpy, pandas and
 scipy. From a checkout, `pip install .` also works. The command-line tool
-(`spreadgate check | gate | plan`) is installed with the package;
+(`spreadgate check | gate`) is installed with the package;
 see the [CLI reference](cli.md).
 
 ## Your first check
@@ -118,5 +118,4 @@ reference samples are outside the measurement.
 
 - [Concepts in plain words](concepts.md)
 - [How-to: checking an LLM digital-twin survey](how-to/llm-digital-twin-survey.md)
-- [How-to: planning a study](how-to/planning-a-study.md)
 - [API reference](api.md)

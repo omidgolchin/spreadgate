@@ -18,7 +18,7 @@ between-unit differences with run-to-run noise, so the raw ratio
 of standard deviations is biased before you start.
 
 Given a long table of real and simulated outputs, spreadgate
-answers three questions:
+answers two questions:
 
 1. **Is the spread real?** With replicate draws per unit, it
    separates seed noise from between-unit spread and reports the
