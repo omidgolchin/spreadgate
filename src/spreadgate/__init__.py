@@ -12,6 +12,7 @@ influence-function interval widths, and assurance — the
 decisive probability simulated through the shipped gate and
 averaged over the ratios the pilot cannot rule out.
 """
+from . import datasets
 from .contract import (
            ALLOWED_SCOPES,
            ONE_DRAW_SCOPE,
@@ -22,8 +23,23 @@ from .core import aggregate, paired_frame, per_item_spread
 from .f1 import crossed_seed_screen, f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve, rectified_variance
 from .gate import DEFAULT_BOUNDS, decide_gate, spread_gate
+from .integration import (
+           attach_provenance,
+           deterministic_json,
+           input_hash,
+           plot_data,
+           provenance,
+           validate_document,
+           verdict_schema,
+)
+from .manufacturing import (
+           apply_sentinels,
+           complete_picture_panel,
+           render_panel_markdown,
+           validate_manufacturing_contract,
+)
 from .planner import plan_stage2, plan_study, render_planner_markdown
-from . import datasets
+from .plot import plot_verdict
 from .report import (
            build_f1_report,
            build_report,
@@ -31,6 +47,8 @@ from .report import (
            report,
            to_json,
 )
+from .shape import shape_complements
+from .subgroups import subgroup_report
 
 __version__ = "0.4.2"
 __all__ = ["datasets",
@@ -43,4 +61,10 @@ __all__ = ["datasets",
            "decide_gate", "spread_gate",
            "plan_study", "plan_stage2", "render_planner_markdown",
            "build_f1_report", "build_report", "render_markdown",
-           "report", "to_json"]
+           "report", "to_json",
+           "shape_complements", "plot_verdict", "subgroup_report",
+           "validate_manufacturing_contract", "apply_sentinels",
+           "complete_picture_panel", "render_panel_markdown",
+           "attach_provenance", "deterministic_json",
+           "input_hash", "plot_data", "provenance",
+           "validate_document", "verdict_schema"]

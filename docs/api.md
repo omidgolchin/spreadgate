@@ -16,6 +16,36 @@ is internal.
 
 ::: spreadgate.to_json
 
+## Subgroups, shape, plot, manufacturing, integration
+
+::: spreadgate.subgroup_report
+
+::: spreadgate.shape_complements
+
+::: spreadgate.plot_verdict
+
+::: spreadgate.validate_manufacturing_contract
+
+::: spreadgate.apply_sentinels
+
+::: spreadgate.complete_picture_panel
+
+::: spreadgate.render_panel_markdown
+
+::: spreadgate.attach_provenance
+
+::: spreadgate.deterministic_json
+
+::: spreadgate.input_hash
+
+::: spreadgate.plot_data
+
+::: spreadgate.provenance
+
+::: spreadgate.validate_document
+
+::: spreadgate.verdict_schema
+
 ## F1: seed-corrected spread
 
 ::: spreadgate.f1_corrected_spread

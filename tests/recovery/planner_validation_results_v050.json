@@ -1,0 +1,227 @@
+{
+  "M_per_cell": 500,
+  "variants": {
+    "main_full": {
+      "balanced": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 12,
+          "recommendation_rate": 0.024,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8113333333333332,
+          "realised_decisive_rate": 0.9166666666666666,
+          "realised_decisive_rate_se": 0.07978559231302819,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.16832810889194783,
+          "mean_projected_width": 0.17700041666666666,
+          "width_rel_diff": 0.048995973783783946,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 12,
+          "recommendation_rate": 0.024,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8113333333333332,
+          "realised_decisive_rate": 1.0,
+          "realised_decisive_rate_se": 0.0,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.12422771596471276,
+          "mean_projected_width": 0.17700041666666666,
+          "width_rel_diff": 0.2981501495634176,
+          "width_bar_pass": false
+        },
+        "diagnostics": {
+          "warning_rate": 0.626,
+          "gate_trigger_rate": 0.626,
+          "unconfirmed_pick_rate": 0.076
+        }
+      },
+      "high_seed_share": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 0,
+          "recommendation_rate": 0.0,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 0,
+          "recommendation_rate": 0.0,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true
+        },
+        "diagnostics": {
+          "warning_rate": 0.972,
+          "gate_trigger_rate": 0.972,
+          "unconfirmed_pick_rate": 0.0
+        }
+      },
+      "mixed_r": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 2,
+          "recommendation_rate": 0.004,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8165,
+          "realised_decisive_rate": 1.0,
+          "realised_decisive_rate_se": 0.0,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.14904247623486677,
+          "mean_projected_width": 0.1589845,
+          "width_rel_diff": 0.06253454748817167,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 2,
+          "recommendation_rate": 0.004,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8165,
+          "realised_decisive_rate": 1.0,
+          "realised_decisive_rate_se": 0.0,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.13495165391339625,
+          "mean_projected_width": 0.1589845,
+          "width_rel_diff": 0.1511647115700194,
+          "width_bar_pass": false
+        },
+        "diagnostics": {
+          "warning_rate": 0.862,
+          "gate_trigger_rate": 0.862,
+          "unconfirmed_pick_rate": 0.016
+        }
+      },
+      "near_edge": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 3,
+          "recommendation_rate": 0.006,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.7280000000000001,
+          "realised_decisive_rate": 0.0,
+          "realised_decisive_rate_se": 0.0,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.28741253812635803,
+          "mean_projected_width": 0.2553126666666667,
+          "width_rel_diff": 0.1257276886367748,
+          "width_bar_pass": false
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 3,
+          "recommendation_rate": 0.006,
+          "judged": false,
+          "wrong_verdict_rate": 0.004,
+          "wrong_verdict_rate_se": 0.002822764602300376,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.7280000000000001,
+          "realised_decisive_rate": 0.0,
+          "realised_decisive_rate_se": 0.0,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.16239285660357924,
+          "mean_projected_width": 0.2553126666666667,
+          "width_rel_diff": 0.36394516291039525,
+          "width_bar_pass": false
+        },
+        "diagnostics": {
+          "warning_rate": 0.888,
+          "gate_trigger_rate": 0.888,
+          "unconfirmed_pick_rate": 0.016
+        }
+      },
+      "opposite_side": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 6,
+          "recommendation_rate": 0.012,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8314999999999998,
+          "realised_decisive_rate": 0.3333333333333333,
+          "realised_decisive_rate_se": 0.19245008972987526,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.3686001044847054,
+          "mean_projected_width": 0.39257116666666664,
+          "width_rel_diff": 0.06106169840617743,
+          "width_bar_pass": true
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 6,
+          "recommendation_rate": 0.012,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true,
+          "mean_reported_assurance": 0.8314999999999998,
+          "realised_decisive_rate": 0.5,
+          "realised_decisive_rate_se": 0.2041241452319315,
+          "decisive_bar_pass": null,
+          "mean_realised_width": 0.13665450039645913,
+          "mean_projected_width": 0.39257116666666664,
+          "width_rel_diff": 0.6518987842209693,
+          "width_bar_pass": false
+        },
+        "diagnostics": {
+          "warning_rate": 0.98,
+          "gate_trigger_rate": 0.98,
+          "unconfirmed_pick_rate": 0.01
+        }
+      },
+      "pilot_error": {
+        "onestage": {
+          "M": 500,
+          "n_recommended": 0,
+          "recommendation_rate": 0.0,
+          "judged": false,
+          "wrong_verdict_rate": 0.0,
+          "wrong_verdict_rate_se": 0.0,
+          "wrong_bar_pass": true
+        },
+        "twostage": {
+          "M": 500,
+          "n_recommended": 0,
+          "recommendation_rate": 0.0,
+          "judged": false,
+          "wrong_verdict_rate": 0.002,
+          "wrong_verdict_rate_se": 0.0019979989989987483,
+          "wrong_bar_pass": true
+        },
+        "diagnostics": {
+          "warning_rate": 0.97,
+          "gate_trigger_rate": 0.97,
+          "unconfirmed_pick_rate": 0.004
+        }
+      }
+    }
+  },
+  "fallback": {
+    "rule": "experimental label stays if any judged cell fails any bar (frozen v0.5.0 + addendum)",
+    "judged_cells": [],
+    "failed_cells": [],
+    "experimental_stays": false
+  }
+}

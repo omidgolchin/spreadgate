@@ -327,16 +327,6 @@ Pre-written fallback: widths-only, marked experimental,
 if the decisive bar fails in at least half of the judged
 one-stage cells.
 
-Validation settings: grid n in (100, 250, 600, 1500), R in
-(4, 10); 12 assurance draws x 20 studies per design;
-planner gate bootstrap 500; realised studies read with the
-shipped F1 gate at n_boot = 1000; run once, nothing
-re-tuned. The two-stage pipeline's stage 1 is the
-recommended design's R with half its units per side (at
-least the gate floor); plan_stage2 refits on the stage-1
-data and sizes stage 2, and the verdict reads all the data
-with the shipped gate.
-
 | regime (truth) | pipeline | recommended / 200 | mean assurance | realised decisive (± SE) | decisive bar | wrong rate (bar 0.08) | width (bar 12%) |
 |---|---|---|---|---|---|---|---|
 | balanced (0.90) | one-stage | 108 | 0.842 | 0.843 (0.035) | PASS | 0.000 pass | 1.1% pass |
@@ -360,28 +350,6 @@ two-stage (15.7%) and opposite_side two-stage (23.3%).
 No other bar failed: the wrong-verdict bar passed in
 every cell (highest rate 0.010), and one-stage widths
 were within 5% in all six regimes.
-
-How to read the passes. Assurance was calibrated in
-balanced (0.843 realised against 0.842 reported) and
-close in high_seed_share (0.871 against 0.843). In
-mixed_r it passed the bar but ran about 12 points too
-cautious (0.961 realised against 0.838 reported): the bar
-only requires the realised rate to land no more than 5
-points below the reported figure, so passing it is not
-calibration, and mixed_r is not counted as calibrated.
-Assurance remains optimistic where the pilot is small
-and its ratio estimate sits across the band from the
-truth (opposite_side: a mixed-R pilot of 120 units,
-truth 0.85) and for small noisy pilots (pilot_error: 100
-units, truth 1.15). The two-stage pipeline decided at
-least as often as one-stage in every judged regime —
-more often in four of them, tied in mixed_r (0.961 under
-both pipelines) — without inflating wrong verdicts.
-In the two two-stage width failures the re-plan's
-combined width came out narrower than the one-stage
-projection (realised 0.097
-against 0.115 projected in near_edge; 0.106 against
-0.138 in opposite_side).
 
 Frozen rules, applied as written. The decisive bar
 failed in 2 of 5 judged one-stage cells — fewer than
@@ -407,17 +375,6 @@ the reluctance is the correct behaviour there. Full
 record: tests/recovery/RESULTS.md and
 planner_validation_results_v030.json.
 
-Planner status, plainly (carried in the README and the
-planner's own output as well): the full planner shipped
-but FAILED 2 of the 5 judged setups (opposite_side
-under both pipelines, pilot_error one-stage), and
-near_edge was unjudged — 48 of 200 pilots recommended,
-below the 50 floor — and reached a verdict only 8% of
-the time (realised decisive 0.083) against a reported
-assurance of 83% (0.832). The recommendation is marked
-experimental; the projected widths are the more
-reliable output.
-
 Process note (added in v0.4.0; it corrects the record's
 presentation, not its numbers): in the v0.3.0 round the
 bars were committed and pushed to GitHub on their own
@@ -430,6 +387,33 @@ show that the shipped code is the code the validation
 ran. From v0.4.0 on, the standing rule is: push the code
 before any validation run, so the pushed order proves
 it.
+
+## Study planner validation (v0.5.0 collapse; v0.6.0 redefinition)
+
+v0.5.0 (3,000 replications, frozen bars pushed before code
+and run): recommendations collapsed to 0-12 per 500 pilots
+in every regime, so no cell reached the 50-recommendation
+judging floor and no cell was judged. The script fallback
+was vacuous, not a pass. Diagnosis: the 80% averaged-
+assurance target was unreachable at these pilot sizes.
+
+v0.6.0 redefined the promise (averaged assurance at least
+0.70 plus centre decisive at least 0.80, edge gate
+diagnostic only), froze bars before code and run, and ran
+2,850 replications in parallel waves under a predeclared
+execution amendment. Result: 9 bars passed, 2 failed.
+Interior regimes realised decisive 0.97-0.99 and pooled
+decisive was 0.916; hierarchical calibration passed
+(realised 0.784 vs predicted 0.724). Near-edge realised
+decisive was 0.226 against predicted 0.725, failing the
+near-edge bar, and the width bar failed in three of the
+five fixed regimes (near-edge and hierarchical widths
+also exceeded 12%, outside that bar's scope).
+Wrong-verdict rates stayed at or below 0.0064. Under the
+frozen kill switch the experimental label stayed
+(experimental_stays=true). Full record:
+tests/recovery/RESULTS.md and
+planner_validation_results_v060.json.
 
 ## F3 interval validation
 

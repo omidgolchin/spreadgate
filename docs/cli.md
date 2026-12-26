@@ -70,7 +70,7 @@ output — see [Planning a study](how-to/planning-a-study.md)).
 spreadgate plan --pilot pilot.csv --scope seed_only --quick
 ```
 
-Options: `--target` (assurance target, default 0.80), `--quick`
+Options: `--target` (averaged assurance target, default 0.70), `--quick`
 (fewer simulations), `--n-grid` / `--r-grid` (candidate designs,
 comma-separated), `--draws` / `--studies` (simulation shape),
 `--json`.

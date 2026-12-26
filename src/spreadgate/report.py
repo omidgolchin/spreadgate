@@ -19,6 +19,7 @@ from .core import aggregate, paired_frame, per_item_spread, side_values
 from .f1 import f1_corrected_spread
 from .f3 import affine_rescaling, recalibration_curve
 from .gate import DEFAULT_BOUNDS, _projected_widths, decide_gate, spread_gate
+from .shape import shape_complements
 
 GATE_LEVEL = ("unit-level score (the unit's mean across its rows/items)")
 
@@ -124,6 +125,20 @@ def _round(obj):
     return obj
 
 
+def _f1_shape(df):
+    """Shape complements from unit means, or None with a note.
+
+    Reference-summary mode has no real rows, so no shape
+    distance exists there; that absence is stated, not filled.
+    """
+    try:
+        agg = aggregate(df)
+        return shape_complements(side_values(agg, "real"),
+                                 side_values(agg, "sim"))
+    except Refusal:
+        return None
+
+
 def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
                  real_corrected: bool = False,
                  sim_corrected: bool = False, run_curve: bool = True,
@@ -221,6 +236,7 @@ def build_report(df: pd.DataFrame, *, bounds=DEFAULT_BOUNDS,
         "conditional_on": "conditional on the declared unit and "
                           "replicate definitions",
         "gating_mode": gate["gating_mode"],
+        "shape_complements": shape_complements(y_real, y_sim),
     }
     report = {
         "tool": "spreadgate",
@@ -481,6 +497,7 @@ def build_f1_report(df: pd.DataFrame, *,
         "conditional_on": "conditional on the declared unit and "
                           "replicate definitions",
         "gating_mode": gate["gating_mode"],
+        "shape_complements": _f1_shape(df),
     }
     if f1["status"] == "refused":
         verdict_block["refusal"] = f1["refusal"]
@@ -598,6 +615,20 @@ def _fmt(x):
     return str(x)
 
 
+def _shape_lines(vb):
+    shape = vb.get("shape_complements")
+    if not shape:
+        return ["shape complements: not available (no real "
+                "unit rows in this mode)"]
+    return [
+        "shape complements (descriptive only, mean-centred, "
+        "not a gate): "
+        f"Wasserstein {_fmt(shape['wasserstein'])} "
+        f"({_fmt(shape['wasserstein_per_real_sd'])} per real SD), "
+        f"energy {_fmt(shape['energy'])} "
+        f"({_fmt(shape['energy_per_real_sd'])} per real SD)"]
+
+
 def _render_f1_markdown(report: dict) -> str:
     vb = report["verdict_block"]
     cs = vb["correction_status"]
@@ -635,6 +666,7 @@ def _render_f1_markdown(report: dict) -> str:
         f"replicate scope: {vb['replicate_scope']}",
         f"gate level: {vb['gate_level']}",
         f"gating mode: {vb['gating_mode']}",
+        *_shape_lines(vb),
         vb["conditional_on"],
         "imputed cells: " + ", ".join(
             f"{side}={_fmt(f1['components'][side].get('n_imputed_cells', 0))} "
@@ -681,6 +713,52 @@ def _render_f1_markdown(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _render_subgroups_markdown(report: dict) -> str:
+    pooled = report["pooled"]["verdict_block"]
+    lines = [
+        "# spreadgate report (subgroups)",
+        "",
+        f"subgroup column: {report['by']} "
+        f"({report['n_subgroups']} subgroups, all shown)",
+        f"pooled verdict: {pooled['verdict']} "
+        + (f"(ratio {_fmt(pooled['ratio'])}, 90% CI "
+           f"[{_fmt(pooled['ci90_ratio'][0])}, "
+           f"{_fmt(pooled['ci90_ratio'][1])}], bounds "
+           f"[{_fmt(report['bounds'][0])}, "
+           f"{_fmt(report['bounds'][1])}])"
+           if pooled.get("ratio") is not None
+           else "(no ratio; see pooled report)"),
+        report["relationship"],
+        "",
+        "| subgroup | verdict | ratio [90% CI] | units "
+        "real/sim | share real/sim | mean diff (descriptive) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for row in report["summary"]:
+        ratio = ("-" if row["ratio"] is None else
+                 f"{_fmt(row['ratio'])} "
+                 f"[{_fmt(row['ci90_ratio'][0])}, "
+                 f"{_fmt(row['ci90_ratio'][1])}]")
+        md = row["mean_difference_sim_minus_real"]
+        mean_diff = "-" if md is None else _fmt(round(md, 3))
+        lines.append(
+            f"| {row['subgroup']} | {row['verdict']} | {ratio} "
+            f"| {row['n_units']['real']}/{row['n_units']['sim']} "
+            f"| {_fmt(round(row['share']['real'], 3))}/"
+            f"{_fmt(round(row['share']['sim'], 3))} "
+            f"| {mean_diff} |")
+        if row["reason"]:
+            lines.append(f"  - {row['subgroup']}: {row['reason']}")
+    lines += ["",
+              "verdict counts: " + ", ".join(
+                  f"{k}={v}" for k, v in
+                  sorted(report["counts"].items())),
+              report["multiplicity_note"],
+              report["scope_note"],
+              report["what_this_does_not_check"] or ""]
+    return "\n".join(lines) + "\n"
+
+
 def render_markdown(report: dict) -> str:
     """Render a report dict as a short markdown document.
 
@@ -719,6 +797,8 @@ def render_markdown(report: dict) -> str:
     >>> text.splitlines()[0]
     '# spreadgate report'
     """
+    if report.get("stage") == "subgroups":
+        return _render_subgroups_markdown(report)
     if report.get("stage") == "f1":
         return _render_f1_markdown(report)
     if report.get("stage") == "planner":
@@ -741,6 +821,7 @@ def render_markdown(report: dict) -> str:
         f"replicate scope: {vb['replicate_scope']}",
         f"gate level: {vb['gate_level']}",
         f"gating mode: {vb['gating_mode']}",
+        *_shape_lines(vb),
         vb["conditional_on"],
         "",
         "## Spreads (uncorrected, one-draw mode)",

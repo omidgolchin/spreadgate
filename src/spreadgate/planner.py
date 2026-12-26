@@ -96,7 +96,7 @@ target - 0.05 and centre target - 0.05, capped at 12 (8 in quick mode), or the
 highest-analytic designs when none qualifies; the design
 table lists the simulated shortlist. The recommendation is
 the cheapest shortlisted design whose simulated assurance
-reaches the target (default 0.80) and — when the pilot's
+reaches the averaged target (default 0.70) and — when the pilot's
 90% interval for the spread ratio crosses an equivalence
 bound — whose edge assurance also reaches it (draws
 centred at the bound nearer the pilot centre, the pilot
@@ -233,7 +233,7 @@ REPRICE_STUDIES_PER_DRAW = 1
 QUICK_REPRICE_N_DRAWS = 200
 QUICK_REPRICE_STUDIES_PER_DRAW = 1
 
-#: v0.6.0 redefinition (validation pending,
+#: v0.6.0 redefinition (validation failed its frozen bars,
 #: label experimental): headline averaged-assurance target and
 #: auxiliary centre filter. Confirmation on fresh draws must
 #: read at least target - CONFIRM_TOLERANCE with pooled
@@ -377,7 +377,7 @@ PROJECTION_NOTE = (
     "per 500 pilots, no judged cells): an 0.80 target on "
     "averaged assurance is near-unreachable at realistic "
     "pilot sizes and the band-edge gate double-counted "
-    "the averaging. v0.6.0 (validation pending, still "
+    "the averaging. v0.6.0 (validation failed, still "
     "experimental) redefines the rule: cheapest design "
     "with averaged assurance at least 0.70 (headline: "
     "about 7 in 10 decisive — plan a top-up) and centre "

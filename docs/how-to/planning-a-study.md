@@ -39,7 +39,7 @@ planner reports:
   (`cost_per_unit`, `cost_per_draw`).
 
 The cheapest design whose assurance reaches your target
-(default 0.80) is marked as the recommendation, with
+(default averaged 0.70) is marked as the recommendation, with
 `recommendation_label: "experimental"` in the document and an
 experimental status line in the rendering. When no grid design
 reaches the target, there is no recommendation: you get the

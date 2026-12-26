@@ -44,6 +44,8 @@ test = ["pytest"]
 dev = ["pytest", "ruff", "pre-commit"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
 cli = ["pyarrow"]
+plot = ["matplotlib"]
+stats = ["statsmodels"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -26,6 +26,7 @@ import sys
 import pandas as pd
 
 from .contract import Refusal
+from .integration import attach_provenance
 from .planner import plan_study, render_planner_markdown
 from .report import (
     build_f1_report,
@@ -37,6 +38,7 @@ from .report import (
 EXIT_OK = 0
 EXIT_USAGE = 2
 EXIT_REFUSAL = 3
+EXIT_FAIL_ON = 4
 
 
 class UsageError(Exception):
@@ -142,11 +144,19 @@ def _cmd_check(args) -> int:
     except Refusal as refusal:
         return _print_refusal(refusal, args.json)
     if args.json:
-        print(to_json(report))
+        print(to_json(attach_provenance(
+            report, df, seed=20261205,
+            config={"command": "check",
+                    "scope": getattr(args, "scope", None),
+                    "fail_on": getattr(args, "fail_on", None)
+                    or []})))
     else:
         print(render_markdown(report), end="")
-    if report["verdict_block"]["verdict"] == "refused":
+    verdict = report["verdict_block"]["verdict"]
+    if verdict == "refused":
         return EXIT_REFUSAL
+    if verdict in (getattr(args, "fail_on", None) or []):
+        return EXIT_FAIL_ON
     return EXIT_OK
 
 
@@ -158,7 +168,13 @@ def _cmd_gate(args) -> int:
         return _print_refusal(refusal, args.json)
     vb = report["verdict_block"]
     if args.json:
-        print(to_json(report))
+        print(to_json(attach_provenance(
+            report, df, seed=20261205,
+            config={"command": "gate",
+                    "band": list(args.band),
+                    "scope": getattr(args, "scope", None),
+                    "fail_on": getattr(args, "fail_on", None)
+                    or []})))
     else:
         cs = vb["correction_status"]
         lines = [
@@ -182,6 +198,8 @@ def _cmd_gate(args) -> int:
         print("\n".join(lines))
     if vb["verdict"] == "refused":
         return EXIT_REFUSAL
+    if vb["verdict"] in (getattr(args, "fail_on", None) or []):
+        return EXIT_FAIL_ON
     return EXIT_OK
 
 
@@ -234,6 +252,13 @@ def _add_input_args(parser):
     parser.add_argument("--json", action="store_true",
                         help="print the JSON document instead of "
                              "the markdown rendering")
+    parser.add_argument("--fail-on", action="append",
+                        choices=["refine", "abstain"],
+                        metavar="VERDICT",
+                        help="opt-in pipeline gate: exit 4 when "
+                             "the verdict is VERDICT (repeat "
+                             "for both); default exit contract "
+                             "unchanged")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -247,7 +272,8 @@ def build_parser() -> argparse.ArgumentParser:
                "(abstain and descriptive_only are answers, not "
                "errors); 2 = usage or input error (the message "
                "names the problem); 3 = the package refused "
-               "(code + reason).")
+               "(code + reason); 4 = opt-in --fail-on verdict "
+               "matched.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_check = sub.add_parser(
