@@ -136,10 +136,26 @@ def test_panel_out_of_spec_and_mean_band():
     # narrower sim understates out-of-spec fraction
     assert panel["spec"]["fraction_diff_sim_minus_real"] < 0
     tost = panel["mean"]["tost"]
-    # statsmodels optional: either a p-value or graceful absence
+    # statsmodels optional: graceful absence without it;
+    # with it (CI stats-extra job) the real TOST must run
+    # and, means equal by construction, declare equivalence
+    # inside the declared +/-0.2 band.
     assert tost["available"] in (True, False)
+    try:
+        import statsmodels  # noqa: F401
+    except ImportError:
+        pass
+    else:
+        # Present statsmodels must mean a real TOST ran;
+        # a broken ttost_ind import must not hide behind
+        # the graceful-absence branch.
+        assert tost["available"] is True, tost
     if not tost["available"]:
         assert "statsmodels" in tost["reason"]
+    else:
+        assert 0.0 <= tost["pvalue"] <= 1.0
+        assert tost["equivalent_at_0.05"] is True
+        assert tost["band"] == [-0.2, 0.2]
     with pytest.raises(ValueError, match="spec_limits"):
         complete_picture_panel(real, sim, spec_limits=(13, 7))
 

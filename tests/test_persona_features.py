@@ -328,3 +328,122 @@ def test_tail_above_side_rendered_and_string_args_refuse():
     with pytest.raises(sg.Refusal):
         sg.tail_panel([1.0, 2.0], [1.0, 2.0],
                       thresholds="8")
+
+
+def _crossed_frame(seed=42):
+    # Known crossed design: machine variance 4 (SD 2),
+    # batch variance 1 (SD 1), residual variance 2.25
+    # (SD 1.5); 8 machines x 10 batches x 6 reps, real+sim.
+    rng = np.random.default_rng(seed)
+    rows = []
+    for source, scale in (("real", 1.0), ("sim", 0.8)):
+        machine_effect = {m: rng.normal(0, 2 * scale)
+                          for m in range(8)}
+        batch_effect = {b: rng.normal(0, 1 * scale)
+                        for b in range(10)}
+        for m in range(8):
+            for b in range(10):
+                for _ in range(6):
+                    rows.append(
+                        (source, f"M{m}", f"B{b}",
+                         10 + machine_effect[m]
+                         + batch_effect[b]
+                         + rng.normal(0, 1.5)))
+    return pd.DataFrame(rows, columns=["source", "machine",
+                                       "batch", "value"])
+
+
+def test_variance_mixedlm_real_fit_known_design():
+    # Exercises the real statsmodels MixedLM path; skipped
+    # only when the optional stats extra is absent. CI runs
+    # this in the stats-extra job so it cannot rot silently.
+    pytest.importorskip("statsmodels")
+    rep = sg.variance_allocation(
+        _crossed_frame(), factors=["machine", "batch"])
+    joint = rep["sides"]["real"]["joint_model"]
+    assert joint["available"] is True, joint
+    assert joint["converged"] is True
+    assert joint["missing_components"] == []
+    machine = joint["components"]["machine"]
+    batch = joint["components"]["batch"]
+    # True variances 4 / 1 / 2.25; REML on 8x10 levels is
+    # noisy, so tolerances are wide but would catch a
+    # missing, swapped or zero component.
+    assert machine["variance"] == pytest.approx(4.0, abs=1.5)
+    assert batch["variance"] == pytest.approx(1.0, abs=0.75)
+    assert joint["residual_variance"] == pytest.approx(
+        2.25, abs=0.75)
+    assert machine["at_boundary"] is False
+    shares = (machine["share_of_total"]
+              + batch["share_of_total"]
+              + joint["residual_share_of_total"])
+    assert shares == pytest.approx(1.0)
+    assert machine["share_of_total"] > \
+        batch["share_of_total"]
+    json.loads(json.dumps(rep))
+
+
+def test_variance_mixedlm_single_factor_and_names():
+    pytest.importorskip("statsmodels")
+    df = _crossed_frame()
+    single = sg.variance_allocation(
+        df, factors=["machine"])["sides"]["real"][
+            "joint_model"]
+    assert single["available"] is True, single
+    assert set(single["components"]) == {"machine"}
+    assert single["components"]["machine"]["variance"] == \
+        pytest.approx(4.0, abs=1.5)
+    renamed = df.rename(columns={"machine": "machine id",
+                                 "batch": "batch-id",
+                                 "value": "val ue"})
+    joint = sg.variance_allocation(
+        renamed, factors=["machine id", "batch-id"],
+        value_column="val ue")["sides"]["real"][
+            "joint_model"]
+    assert joint["available"] is True, joint
+    assert set(joint["components"]) == {"machine id",
+                                        "batch-id"}
+
+
+def test_variance_mixedlm_three_factors_not_swapped():
+    # statsmodels sorts variance-component names internally;
+    # with non-alphabetical factors[1:] a positional mapping
+    # swaps components. True variances: shift 1, machine 9,
+    # batch 0.25, residual 1.
+    pytest.importorskip("statsmodels")
+    rng = np.random.default_rng(7)
+    shift_effect = {s: rng.normal(0, 1) for s in range(6)}
+    machine_effect = {m: rng.normal(0, 3) for m in range(8)}
+    batch_effect = {b: rng.normal(0, 0.5) for b in range(10)}
+    rows = []
+    for s in range(6):
+        for m in range(8):
+            for b in range(10):
+                for _ in range(3):
+                    rows.append(
+                        ("real", f"S{s}", f"M{m}", f"B{b}",
+                         shift_effect[s] + machine_effect[m]
+                         + batch_effect[b]
+                         + rng.normal(0, 1)))
+    df = pd.DataFrame(rows, columns=["source", "shift",
+                                     "machine", "batch",
+                                     "value"])
+    joint = sg.variance_allocation(
+        df, factors=["shift", "machine", "batch"],
+        min_levels=5)["sides"]["real"]["joint_model"]
+    assert joint["available"] is True, joint
+    comps = joint["components"]
+    assert comps["machine"]["variance"] == \
+        pytest.approx(9.0, abs=5.5)
+    assert comps["batch"]["variance"] == \
+        pytest.approx(0.25, abs=0.5)
+    assert comps["machine"]["variance"] > \
+        4 * comps["batch"]["variance"]
+    # Scale invariance of the boundary flag (metres vs mm).
+    tiny = df.copy()
+    tiny["value"] = tiny["value"] * 1e-7
+    joint_tiny = sg.variance_allocation(
+        tiny, factors=["shift", "machine", "batch"],
+        min_levels=5)["sides"]["real"]["joint_model"]
+    assert joint_tiny["components"]["machine"][
+        "at_boundary"] is False

@@ -131,18 +131,26 @@ def _mixedlm(frame: pd.DataFrame, factors, value_column):
                           "descriptive one-way allocations "
                           "above are still reported."}
     work = frame.copy()
-    work["_const"] = 1.0
-    if any("'" in f for f in factors):
+    if any(any(ch in name for ch in "'\\\n\r")
+           for name in [value_column, *factors]):
         return {"available": False,
-                "reason": "a factor name contains a quote; "
+                "reason": "a column name contains a quote, "
+                          "backslash or newline; "
                           "the joint MixedLM formula cannot "
                           "name it safely. Rename the column "
                           "or use the descriptive allocations."}
     vc = {f: f"0 + C(Q('{f}'))" for f in factors[1:]}
     try:
-        model = sm.MixedLM(
-            work[value_column], work[["_const"]],
+        # vc_formula is only accepted by from_formula, and
+        # re_formula="1" is required for the grouping factor
+        # to get its own random-intercept variance; without
+        # it cov_re is empty and the first factor silently
+        # has no component. Verified against statsmodels
+        # 0.15.0 on a known crossed design.
+        model = sm.MixedLM.from_formula(
+            f"Q('{value_column}') ~ 1", work,
             groups=work[factors[0]],
+            re_formula="1",
             vc_formula=vc if vc else None)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -154,32 +162,39 @@ def _mixedlm(frame: pd.DataFrame, factors, value_column):
                 "reason": "MixedLM fit failed and is reported, "
                           f"not hidden: {type(exc).__name__}: "
                           f"{exc}"}
-    components = {}
-    raw_group = float(np.asarray(result.cov_re).ravel()[0])
-    components[factors[0]] = {
-        "variance": raw_group,
-        "at_boundary": bool(raw_group <= 1e-10),
-    }
+    # statsmodels sorts variance-component names internally,
+    # so result.vcomp is in model.exog_vc.names order, NOT
+    # caller order; map by name or 3+ factor components swap
+    # whenever factors[1:] is not alphabetical.
+    vc_names = list(getattr(
+        getattr(model, "exog_vc", None), "names", [])
+        or factors[1:])
     vcomp = getattr(result, "vcomp", None)
     vcomp_values = ([] if vcomp is None else
                     list(np.asarray(vcomp).ravel()))
+    by_name = {name: float(value) for name, value in
+               zip(vc_names, vcomp_values)}
+    components = {}
+    raw_group = float(np.asarray(result.cov_re).ravel()[0])
+    components[factors[0]] = {"variance": raw_group}
     missing_components = []
-    if len(vcomp_values) < len(factors) - 1:
-        missing_components = factors[1 + len(vcomp_values):]
-    if vcomp is not None:
-        for factor, value in zip(factors[1:],
-                                 vcomp_values):
-            value = float(value)
+    for factor in factors[1:]:
+        if factor in by_name:
             components[factor] = {
-                "variance": value,
-                "at_boundary": bool(value <= 1e-10),
-            }
+                "variance": by_name[factor]}
+        else:
+            missing_components.append(factor)
     residual = float(result.scale)
     total = residual + sum(c["variance"]
                            for c in components.values())
     for comp in components.values():
         comp["share_of_total"] = (
             comp["variance"] / total if total > 0 else None)
+        # Relative, not absolute: units (metres vs mm) must
+        # not flip the boundary flag.
+        comp["at_boundary"] = bool(
+            total <= 0
+            or comp["variance"] <= 1e-8 * total)
     converged = bool(getattr(result, "converged", False))
     return {
         "available": True,
@@ -360,23 +375,33 @@ def variance_allocation(df: pd.DataFrame, *, factors,
                     "reported" if alloc["reason"] is None
                     else "abstain_unidentified")
                 allocations[factor] = alloc
-                eligible.append(factor)
+                if alloc["status"] == "reported":
+                    eligible.append(factor)
         if not joint_model:
             joint = {"available": False,
                      "reason": "joint_model=False; descriptive "
                                "one-way allocations only."}
         elif not eligible:
             joint = {"available": False,
-                     "reason": "every factor is below "
-                               f"min_levels={min_levels}; no "
-                               "joint model is fit on weak "
-                               "components."}
+                     "reason": "no factor is eligible for "
+                               "the joint model (few levels "
+                               "or unidentified, per factor "
+                               "above); no joint model is "
+                               "fit on weak components."}
         else:
             joint = _mixedlm(frame, eligible, value_column)
             excluded = [f for f in factors
-                        if f not in eligible]
+                        if f not in eligible
+                        and allocations[f]["status"]
+                        == "abstain_few_levels"]
             if excluded:
                 joint["excluded_few_level_factors"] = excluded
+            unidentified = [f for f in factors
+                            if allocations[f]["status"]
+                            == "abstain_unidentified"]
+            if unidentified:
+                joint["excluded_unidentified_factors"] = \
+                    unidentified
         out_sides[side] = {
             "n": int(len(frame)),
             "factors": allocations,
@@ -441,5 +466,11 @@ def render_variance_allocation_markdown(report: dict) -> str:
                 "- excluded from joint model (few levels): "
                 + ", ".join(
                     joint["excluded_few_level_factors"]))
+        if joint.get("excluded_unidentified_factors"):
+            lines.append(
+                "- excluded from joint model "
+                "(unidentified): "
+                + ", ".join(
+                    joint["excluded_unidentified_factors"]))
         lines.append("")
     return "\n".join(lines) + "\n"
