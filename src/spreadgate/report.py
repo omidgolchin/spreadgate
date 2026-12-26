@@ -792,6 +792,16 @@ def render_markdown(report: dict) -> str:
     >>> text.splitlines()[0]
     '# spreadgate report'
     """
+    if report.get("stage") == "variance_allocation":
+        from .variance_allocation import (
+            render_variance_allocation_markdown)
+        return render_variance_allocation_markdown(report)
+    if report.get("stage") == "tail_panel":
+        from .tail_panel import render_tail_panel_markdown
+        return render_tail_panel_markdown(report)
+    if report.get("stage") == "battery":
+        from .battery import render_battery_markdown
+        return render_battery_markdown(report)
     if report.get("stage") == "subgroups":
         return _render_subgroups_markdown(report)
     if report.get("stage") == "f1":

@@ -8,6 +8,7 @@ F1, the seed-corrected spread estimator for replicate data,
 with its enforced replicate contract.
 """
 from . import datasets
+from .battery import battery_report, render_battery_markdown
 from .contract import (
            ALLOWED_SCOPES,
            ONE_DRAW_SCOPE,
@@ -43,6 +44,11 @@ from .report import (
 )
 from .shape import shape_complements
 from .subgroups import subgroup_report
+from .tail_panel import render_tail_panel_markdown, tail_panel
+from .variance_allocation import (
+           render_variance_allocation_markdown,
+           variance_allocation,
+)
 
 __version__ = "0.5.0"
 __all__ = ["datasets",
@@ -56,6 +62,10 @@ __all__ = ["datasets",
            "build_f1_report", "build_report", "render_markdown",
            "report", "to_json",
            "shape_complements", "plot_verdict", "subgroup_report",
+           "battery_report", "render_battery_markdown",
+           "variance_allocation",
+           "render_variance_allocation_markdown",
+           "tail_panel", "render_tail_panel_markdown",
            "validate_manufacturing_contract", "apply_sentinels",
            "complete_picture_panel", "render_panel_markdown",
            "attach_provenance", "deterministic_json",

@@ -16,6 +16,22 @@ follows Keep a Changelog; versions follow semantic versioning.
 
 
 ### Added
+- Diagnostics beside the verdict (no new
+  headline verdict, no new core dependency):
+  `battery_report(df, by=...)` gates every item x subgroup
+  cell, all cells shown including missing combinations,
+  verdict counts overall/per item/per subgroup, per-cell
+  intervals, no family verdict or familywise claim;
+  `variance_allocation(df, factors=[...])` allocates
+  variance across machine/batch/shift descriptively per side
+  (one-way method-of-moments components and shares, marginal
+  shares labelled non-additive), optional statsmodels MixedLM
+  crossed components with non-convergence and boundary
+  components surfaced, few-level factors abstain below
+  `min_levels=5`; `tail_panel(y_real, y_sim, ...)` shows
+  empirical quantiles, threshold tail fractions and observed
+  out-of-spec yield with Wilson intervals, thin tails
+  flagged, no fitted-tail capability, never a second gate.
 - `subgroup_report(df, by=...)`: pooled verdict plus the gate
   inside each subgroup, all subgroups shown, per-subgroup
   intervals (not simultaneous, no family verdict), small

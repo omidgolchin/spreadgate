@@ -98,3 +98,31 @@ Scope honestly: stochastic population validation. Deterministic
 single-asset physics twins, closed-loop control, clustered /
 temporal / multivariate verdicts are outside what the gate
 claims; it abstains loudly rather than guessing.
+
+## Where the variation lives, and the tails
+
+```python
+alloc = sg.variance_allocation(
+    df, factors=["machine", "batch", "shift"])
+print(sg.render_variance_allocation_markdown(alloc))
+
+tails = sg.tail_panel(real_values, sim_values,
+                      thresholds=[8.0, 12.0],
+                      spec_limits=(7.0, 13.0))
+print(sg.render_tail_panel_markdown(tails))
+```
+
+Variance allocation is descriptive, per side: one-way
+method-of-moments components and shares per factor (marginal
+shares do not add up across crossed factors), optional
+statsmodels MixedLM crossed components with non-convergence
+and boundary components surfaced, and factors with fewer
+than five levels (three shifts, say) abstain instead of
+reporting a weak component. The tail panel is empirical
+only: quantiles, threshold fractions and observed
+out-of-spec yield with Wilson intervals, thin tails flagged,
+no fitted-tail capability or PPM extrapolation, never a
+second gate. For item batteries across subgroups,
+`battery_report(df, by="segment",
+replicate_scope="seed_only")` shows every item x subgroup
+cell with verdict counts and no family verdict.

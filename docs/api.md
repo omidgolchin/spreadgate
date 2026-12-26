@@ -20,6 +20,18 @@ is internal.
 
 ::: spreadgate.subgroup_report
 
+::: spreadgate.battery_report
+
+::: spreadgate.render_battery_markdown
+
+::: spreadgate.variance_allocation
+
+::: spreadgate.render_variance_allocation_markdown
+
+::: spreadgate.tail_panel
+
+::: spreadgate.render_tail_panel_markdown
+
 ::: spreadgate.shape_complements
 
 ::: spreadgate.plot_verdict

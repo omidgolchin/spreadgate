@@ -285,6 +285,22 @@ band with the verdict on the figure (optional matplotlib:
 `pip install "spreadgate[plot]"`). A worked example on real
 data is in `examples/real_data_example.py`.
 
+Three diagnostics sit beside the verdict,
+none of them a second verdict. `battery_report(df,
+by="segment", replicate_scope="seed_only")` gates every
+item x subgroup cell and shows all of them, with verdict
+counts overall, per item and per subgroup; intervals are
+per-cell, there is no family verdict and no familywise
+claim. `variance_allocation(df, factors=["machine",
+"batch", "shift"])` says where variation lives, per side,
+descriptively (optional statsmodels MixedLM joint components
+via `spreadgate[stats]`; factors with fewer than five levels
+abstain rather than reporting a weak component).
+`tail_panel(real_values, sim_values, spec_limits=(7.0,
+13.0))` shows empirical quantiles, tail fractions and
+observed out-of-spec yield with intervals; thin tails are
+flagged and no fitted-tail capability is computed.
+
 ## Input
 
 One long table (a pandas DataFrame):
