@@ -44,7 +44,6 @@ nav:
       - Checking an LLM digital-twin survey: how-to/llm-digital-twin-survey.md
       - Agent-based / stochastic simulation output: how-to/simulation-output.md
       - Mixed numbers of draws per unit: how-to/mixed-draws.md
-      - Planning a study: how-to/planning-a-study.md
       - Choosing a band: how-to/choosing-a-band.md
       - Worked example on real data: how-to/real-data-example.md
       - Manufacturing / process twins: how-to/manufacturing-twins.md

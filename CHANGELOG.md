@@ -3,7 +3,17 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-26
+
+### Removed
+- The experimental study planner (`plan_study`, `plan_stage2`,
+  `render_planner_markdown`, and the `spreadgate plan` CLI
+  command) is removed. Its recommendation failed frozen
+  validation bars near the band edge (see VALIDATION.md);
+  the core gate is unchanged. Anyone depending on it can pin
+  `spreadgate==0.4.2`. Validation history is kept in
+  VALIDATION.md and tests/recovery/RESULTS.md.
+
 
 ### Added
 - `subgroup_report(df, by=...)`: pooled verdict plus the gate

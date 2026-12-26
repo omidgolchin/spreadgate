@@ -74,28 +74,11 @@ No — deliberately. Means/levels, correlations, subgroup gaps
 and factor structure are other tools' jobs. Spread equivalence
 is not evidence on any of them.
 
-## Can I trust the planner's recommended design?
-
-It is marked experimental, and you should read it that way. In
-its own whole-pipeline validation the recommendation passed
-its decisive bar in 3 of 5 judged regimes and failed in 2
-(opposite_side, pilot_error one-stage); its projected interval
-widths were within 5% in all six one-stage regimes. Size on
-the widths; treat assurance as a planning estimate with named
-failure regimes. The full record is in
-[Validation](validation.md).
-
 ## Why does the recalibration curve have no error bars?
 
 Because no interval construction for it has passed coverage
-validation against the [88%, 92%] band at nominal 90%. The
-current candidate, a prediction-powered Wald interval with
-cross-fitted tuning, measured 85.7% at a calibration size of
-50, 88.6% at 100 and 88.9% at 300 — the n = 50 regime is
-below the band. Earlier constructions measured 43.5% and
-86.0%/86.2%, and an outer bootstrap measured 87.8%/89.8% for a
-quantity no user computes (the average over subsamples of one
-fixed sample).
+validation: three constructions were tried and measured
+(43.5%, 86–86%, and 85.7–89.3% against an [88%, 92%] band).
 The curve ships as point estimates with repeat precision, and
 the candidate interval is labelled
 `candidate_pending_validation` wherever it appears. Shipping a

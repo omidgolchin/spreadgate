@@ -5,12 +5,7 @@ Surface: one entry point, ``report(df, mode=...)``; the F3
 recalibration curve (rectified variance) for paired one-draw data;
 the honest one-draw mode; the directional spread equivalence gate;
 F1, the seed-corrected spread estimator for replicate data,
-with its enforced replicate contract; and the study planner
-(``plan_study`` / ``plan_stage2``), which projects units x
-draws for a decisive verdict from a pilot: analytic
-influence-function interval widths, and assurance — the
-decisive probability simulated through the shipped gate and
-averaged over the ratios the pilot cannot rule out.
+with its enforced replicate contract.
 """
 from . import datasets
 from .contract import (
@@ -38,7 +33,6 @@ from .manufacturing import (
            render_panel_markdown,
            validate_manufacturing_contract,
 )
-from .planner import plan_stage2, plan_study, render_planner_markdown
 from .plot import plot_verdict
 from .report import (
            build_f1_report,
@@ -50,7 +44,7 @@ from .report import (
 from .shape import shape_complements
 from .subgroups import subgroup_report
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 __all__ = ["datasets",
            "ALLOWED_SCOPES", "ONE_DRAW_SCOPE", "Refusal",
            "validate_replicate_scope",
@@ -59,7 +53,6 @@ __all__ = ["datasets",
            "affine_rescaling",
            "recalibration_curve", "rectified_variance", "DEFAULT_BOUNDS",
            "decide_gate", "spread_gate",
-           "plan_study", "plan_stage2", "render_planner_markdown",
            "build_f1_report", "build_report", "render_markdown",
            "report", "to_json",
            "shape_complements", "plot_verdict", "subgroup_report",

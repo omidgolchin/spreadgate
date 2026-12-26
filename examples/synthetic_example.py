@@ -10,10 +10,10 @@ Three small tables ship in examples/data/:
 - replicates.csv: 200 units x 5 replicate draws per side, so the
   F1 seed correction has something to separate.
 - pilot.csv: 250 units x 5 replicate draws per side, drawn for
-  the README quickstart's planner example (seed 20261207;
+  an example table (seed 20261207;
   tau_real = 1.00, tau_sim = 0.95, per-draw noise SD 0.80 on
   both sides) — a pilot whose read sits near the truth with
-  modest seed noise, so the planner can price a decisive
+  modest seed noise
   design for it.
 """
 from pathlib import Path

@@ -66,14 +66,6 @@ is internal.
 
 ::: spreadgate.affine_rescaling
 
-## Study planner (experimental)
-
-::: spreadgate.plan_study
-
-::: spreadgate.plan_stage2
-
-::: spreadgate.render_planner_markdown
-
 ## Sufficient statistics
 
 ::: spreadgate.aggregate

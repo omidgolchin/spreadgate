@@ -390,6 +390,8 @@ it.
 
 ## Study planner validation (v0.5.0 collapse; v0.6.0 redefinition)
 
+Planner removed in 0.5.0; this record is kept as history.
+
 v0.5.0 (3,000 replications, frozen bars pushed before code
 and run): recommendations collapsed to 0-12 per 500 pilots
 in every regime, so no cell reached the 50-recommendation

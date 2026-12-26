@@ -54,10 +54,6 @@ unit × draw), spreadgate answers three questions:
    spread is too narrow or too wide), or a computed **abstain**
    when the data cannot decide. When the data cannot support any
    estimate, it **refuses**, with a code that says why.
-3. **How much data would a decisive answer take?** From a pilot,
-   a study planner projects units × draws designs (experimental —
-   see the status table).
-
 ## Install
 
 ```
@@ -128,27 +124,6 @@ with bias directions, plus — when the same units appear on both
 sides — a recalibration curve showing how much paired real data
 a correction would need. One-draw data never produces a gate
 verdict; there is nothing to correct with.
-
-Optional second step — planning (experimental). Three small
-example tables ship inside the package, so this runs as-is after
-install:
-
-```python
-import spreadgate as sg
-from spreadgate.datasets import load_example
-
-pilot = load_example("pilot")   # bundled pilot: 250 units x 5 draws
-plan = sg.plan_study(pilot, replicate_scope="seed_only", quick=True,
-                     n_grid=(100, 200, 400), r_grid=(5, 10))
-print(sg.render_planner_markdown(plan))
-```
-
-On this reduced grid the call takes seconds and recommends
-400 units × 5 draws at an assurance of 0.82 (Monte Carlo SE
-0.07). Drop the grid arguments for the full search — that takes
-minutes even in quick mode, and every call prints its own
-runtime. The recommendation is marked experimental in the
-output; see the planner section below for why.
 
 ![The gate on the bundled replicates example: corrected ratio 0.77, 90% CI [0.65, 0.89], against the equivalence band [0.80, 1.25]. The interval straddles the lower bound, so the gate abstains.](https://raw.githubusercontent.com/omidgolchin/spreadgate/main/docs/assets/gate_interval.svg)
 
@@ -227,26 +202,6 @@ reason: 90% CI straddles an equivalence bound.
 conditional on the declared unit and replicate definitions
 ```
 
-`plan` sizes a study from a pilot (experimental — see the
-planner section):
-
-```
-PILOT=$(python -c "from spreadgate.datasets import example_path; print(example_path('pilot'))")
-spreadgate plan --pilot "$PILOT" --scope seed_only --quick \
-    --n-grid 100,200,400 --r-grid 5,10
-```
-
-```
-# spreadgate study planner
-…
-## Recommended design
-recommendation status: experimental — the planner failed 2 of the 5 judged setups in its v0.3.0 validation; the projected widths are the more reliable output (see the projection note below)
-target decisive probability (assurance): 0.8
-collect n_units 400 per side x R 5 draws per unit
-assurance (decisive probability averaged over the pilot's uncertainty): 0.82 (Monte Carlo SE 0.069602)
-…
-```
-
 Exit codes: 0 for an answer (abstain and descriptive-only are
 answers), 2 for usage/input errors naming the column at fault,
 3 for refusals, with their code. See the
@@ -284,7 +239,6 @@ abstains there — never shipped with a weakened interval.
 | One-draw report (`mode="one_draw"`) | **validated as descriptive only** | ratio + bias directions; never gates, by construction |
 | F3 recalibration curve (paired one-draw) | **partial** | point estimates ship; intervals are withheld — no construction has passed coverage validation yet |
 | Reference-summary mode (real side as published SD + n) | **validated in the tested regime** | the interval measured 89.3% coverage at nominal 90% (M = 4000, fresh seeds; reference n = 400, sim 200 units x R = 5), inside the [88%, 92%] band; small reference samples are outside the measurement |
-| Study planner (`plan_study` / `plan_stage2`) | **experimental** | shipped in full, but its recommendation failed 2 of 5 judged setups in its own validation; projected widths are the more reliable output |
 
 ## Verdicts and refusal codes
 
@@ -330,29 +284,6 @@ band with the verdict on the figure (optional matplotlib:
 `pip install "spreadgate[plot]"`). A worked example on real
 data is in `examples/real_data_example.py`.
 
-## Planning a study (experimental)
-
-`plan_study(pilot, replicate_scope="seed_only")` takes a pilot
-with replicates and projects, over a grid of units × draws
-designs, the 90% interval width and the probability of a
-decisive verdict. That probability is *assurance*: the decisive
-share averaged over the ratios the pilot cannot rule out, with
-studies simulated from the pilot's fitted components and read
-by the shipped gate itself — never priced at a single
-pilot-derived ratio, which is how the three earlier pricing
-rules (v0.2.0–v0.2.2) each failed their validations. The
-cheapest design whose averaged assurance reaches your
-target (default 0.70, with a centre filter at 0.80) is
-the recommendation, with a wrong-verdict probability
-alongside; `plan_stage2` re-plans after a half-size first stage.
-**The recommendation is experimental**: in the v0.3.0
-validation it failed the decisive bar in 2 of 5 judged setups
-(opposite_side and pilot_error — small or cross-band pilots),
-and near_edge recommended too rarely to judge. The projected
-interval widths are the more reliable output. Full history and
-numbers:
-[VALIDATION.md](https://github.com/omidgolchin/spreadgate/blob/main/VALIDATION.md).
-
 ## Input
 
 One long table (a pandas DataFrame):
@@ -380,7 +311,6 @@ refuses and reports the counts.
 | One draw per unit, same units on both sides (paired) | `report(df, mode="one_draw")` | Descriptive spread ratio + the F3 recalibration curve |
 | One draw per unit, different units (unpaired) | `report(df, mode="one_draw")` | Descriptive spread ratio; the curve is skipped with a note (it needs pairing) |
 | Replicate draws per unit (seeds / reruns) | `report(df, mode="replicates", replicate_scope=...)` | F1: seed-corrected spread + the gate |
-| A pilot with replicates, and the question is how much data a decisive verdict needs | `plan_study(pilot, replicate_scope="seed_only")` | A table of units × draws designs with projected interval widths and decisive probabilities, and the cheapest design at your target (the recommendation is experimental — see the planner section) |
 | Real side exists only as a published SD and n | `build_f1_report(df_sim, replicate_scope=..., reference_sd=..., reference_n=...)` | F1 against the reference summary; the interval is coverage-validated in the tested regime shape (see [VALIDATION.md](https://github.com/omidgolchin/spreadgate/blob/main/VALIDATION.md)) |
 
 Any replicate-using path requires an explicit `replicate_scope`

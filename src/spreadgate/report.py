@@ -590,10 +590,7 @@ def to_json(report: dict) -> str:
     Parameters
     ----------
     report : dict
-        A report or planner document from :func:`report`,
-        :func:`build_report`, :func:`build_f1_report`,
-        :func:`spreadgate.plan_study` or
-        :func:`spreadgate.plan_stage2`.
+        A report document.
 
     Returns
     -------
@@ -772,9 +769,7 @@ def render_markdown(report: dict) -> str:
     ----------
     report : dict
         A report document from :func:`report`, :func:`build_report`
-        or :func:`build_f1_report` (planner documents render via
-        :func:`spreadgate.render_planner_markdown`, which this
-        function also dispatches to).
+        or :func:`build_f1_report`.
 
     Returns
     -------
@@ -801,9 +796,6 @@ def render_markdown(report: dict) -> str:
         return _render_subgroups_markdown(report)
     if report.get("stage") == "f1":
         return _render_f1_markdown(report)
-    if report.get("stage") == "planner":
-        from .planner import render_planner_markdown
-        return render_planner_markdown(report)
     vb = report["verdict_block"]
     cs = vb["correction_status"]
     lines = [

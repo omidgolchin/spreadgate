@@ -27,7 +27,6 @@ import pandas as pd
 
 from .contract import Refusal
 from .integration import attach_provenance
-from .planner import plan_study, render_planner_markdown
 from .report import (
     build_f1_report,
     build_report,
@@ -203,41 +202,6 @@ def _cmd_gate(args) -> int:
     return EXIT_OK
 
 
-def _int_list(text: str) -> list:
-    try:
-        return [int(x) for x in text.split(",") if x.strip()]
-    except ValueError:
-        raise argparse.ArgumentTypeError(
-            f"expected a comma-separated list of integers, "
-            f"got {text!r}") from None
-
-
-def _cmd_plan(args) -> int:
-    df = _normalize(_read_table(args.pilot), args.pilot)
-    if "source" not in df.columns:
-        raise UsageError(
-            f"{args.pilot}: missing column 'source' (values "
-            "'real'/'sim')")
-    kwargs = {"replicate_scope": args.scope, "quick": args.quick,
-              "target_decisive": args.target}
-    if args.n_grid:
-        kwargs["n_grid"] = args.n_grid
-    if args.r_grid:
-        kwargs["r_grid"] = args.r_grid
-    if args.draws:
-        kwargs["n_draws"] = args.draws
-    if args.studies:
-        kwargs["n_sim"] = args.studies
-    try:
-        plan = plan_study(df, **kwargs)
-    except Refusal as refusal:
-        return _print_refusal(refusal, args.json)
-    if args.json:
-        print(json.dumps(plan, indent=2, sort_keys=True))
-    else:
-        print(render_planner_markdown(plan), end="")
-    return EXIT_OK
-
 
 def _add_input_args(parser):
     parser.add_argument("file", help="long table (CSV or "
@@ -266,9 +230,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="spreadgate",
         description="Does a simulated population reproduce how "
                     "much real units differ? Seed-corrected "
-                    "spread, an equivalence gate on spread, and "
-                    "a study planner.",
-        epilog="exit codes: 0 = a report/plan was produced "
+                    "spread and an equivalence gate on spread.",
+        epilog="exit codes: 0 = a report was produced "
                "(abstain and descriptive_only are answers, not "
                "errors); 2 = usage or input error (the message "
                "names the problem); 3 = the package refused "
@@ -292,38 +255,6 @@ def build_parser() -> argparse.ArgumentParser:
                              "--band 0.8 1.25")
     p_gate.set_defaults(func=_cmd_gate)
 
-    p_plan = sub.add_parser(
-        "plan", help="plan a study from a pilot (experimental: "
-                     "the recommendation failed 2 of 5 judged "
-                     "setups in validation; widths are the more "
-                     "reliable output)")
-    p_plan.add_argument("--pilot", required=True, metavar="FILE",
-                        help="pilot table (CSV or Parquet) with "
-                             "replicates on both sides")
-    p_plan.add_argument("--quick", action="store_true",
-                        help="fewer simulations (wider Monte "
-                             "Carlo SEs, printed)")
-    p_plan.add_argument("--scope", metavar="SCOPE",
-                        help="replicate-scope declaration "
-                             "('seed_only')")
-    p_plan.add_argument("--target", type=float, default=0.70,
-                        help="target averaged assurance "
-                             "(headline), default 0.70; "
-                             "centre filter fixed at 0.80")
-    p_plan.add_argument("--n-grid", type=_int_list, metavar="LIST",
-                        help="candidate units per side, comma-"
-                             "separated (default: the full grid)")
-    p_plan.add_argument("--r-grid", type=_int_list, metavar="LIST",
-                        help="candidate draws per unit, comma-"
-                             "separated (default: the full grid)")
-    p_plan.add_argument("--draws", type=int, metavar="N",
-                        help="assurance draws per design")
-    p_plan.add_argument("--studies", type=int, metavar="N",
-                        help="simulated studies per draw")
-    p_plan.add_argument("--json", action="store_true",
-                        help="print the JSON document instead of "
-                             "the markdown rendering")
-    p_plan.set_defaults(func=_cmd_plan)
     return parser
 
 

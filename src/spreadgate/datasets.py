@@ -13,7 +13,7 @@ immediately after ``pip install spreadgate`` with no download:
   against the [0.80, 1.25] band).
 - ``"pilot"``: 250 units x 5 replicate draws per side
   (tau_real = 1.00, tau_sim = 0.95, per-draw noise SD 0.80 on
-  both sides), drawn so the study planner can price a decisive
+  both sides), drawn as a generic replicates example
   design for it.
 
 These are synthetic teaching tables, not study data; nothing in

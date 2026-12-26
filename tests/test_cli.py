@@ -2,7 +2,7 @@
 bad-schema paths, with the documented exit codes (0 success,
 2 usage/input error, 3 refusal).
 
-The CLI is a thin shell over the report/planner builders, so
+The CLI is a thin shell over the report builders, so
 these tests pin the shell's own behaviour: column-name mapping
 (unit/draw as well as unit_id/replicate), --real-file, --json,
 --band, and the exit-code contract.
@@ -16,9 +16,6 @@ import pytest
 from spreadgate.cli import main
 
 DATA = Path(__file__).resolve().parents[1] / "examples" / "data"
-
-PLAN_ARGS = ["--quick", "--n-grid", "100,200,400", "--r-grid",
-             "5,10", "--draws", "5", "--studies", "5"]
 
 
 def test_check_replicates_success(capsys):
@@ -136,25 +133,5 @@ def test_gate_json(capsys):
     assert doc["verdict_block"]["bounds"] == [0.8, 1.25]
 
 
-def test_plan_success_marks_experimental(capsys):
-    code = main(["plan", "--pilot", str(DATA / "pilot.csv"),
-                 "--scope", "seed_only"] + PLAN_ARGS)
-    out = capsys.readouterr().out
-    assert code == 0
-    assert "experimental" in out
 
 
-def test_plan_json(capsys):
-    code = main(["plan", "--pilot", str(DATA / "pilot.csv"),
-                 "--scope", "seed_only", "--json"] + PLAN_ARGS)
-    doc = json.loads(capsys.readouterr().out)
-    assert code == 0
-    assert doc["recommendation_label"] == "experimental"
-
-
-def test_plan_missing_scope_is_refusal(capsys):
-    code = main(["plan", "--pilot", str(DATA / "pilot.csv")]
-                + PLAN_ARGS)
-    err = capsys.readouterr().err
-    assert code == 3
-    assert "A8" in err

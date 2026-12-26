@@ -41,14 +41,7 @@ Rules that are easy to get wrong:
    unless the user states the side was seed-corrected outside
    the package. The flags are caller assertions; the package
    labels them as such and withholds `accept` on them.
-5. **The planner is experimental.** `plan_study` output carries
-   `recommendation_label: "experimental"`; its recommendation
-   failed 2 of 5 judged setups in validation. Present the
-   projected widths as the reliable output and the
-   recommendation as a planning estimate. A full-mode call
-   takes minutes — use `quick=True` or smaller grids for
-   interactive work, and say which you used.
-6. **JSON is the same document as the rendering.**
+5. **JSON is the same document as the rendering.**
    `sg.to_json(report)` and `sg.render_markdown(report)` carry
    identical (rounded) numbers; use JSON for downstream logic,
    markdown for humans.
@@ -58,10 +51,9 @@ Rules that are easy to get wrong:
 ```
 spreadgate check data.csv --scope seed_only --json
 spreadgate gate data.csv --band 0.8 1.25 --scope seed_only --json
-spreadgate plan --pilot pilot.csv --scope seed_only --quick --json
 ```
 
-Exit codes: 0 = a report/plan was produced (abstain and
+Exit codes: 0 = a report was produced (abstain and
 descriptive_only included); 2 = usage/input error (the message
 names the column at fault); 3 = refusal (the JSON body carries
 `status: "refused"`, `code`, `reason`). Branch on the exit code

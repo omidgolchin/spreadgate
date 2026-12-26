@@ -28,10 +28,6 @@ answers three questions:
    default — and returns **accept**, **refine**, or a computed
    **abstain**. When the data cannot support any estimate, it
    **refuses**, with a code that says why.
-3. **How much data would a decisive answer take?** A study
-   planner projects units × draws designs from a pilot
-   (experimental — see [Validation](validation.md)).
-
 ```python
 import spreadgate as sg
 from spreadgate.datasets import load_example
@@ -41,12 +37,11 @@ report = sg.report(df, mode="replicates", replicate_scope="seed_only")
 print(sg.render_markdown(report))
 ```
 
-![Three tables, three verdicts. Bundled pilot: corrected spread ratio 1.02, 90% CI [0.90, 1.15]: accept. Bundled replicates: 0.77 [0.65, 0.89], straddles the lower bound: abstain. README quickstart: 0.72 [0.66, 0.79], below the band: refine.](assets/verdicts.svg)
+![The gate on the bundled replicates example: corrected ratio 0.77, 90% CI [0.65, 0.89], against the equivalence band [0.80, 1.25]. The interval straddles the lower bound, so the gate abstains.](assets/gate_interval.svg)
 
-*Three tables, three verdicts against the band [0.80, 1.25]. The
-example above is the middle row: corrected ratio 0.77, 90% CI
+*The bundled example abstains: corrected ratio 0.77, 90% CI
 [0.65, 0.89] — the interval straddles the lower bound, so the
-data cannot decide at that sample size, and the package says so
+data cannot decide at that sample size. The package says so
 instead of forcing a verdict.*
 
 ## Status at a glance
@@ -57,7 +52,6 @@ instead of forcing a verdict.*
 | One-draw report | **validated as descriptive only** — never gates |
 | F3 recalibration curve | **partial** — point estimates ship; intervals withheld |
 | Reference-summary mode | **validated in the tested regime** — 89.3% coverage at M = 4000 (reference n = 400, sim 200 x 5) |
-| Study planner | **experimental** — failed 2 of 5 judged setups; widths are the more reliable output |
 
 ## Where to next
 
