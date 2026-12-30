@@ -3,7 +3,7 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
-## [0.5.0] - 2026-12-26
+## [0.5.0] - 2026-12-30
 
 ### Removed
 - The experimental study planner (`plan_study`, `plan_stage2`,
@@ -57,10 +57,7 @@ follows Keep a Changelog; versions follow semantic versioning.
   plots over optional matplotlib), and opt-in CLI
   `--fail-on refine|abstain` (exit 4; default contract
   unchanged). No new hard dependency.
-- Planner redefinition validated and failed its frozen bars
-  (see VALIDATION.md): averaged-assurance target default
-  0.70 with centre filter 0.80; CLI `--json` attaches
-  provenance and `schema_version`.
+- CLI `--json` attaches provenance and `schema_version`.
 - Real-data worked example (`examples/real_data_example.py`,
   Keough corpus, runtime fetch only, CC BY-NC-SA 4.0).
 
