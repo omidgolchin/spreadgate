@@ -1807,3 +1807,17 @@ the stopping rule; decisive, wrong-verdict and assurance
 outcomes are not inspected until every regime is complete. The
 summary, bars and kill switch then apply exactly as frozen
 above, with the pooled definition as stated here.
+
+## Joint-rate subgroup/battery simulation (2026-12-30)
+
+Frozen design JOINT_SUBGROUP_DESIGN.md pushed before the run
+(75f6a97); runner run_joint_subgroup.py; 8,800 replications
+(12 subgroup regimes x 600, 4 battery regimes x 400),
+resumable JSONL logs in joint_subgroup_logs/, summary in
+joint_subgroup_summary.json, independently recomputed by a
+fresh checker with zero count/rate differences. Bar 1
+(any-cell-wrong upper Wilson bound <= 10% inside/outside)
+passed at <= 0.95% everywhere; bar 2 triggered (edge
+any-accept 33.8% at k=8, 55.8% in 16-cell batteries), so no
+family verdict is offered and docs state the measured edge
+rates. Full table in VALIDATION.md.

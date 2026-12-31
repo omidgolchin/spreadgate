@@ -290,8 +290,12 @@ none of them a second verdict. `battery_report(df,
 by="segment", replicate_scope="seed_only")` gates every
 item x subgroup cell and shows all of them, with verdict
 counts overall, per item and per subgroup; intervals are
-per-cell, there is no family verdict and no familywise
-claim. `variance_allocation(df, factors=["machine",
+per-cell and there is no family verdict. A joint-rate
+simulation (see VALIDATION.md) found no wrong cell in 400
+inside 4x4 batteries, but with every cell on the band edge
+at least one cell accepted in 55.8% of batteries: single
+accepts compound across cells, which is why no family
+verdict is offered. `variance_allocation(df, factors=["machine",
 "batch", "shift"])` says where variation lives, per side,
 descriptively (optional statsmodels MixedLM joint components
 via `spreadgate[stats]`; factors with fewer than five levels

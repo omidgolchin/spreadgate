@@ -38,8 +38,11 @@ from .report import build_f1_report, build_report
 
 MULTIPLICITY_NOTE = (
     "intervals are per-subgroup, not simultaneous: there is no "
-    "family verdict and no 'all groups pass' claim. With many "
-    "subgroups some decisive verdicts are expected by chance; "
+    "family verdict and no 'all groups pass' claim. In a "
+    "joint-rate simulation (normal unit effects) any subgroup "
+    "was wrong in at most 1/600 replications inside/outside "
+    "the band for k<=8, but with every subgroup on the band "
+    "edge at least one accepted in 33.8% of k=8 families; "
     "read the accept/refine/abstain counts, and treat slices "
     "chosen after seeing these results as exploratory.")
 

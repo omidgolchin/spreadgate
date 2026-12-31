@@ -443,3 +443,45 @@ it covered the mean over subsamples of one fixed sample, a
 quantity no user computes. Curve points are labelled as that
 average; repeat precision is finite-population corrected
 (divided by sqrt(1 − n/N)) and labelled as such.
+
+## Joint-rate subgroup/battery simulation (2026-12-30)
+
+Design frozen before the run in
+tests/recovery/JOINT_SUBGROUP_DESIGN.md and pushed first
+(75f6a97). Normal unit effects, R=5, seed-noise SD 0.5,
+shipped defaults; 12 subgroup regimes x 600 replications and
+4 battery regimes (4 items x 4 subgroups, n=150/cell) x 400;
+8,800 replications. Wrong = refine inside the band, accept
+outside; at the 0.80 edge neither decisive verdict is labelled
+wrong. An independent checker recomputed every rate from the
+logs with zero differences in counts/rates.
+
+| regime | any-cell wrong | any accept | all accept |
+|---|---|---|---|
+| subgroups k=2/4/8, n=150, ratio 1.00 | 0, 0, 1/600 | 86-100% | 43/18/3% |
+| subgroups k=4, n=300 / n=60 / unbalanced, ratio 1.00 | 0/600 each | 100/0/100% | 84/0/0% |
+| subgroups k=4, ratio 0.65 / one bad (0.65) | 0/600 each | 0 / 95% | 0% |
+| masking k=2, ratio 0.60, means -0.8/+0.8 | 0/600 | 0% | 0% |
+| subgroups at edge 0.80: k=4 n=150, k=4 n=300, k=8 n=300 | n/a (edge) | 18.7 / 19.8 / 33.8% | 0% |
+| battery 4x4 ratio 1.00, independent / correlated items | 0/400 each | 100% | 0% |
+| battery 4x4 one bad cell | 0/400 | 100% | 0% |
+| battery 4x4 at edge 0.80 | n/a (edge) | 55.8% | 0% |
+
+Frozen bar 1 passed: the upper Wilson 95% bound on
+any-cell-wrong was at most 0.95% in every inside/outside
+regime (bar: 10%). That bound is partly abstention-driven
+(n=60 cells abstained 100%; battery all-accept was 0/400 even
+fully inside), so it is not a usable family verdict and none
+is offered. Frozen bar 2 triggered: at the band edge,
+per-cell accept was about 5% and compounded to at-least-one
+accept in 33.8% of k=8 subgroup families and 55.8% of
+16-cell batteries; observed all-accept at the edge was zero.
+Masking was total in its regime: pooled accepted 600/600
+while subgroups refined; with one bad subgroup, pooled
+accepted while a subgroup refined in 67.2% of replications,
+and the bad cell itself refined in 73.5%. Scope: normal unit
+effects only, lower edge simulated (log-symmetric design),
+no claim beyond these regimes; heavy-tailed unit effects
+were not simulated. Logs and summary:
+tests/recovery/joint_subgroup_logs/,
+tests/recovery/joint_subgroup_summary.json.

@@ -3,6 +3,15 @@
 All notable changes to spreadgate are recorded here. The format
 follows Keep a Changelog; versions follow semantic versioning.
 
+## [Unreleased]
+
+### Changed
+- Multiplicity notes for `subgroup_report`/`battery_report`
+  now carry measured joint rates from a frozen-design
+  simulation (VALIDATION.md): no wrong cell in 400 inside
+  4x4 batteries, but at the band edge at least one cell
+  accepted in 55.8% of batteries. Still no family verdict.
+
 ## [0.5.0] - 2026-12-30
 
 ### Removed

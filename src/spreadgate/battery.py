@@ -12,8 +12,12 @@ Honesty rules, enforced in the output document:
   combinations with no rows on a side (shown as refused with
   the reason, never silently omitted).
 - Intervals are per-cell, not simultaneous. There is no family
-  verdict, no "battery passes" claim, and no familywise error
-  claim: no joint-rate simulation has validated one. Counts of
+  verdict and no "battery passes" claim. A joint-rate
+  simulation (VALIDATION.md) measured any-cell-wrong at 0/400
+  in the inside 4x4 regimes (upper Wilson 95% bound 0.95%),
+  partly abstention-driven; at the band edge at least one cell
+  accepted in 55.8% of 16-cell batteries, so single accepts
+  compound and no family verdict is offered. Counts of
   accept / refine / abstain / refused / descriptive_only are
   shown overall, per item and per subgroup so multiplicity is
   visible, not asserted away.
@@ -29,10 +33,12 @@ from .subgroups import _unit_group, subgroup_report
 
 BATTERY_MULTIPLICITY_NOTE = (
     "intervals are per-cell, not simultaneous: there is no "
-    "family verdict, no 'battery passes' claim and no "
-    "familywise error claim (no joint-rate simulation has "
-    "validated one). With many cells some decisive verdicts "
-    "are expected by chance; read the verdict counts overall, "
+    "family verdict and no 'battery passes' claim. In a "
+    "joint-rate simulation (normal unit effects, n=150/cell) "
+    "no cell was wrong in 400 inside 4x4 batteries, but with "
+    "every cell on the band edge at least one accepted in "
+    "55.8% of batteries; decisive verdicts compound across "
+    "cells. Read the verdict counts overall, "
     "per item and per subgroup (pooled per-item verdicts in "
     "the document are counted separately in "
     "counts_pooled_by_item and are likewise per-item, not "

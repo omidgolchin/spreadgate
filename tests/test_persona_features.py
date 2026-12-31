@@ -54,7 +54,7 @@ def test_battery_every_cell_shown_counts_no_family_verdict():
     assert rep["counts_by_item"]["b"]["refine"] == 2
     assert rep["counts_by_subgroup"]["small"]["abstain"] == 2
     assert "no family verdict" in rep["multiplicity_note"]
-    assert "familywise" in rep["multiplicity_note"]
+    assert "55.8%" in rep["multiplicity_note"]
     assert "verdict_block" not in rep
     text = sg.render_markdown(rep)
     assert "9 cells, all shown" in text
